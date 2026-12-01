@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.core.graphics.toColorInt
 import java.io.OutputStream
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -25,11 +26,11 @@ object PdfReportGenerator {
     private const val ROW_H = 22f
     private const val BOTTOM_LIMIT = PAGE_H - 50f
 
-    private val PRIMARY = Color.parseColor("#4F46E5")
-    private val TEXT = Color.parseColor("#1F2937")
-    private val MUTED = Color.parseColor("#6B7280")
-    private val STRIPE = Color.parseColor("#F4F6FB")
-    private val HEAD_BG = Color.parseColor("#EEF2FF")
+    private val PRIMARY = "#4F46E5".toColorInt()
+    private val TEXT = "#1F2937".toColorInt()
+    private val MUTED = "#6B7280".toColorInt()
+    private val STRIPE = "#F4F6FB".toColorInt()
+    private val HEAD_BG = "#EEF2FF".toColorInt()
 
     // Column x positions
     private const val COL_DATE = MARGIN + 12

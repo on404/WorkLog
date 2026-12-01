@@ -47,7 +47,7 @@ Open the folder in Android Studio and press **Run**, or from a terminal:
 ./gradlew lintDebug                   # lint
 ```
 
-Toolchain: Android Gradle Plugin 8.13, Gradle 8.13, Kotlin 2.2, JDK 17, compileSdk/targetSdk 36, minSdk 26.
+Toolchain: Android Gradle Plugin 8.13, Gradle 8.14, Kotlin 2.2, JDK 17, compileSdk/targetSdk 36, minSdk 26.
 
 ### CI
 Every push to `main` runs `.github/workflows/ci.yml`. It builds an **unsigned** release APK, runs the
