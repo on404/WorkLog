@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Work Log</string>
+    <string name="work_days">Work days</string>
+    <string name="total_hours">Total hours</string>
+    <string name="download_pdf">Download PDF report</string>
+    <string name="entries">Entries</string>
+    <string name="add">Add</string>
+    <string name="download">Download</string>
+    <string name="no_entries">No entries for this month yet</string>
+    <string name="prev_month">Previous month</string>
+    <string name="next_month">Next month</string>
+</resources>
