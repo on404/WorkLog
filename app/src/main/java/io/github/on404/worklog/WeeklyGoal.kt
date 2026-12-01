@@ -168,6 +168,18 @@ fun computeMonth(sessions: List<WorkSession>, settings: GoalSettings, month: Yea
     )
 }
 
+/** Time worked per day (complete entries plus the running session), by the entry's day. */
+fun dailyTotals(sessions: List<WorkSession>, now: LocalDateTime): Map<LocalDate, Long> {
+    val nowMillis = now.toEpochMillis()
+    return sessions
+        .filter { it.isComplete || it.isActive(nowMillis) }
+        .groupBy { it.time.toLocalDate() }
+        .mapValues { (_, list) -> list.sumOf { it.duration(nowMillis) } }
+}
+
+/** One work day's share of the weekly goal, e.g. 42h / 5 = 8h 24m. */
+val GoalSettings.dailyShareMillis: Long get() = weeklyTargetMillis / workDaysPerWeek
+
 /** Goals are whole minutes, rounded up, so the goal shown is never a few seconds short. */
 private fun ceilToMinute(millis: Long): Long = (millis + 59_999) / 60_000 * 60_000
 

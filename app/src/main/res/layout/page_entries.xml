@@ -19,13 +19,11 @@
 
         <TextView
             android:id="@+id/entriesTitle"
+            style="@style/WorkLog.PageTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/entries"
-            android:textColor="@color/text_primary"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:text="@string/entries" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/addButton"

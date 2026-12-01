@@ -23,4 +23,6 @@
     <!-- Android 8.0 only; transparent from 8.1 (values-v27) -->
     <color name="nav_bar">#000000</color>
     <color name="ring_track">#DCE2FB</color>
+    <color name="card_stroke">#E6EAF5</color>
+    <color name="heat_empty">#E9EDF8</color>
 </resources>

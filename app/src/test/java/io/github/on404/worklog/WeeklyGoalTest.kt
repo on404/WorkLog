@@ -216,6 +216,17 @@ class WeeklyGoalTest {
         assertFalse(m.reached)
     }
 
+    @Test fun dailyTotals_andDailyShare() {
+        val sessions = listOf(work(0, 8, 12), work(0, 13, 17), work(1, 9, 10),
+            WorkSession(5, null, day(2).atTime(17, 0).toEpochMillis()))
+        val totals = dailyTotals(sessions, day(3).atTime(9, 0))
+        assertEquals(8 * hour, totals[day(0)])
+        assertEquals(hour, totals[day(1)])
+        assertEquals(null, totals[day(2)])                              // check-out only: not counted
+        assertEquals(8 * hour + 24 * min, israel5.dailyShareMillis)
+        assertEquals(7 * hour, israel6.dailyShareMillis)
+    }
+
     @Test fun defaultWeekStart_byLocale() {
         assertEquals(DayOfWeek.SUNDAY, defaultWeekStart(Locale("he", "IL")))
         assertEquals(DayOfWeek.SUNDAY, defaultWeekStart(Locale("en", "IL")))

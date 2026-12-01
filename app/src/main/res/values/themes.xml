@@ -6,10 +6,65 @@
         <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorPrimaryContainer">@color/primary_light</item>
         <item name="colorOnPrimaryContainer">@color/primary_dark</item>
+        <item name="colorSecondaryContainer">@color/primary_light</item>
+        <item name="colorOnSecondaryContainer">@color/accent_text</item>
         <item name="colorSurface">@color/card</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/nav_bar</item>
         <item name="android:windowLightStatusBar">false</item>
+
+        <!-- Manrope everywhere -->
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="fontFamily">@font/manrope</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.WorkLog.Headline</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.WorkLog.Title</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.WorkLog.TitleMedium</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.WorkLog.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.WorkLog.BodyMedium</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.WorkLog.Label</item>
+    </style>
+
+    <style name="TextAppearance.WorkLog.Headline" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:fontFamily">@font/manrope_bold</item>
+        <item name="fontFamily">@font/manrope_bold</item>
+    </style>
+    <style name="TextAppearance.WorkLog.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">@font/manrope_bold</item>
+        <item name="fontFamily">@font/manrope_bold</item>
+    </style>
+    <style name="TextAppearance.WorkLog.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="fontFamily">@font/manrope_semibold</item>
+    </style>
+    <style name="TextAppearance.WorkLog.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="fontFamily">@font/manrope</item>
+    </style>
+    <style name="TextAppearance.WorkLog.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="fontFamily">@font/manrope</item>
+    </style>
+    <style name="TextAppearance.WorkLog.Label" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">@font/manrope_bold</item>
+        <item name="fontFamily">@font/manrope_bold</item>
+    </style>
+
+    <!-- Big numbers: extra bold with fixed-width digits so a ticking timer doesn't jump -->
+    <style name="WorkLog.Number">
+        <item name="android:fontFamily">@font/manrope_extrabold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WorkLog.PageTitle">
+        <item name="android:fontFamily">@font/manrope_extrabold</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+    <style name="WorkLog.Caption">
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
     </style>
 </resources>
