@@ -66,19 +66,23 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          ram-size: 4096M
           disable-animations: true
           script: |
             chmod +x gradlew
             mkdir -p out/device-api${{ matrix.api }}/shots
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-api${{ matrix.api }}/device.log 2>&1 || echo failed > out/device-api${{ matrix.api }}/FAILED
             find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} out/device-api${{ matrix.api }}/ \; || true
-            adb shell am start -W -n com.example.worklog/.MainActivity; sleep 6
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
             adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/1_light_top.png
             adb shell input swipe 540 1800 540 500 400; sleep 2
             adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/2_light_month.png
             adb shell cmd uimode night yes; sleep 2
-            adb shell am force-stop com.example.worklog
-            adb shell am start -W -n com.example.worklog/.MainActivity; sleep 6
+            adb shell am force-stop io.github.on404.worklog
+            adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
             adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/3_dark_top.png
             adb shell input swipe 540 1800 540 500 400; sleep 2
             adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/4_dark_month.png
@@ -108,9 +112,3 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "CI output for ${GITHUB_SHA}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-output
-      - name: Remove branches left by the old workflows
-        run: |
-          git init -q /tmp/cleanup && cd /tmp/cleanup
-          for b in apk build-log qa-results signed-apk install-check-results; do
-            git push "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" --delete "$b" || true
-          done
