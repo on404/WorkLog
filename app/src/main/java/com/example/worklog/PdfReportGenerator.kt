@@ -70,7 +70,12 @@ object PdfReportGenerator {
                 c.drawText("No entries for this month.", COL_DATE, y, text.muted())
             }
 
-            sessions.forEachIndexed { i, s -> row(i, s) }
+            // Group by day: one line per check-in/out session, the date on the first line,
+            // and a "Day total" line when the day has more than one session.
+            sessions.groupBy { it.time.toLocalDate() }.values.forEachIndexed { dayIndex, day ->
+                day.forEachIndexed { i, s -> row(dayIndex, s, showDate = i == 0) }
+                if (day.size > 1) dayTotalRow(dayIndex, day)
+            }
 
             summary(sessions.summarize())
             finishPage()
@@ -118,18 +123,36 @@ object PdfReportGenerator {
             y += 32f
         }
 
-        private fun row(index: Int, s: WorkSession) {
+        /** Starts a new page if needed, and shades every other day. */
+        private fun startRow(dayIndex: Int): Boolean {
+            var brokePage = false
             if (y + ROW_H > BOTTOM_LIMIT) {
                 finishPage()
                 newPage(first = false)
                 tableHeader()
+                brokePage = true
             }
-            if (index % 2 == 1) {
+            if (dayIndex % 2 == 1) {
                 fill.color = STRIPE
                 c.drawRect(MARGIN, y, PAGE_W - MARGIN, y + ROW_H, fill)
             }
+            return brokePage
+        }
+
+        private fun dayTotalRow(dayIndex: Int, day: List<WorkSession>) {
+            startRow(dayIndex)
             val base = y + 15f
-            c.drawText(s.time.toLocalDateTime().format(dateFmt), COL_DATE, base, text)
+            val total = day.filter { it.isComplete }.sumOf { it.duration() }
+            val label = text.sized(10f, MUTED)
+            c.drawText("Day total · ${day.size} sessions", COL_IN, base, label)
+            c.drawText(formatDuration(total), COL_HOURS_RIGHT, base, bold.sized(11f, PRIMARY).right())
+            y += ROW_H
+        }
+
+        private fun row(dayIndex: Int, s: WorkSession, showDate: Boolean) {
+            val pageBroke = startRow(dayIndex)
+            val base = y + 15f
+            if (showDate || pageBroke) c.drawText(s.time.toLocalDateTime().format(dateFmt), COL_DATE, base, text)
 
             val inTime = s.checkIn?.toLocalDateTime()
             val outTime = s.checkOut?.toLocalDateTime()
