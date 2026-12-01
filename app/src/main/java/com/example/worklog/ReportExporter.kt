@@ -42,7 +42,8 @@ object ReportExporter {
             resolver.update(uri, values, null, null)
             uri
         } else {
-            val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir
+            val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
+                ?: File(context.filesDir, "reports")
             dir.mkdirs()
             val file = File(dir, name)
             FileOutputStream(file).use { PdfReportGenerator.write(month, sessions, it) }

@@ -4,3 +4,9 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+
+# Signing key: never commit
+keystore/
+*.jks
+*.keystore
+keystore.properties

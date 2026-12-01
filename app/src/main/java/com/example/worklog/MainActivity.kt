@@ -289,7 +289,7 @@ class MainActivity : AppCompatActivity() {
 
         val parts = mutableListOf(if (day.size == 1) "1 session" else "${day.size} sessions")
         val breakMillis = breakTime(day)
-        if (breakMillis > 0) parts += "break ${formatDuration(breakMillis)}"
+        if (breakMillis >= 60_000) parts += "break ${formatDuration(breakMillis)}"
         view.findViewById<TextView>(R.id.daySub).text = parts.joinToString(" · ")
     }
 
