@@ -51,18 +51,18 @@
     </style>
 
     <!-- Big numbers: extra bold with fixed-width digits so a ticking timer doesn't jump -->
-    <style name="WorkLog.Number">
+    <style name="WorkLog.Number" parent="">
         <item name="android:fontFamily">@font/manrope_extrabold</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:includeFontPadding">false</item>
     </style>
-    <style name="WorkLog.PageTitle">
+    <style name="WorkLog.PageTitle" parent="">
         <item name="android:fontFamily">@font/manrope_extrabold</item>
         <item name="android:textSize">30sp</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:letterSpacing">-0.02</item>
     </style>
-    <style name="WorkLog.Caption">
+    <style name="WorkLog.Caption" parent="">
         <item name="android:fontFamily">@font/manrope_semibold</item>
         <item name="android:textSize">13sp</item>
         <item name="android:textColor">@color/text_secondary</item>
