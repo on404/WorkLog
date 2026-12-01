@@ -74,7 +74,7 @@ jobs:
             mkdir -p out/device-api${{ matrix.api }}/shots
             adb shell settings put global hide_error_dialogs 1 || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
-            ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-api${{ matrix.api }}/device.log 2>&1 || echo failed > out/device-api${{ matrix.api }}/FAILED
+            ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-api${{ matrix.api }}/device.log 2>&1 || ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true >> out/device-api${{ matrix.api }}/device.log 2>&1 || echo failed > out/device-api${{ matrix.api }}/FAILED
             find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} out/device-api${{ matrix.api }}/ \; || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
