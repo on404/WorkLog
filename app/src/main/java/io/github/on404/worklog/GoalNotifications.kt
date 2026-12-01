@@ -101,6 +101,15 @@ object GoalNotifier {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
+            // Lock screen shows only the title, never your hours
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_stat_goal)
+                    .setColor(ContextCompat.getColor(context, R.color.launcher_bg))
+                    .setContentTitle(context.getString(R.string.notif_goal_title))
+                    .build()
+            )
             .build()
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
