@@ -25,19 +25,16 @@
 
             <TextView
                 android:id="@+id/weekTitle"
+                style="@style/WorkLog.PageTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/week_title"
-                android:textColor="@color/text_primary"
-                android:textSize="28sp"
-                android:textStyle="bold" />
+                android:text="@string/week_title" />
 
             <TextView
                 android:id="@+id/weekSubtitle"
+                style="@style/WorkLog.Caption"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:layout_height="wrap_content" />
         </LinearLayout>
 
         <ImageButton
@@ -51,6 +48,7 @@
     </LinearLayout>
 
     <FrameLayout
+        android:id="@+id/weekRingBox"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
@@ -76,11 +74,11 @@
 
             <TextView
                 android:id="@+id/weekWorked"
+                style="@style/WorkLog.Number"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/accent_text"
-                android:textSize="34sp"
-                android:textStyle="bold" />
+                android:textSize="34sp" />
 
             <TextView
                 android:id="@+id/weekTarget"
@@ -90,6 +88,12 @@
                 android:textSize="15sp" />
         </LinearLayout>
     </FrameLayout>
+
+    <io.github.on404.worklog.WeekBarsView
+        android:id="@+id/weekBars"
+        android:layout_width="match_parent"
+        android:layout_height="140dp"
+        android:layout_marginBottom="14dp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -108,11 +112,11 @@
 
             <TextView
                 android:id="@+id/todayGoalValue"
+                style="@style/WorkLog.Number"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/accent_text"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textSize="24sp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -133,11 +137,11 @@
 
             <TextView
                 android:id="@+id/todayLeftValue"
+                style="@style/WorkLog.Number"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/accent_text"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textSize="24sp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -152,7 +156,7 @@
         android:id="@+id/forecastText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:lineSpacingExtra="2dp"
         android:textColor="@color/text_primary"
         android:textSize="15sp" />

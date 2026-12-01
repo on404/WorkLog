@@ -47,6 +47,28 @@ class BlobView @JvmOverloads constructor(
         }
 
     private var phase = 0f
+    private var pulse = -1f   // 0..1 while a pulse ring is expanding, -1 when idle
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val pulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 700
+        addUpdateListener {
+            pulse = it.animatedValue as Float
+            invalidate()
+        }
+        addListener(object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                pulse = -1f
+                invalidate()
+            }
+        })
+    }
+
+    /** A ring that ripples out from the button: played on check in / check out. */
+    fun pulse() {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        pulseAnimator.cancel()
+        pulseAnimator.start()
+    }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val path = Path()
     private val xs = FloatArray(POINTS)
@@ -74,6 +96,7 @@ class BlobView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         animator.cancel()
+        pulseAnimator.cancel()
         super.onDetachedFromWindow()
     }
 
@@ -93,6 +116,14 @@ class BlobView @JvmOverloads constructor(
         drawBlob(canvas, cx, cy, base * 1.13f, 0.075f, 38, phase, 1.7f)
         // inner blob
         drawBlob(canvas, cx, cy, base, 0.06f, 64, -phase, 0.4f)
+        // pulse ring
+        if (pulse >= 0f) {
+            val start = if (coreRadius > 0f) coreRadius else base * 0.8f
+            ringPaint.color = color
+            ringPaint.alpha = ((1f - pulse) * 200).toInt()
+            ringPaint.strokeWidth = (1f - pulse) * 10f * resources.displayMetrics.density + 1f
+            canvas.drawCircle(cx, cy, start + (room - start) * pulse, ringPaint)
+        }
     }
 
     /** A closed, smooth shape whose radius wobbles with two sine waves (periodic over 2π). */

@@ -14,7 +14,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
+import android.util.TypedValue
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -27,6 +29,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -41,6 +44,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.CircularProgressIndicator
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import java.time.DayOfWeek
@@ -50,7 +54,10 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
@@ -118,7 +125,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var forecastText: TextView
     private lateinit var settingsButton: ImageButton
     private lateinit var monthGoalValue: TextView
-    private lateinit var monthRing: CircularProgressIndicator
+    private lateinit var monthBar: LinearProgressIndicator
+    private lateinit var monthHeatmap: MonthHeatmapView
+    private lateinit var weekBars: WeekBarsView
+    private lateinit var weekRingBox: View
+    private lateinit var todayProgress: LinearProgressIndicator
     private lateinit var monthPercent: TextView
     private lateinit var monthForecast: TextView
 
@@ -168,7 +179,11 @@ class MainActivity : AppCompatActivity() {
         forecastText = view(R.id.forecastText)
         settingsButton = view(R.id.settingsButton)
         monthGoalValue = view(R.id.monthGoalValue)
-        monthRing = view(R.id.monthRing)
+        monthBar = view(R.id.monthBar)
+        monthHeatmap = view(R.id.monthHeatmap)
+        weekBars = view(R.id.weekBars)
+        weekRingBox = view(R.id.weekRingBox)
+        todayProgress = view(R.id.todayProgress)
         monthPercent = view(R.id.monthPercent)
         monthForecast = view(R.id.monthForecast)
         blobView = view(R.id.blobView)
@@ -190,7 +205,39 @@ class MainActivity : AppCompatActivity() {
         bannerButton.setOnClickListener { exportReport(YearMonth.now().minusMonths(1)) }
         addButton.setOnClickListener { addManualEntry() }
         settingsButton.setOnClickListener { openSettings() }
+        setUpMotion()
     }
+
+    // ---------------- Motion & sizing ----------------
+
+    @SuppressLint("ClickableViewAccessibility") // only animates; the click is still handled by the button
+    private fun setUpMotion() {
+        // The big button gently shrinks while pressed
+        mainButton.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(120).start()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(220).start()
+            }
+            false
+        }
+        // Pages slide with a little depth
+        pager.setPageTransformer { page, position ->
+            val p = abs(position).coerceAtMost(1f)
+            page.alpha = 1f - 0.35f * p
+            page.scaleX = 1f - 0.06f * p
+            page.scaleY = 1f - 0.06f * p
+        }
+        // The week ring takes the free space it is given (smaller phones get a smaller ring)
+        val dp = resources.displayMetrics.density
+        weekRingBox.addOnLayoutChangeListener { box, _, _, _, _, _, _, _, _ ->
+            val size = (min(box.width, box.height) - (12 * dp).toInt()).coerceIn((120 * dp).toInt(), (240 * dp).toInt())
+            if (weekRing.indicatorSize != size) box.post { weekRing.indicatorSize = size }
+        }
+    }
+
+    private val fontRegular by lazy { ResourcesCompat.getFont(this, R.font.manrope) }
+    private val fontNumber by lazy { ResourcesCompat.getFont(this, R.font.manrope_extrabold) }
 
     /**
      * Draw behind the status and navigation bars (required from Android 15) and pad the
@@ -317,6 +364,7 @@ class MainActivity : AppCompatActivity() {
         }
         shownMonth = YearMonth.now()
         refreshAll()
+        blobView.pulse()
     }
 
     /** Long-press: check in / out at a time you choose (e.g. you forgot to tap on arrival). */
@@ -397,6 +445,16 @@ class MainActivity : AppCompatActivity() {
         mainButton.backgroundTintList = ColorStateList.valueOf(color)
         blobView.color = color
         blobView.lively = active != null
+        // Big live timer while working; a small hint otherwise
+        if (active != null) {
+            elapsedText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
+            elapsedText.typeface = fontNumber
+            elapsedText.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+        } else {
+            elapsedText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            elapsedText.typeface = fontRegular
+            elapsedText.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+        }
     }
 
     private fun tick() {
@@ -410,7 +468,7 @@ class MainActivity : AppCompatActivity() {
                 else -> R.string.greeting_evening
             }
         )
-        active?.let { elapsedText.text = getString(R.string.working_for, formatStopwatch(it.duration())) }
+        active?.let { elapsedText.text = formatStopwatch(it.duration()) }
 
         val week = computeWeek(sessions, settings, now)
         todayText.text = if (week.isWorkDayToday) {
@@ -423,6 +481,13 @@ class MainActivity : AppCompatActivity() {
             week.todayReached -> getString(R.string.today_goal_reached_line)
             else -> getString(R.string.today_left_line, formatDurationUp(week.todayLeftMillis))
         }
+        todayProgress.setProgressCompat(
+            if (week.todayTargetMillis > 0) (week.workedTodayMillis * 1000 / week.todayTargetMillis).toInt().coerceIn(0, 1000) else 0,
+            false
+        )
+        todayProgress.setIndicatorColor(
+            ContextCompat.getColor(this, if (week.todayReached) R.color.check_in else R.color.accent_text)
+        )
         todayLeftLine.setTextColor(
             ContextCompat.getColor(this, if (week.todayReached) R.color.check_in else R.color.accent_text)
         )
@@ -460,6 +525,7 @@ class MainActivity : AppCompatActivity() {
         weekTarget.text = getString(R.string.week_of_target, formatDuration(w.targetMillis))
         val progress = if (w.targetMillis > 0) (w.workedMillis * 1000 / w.targetMillis).toInt().coerceIn(0, 1000) else 0
         weekRing.setProgressCompat(progress, false)
+        bindWeekBars()
         weekRing.setIndicatorColor(
             ContextCompat.getColor(this, if (w.weekReached) R.color.check_in else R.color.accent_text)
         )
@@ -493,6 +559,26 @@ class MainActivity : AppCompatActivity() {
                 formatDurationUp(w.weekLeftMillis), formatDuration(w.perDayAfterTodayMillis), w.workDaysAfterToday.size
             )
         }
+    }
+
+    private fun bindWeekBars() {
+        val now = LocalDateTime.now()
+        val today = now.toLocalDate()
+        val totals = dailyTotals(sessions, now)
+        val start = today.with(TemporalAdjusters.previousOrSame(settings.weekStart))
+        val workDays = settings.workDays.toSet()
+        val days = (0..6L).map { i ->
+            val d = start.plusDays(i)
+            WeekBarsView.Day(
+                label = d.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
+                millis = totals[d] ?: 0L,
+                isWorkDay = d.dayOfWeek in workDays,
+                isToday = d == today,
+                inThisMonth = d.month == today.month,
+                isFuture = d.isAfter(today)
+            )
+        }
+        weekBars.setData(days, settings.dailyShareMillis)
     }
 
     private fun askNotificationPermissionOnce() {
@@ -569,7 +655,13 @@ class MainActivity : AppCompatActivity() {
         entriesMonthTitle.text = monthTitle.text
         workDaysValue.text = getString(R.string.number, sum.workDays)
         totalHoursValue.text = formatDuration(sum.totalMillis)
-        bindMonthGoal(computeMonth(sessions, settings, shownMonth, LocalDateTime.now()))
+        val now = LocalDateTime.now()
+        bindMonthGoal(computeMonth(sessions, settings, shownMonth, now))
+        monthHeatmap.setData(
+            shownMonth, settings.weekStart, settings.workDays.toSet(),
+            dailyTotals(sessions, now).filterKeys { YearMonth.from(it) == shownMonth },
+            settings.dailyShareMillis, now.toLocalDate()
+        )
         val canGoNext = shownMonth < YearMonth.now()
         for (next in listOf(nextMonth, entriesNext)) {
             next.isEnabled = canGoNext
@@ -596,11 +688,11 @@ class MainActivity : AppCompatActivity() {
 
     /** Monthly goal in the app. The PDF report deliberately shows only days and hours. */
     private fun bindMonthGoal(m: MonthStatus) {
-        monthGoalValue.text = getString(R.string.month_ring_value, formatDuration(m.workedMillis), formatDuration(m.targetMillis))
+        monthGoalValue.text = getString(R.string.month_progress_value, formatDuration(m.workedMillis), formatDuration(m.targetMillis))
         val progress = if (m.targetMillis > 0) (m.workedMillis * 1000 / m.targetMillis).toInt().coerceIn(0, 1000) else 0
         monthPercent.text = getString(R.string.percent, if (m.targetMillis > 0) (m.workedMillis * 100 / m.targetMillis).toInt() else 0)
-        monthRing.setProgressCompat(progress, false)
-        monthRing.setIndicatorColor(ContextCompat.getColor(this, if (m.reached) R.color.check_in else R.color.accent_text))
+        monthBar.setProgressCompat(progress, false)
+        monthBar.setIndicatorColor(ContextCompat.getColor(this, if (m.reached) R.color.check_in else R.color.accent_text))
         monthForecast.text = when {
             m.workDaysInMonth == 0 -> getString(R.string.month_no_workdays)
             m.reached && m.extraMillis >= 60_000 -> getString(R.string.month_reached_extra, formatDuration(m.extraMillis))
@@ -643,6 +735,15 @@ class MainActivity : AppCompatActivity() {
         val times = row.findViewById<TextView>(R.id.timesText)
         val sub = row.findViewById<TextView>(R.id.subText)
         val dur = row.findViewById<TextView>(R.id.durationText)
+        row.findViewById<View>(R.id.sessionDot).background.mutate().setTint(
+            ContextCompat.getColor(
+                this, when {
+                    s.isComplete -> R.color.accent_text
+                    s.isActive() -> R.color.check_in
+                    else -> R.color.warning
+                }
+            )
+        )
         val green = ContextCompat.getColor(this, R.color.check_in)
         val warning = ContextCompat.getColor(this, R.color.warning)
         val missing = getString(R.string.time_missing)

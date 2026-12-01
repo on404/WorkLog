@@ -7,6 +7,8 @@ The app is four full-screen pages you swipe **left and right** (no scrolling dow
 **① Check in/out** (main page, with a softly moving blob around the button) · **② This week** ·
 **③ Month** (monthly goal + PDF report) · **④ Entries**. The dots at the bottom show where you are;
 tap a dot to jump there, and Back returns to the main page.
+The week page shows a bar per day with the daily-goal line; the month page shows a heat-map calendar
+(each day coloured by hours worked, green when the daily goal was reached).
 
 - **One big button**: green **CHECK IN** when you're not at work, red **CHECK OUT** while you are (with a live timer)
 - **Several check-ins / check-outs per day** (e.g. a lunch break), grouped by day with each session, the break time and a day total
@@ -97,6 +99,9 @@ and the release workflow (tag `v1.3` is the template). Push it as a version tag 
 named `release`. The workflow installs the APK on an Android 16 emulator, checks it opens, updates
 cleanly and is not debuggable, then creates the GitHub Release and its tag. If it came from the
 `release` branch, it deletes that branch afterwards, so `main` stays free of APK files.
+
+## Credits
+Font: [Manrope](https://github.com/sharanda/manrope), SIL Open Font License 1.1 (see `FONT_LICENSE_Manrope.txt`).
 
 ## Security notes
 - No internet permission; data leaves the phone only when you share a PDF.

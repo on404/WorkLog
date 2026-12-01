@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Page 3: the month - totals, monthly goal and the PDF report. Fits the screen, no scrolling. -->
+<!-- Page 3: the month - goal progress, a heat-map calendar, totals and the PDF report. No scrolling. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/pageMonth"
@@ -17,80 +17,98 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <TextView
+            android:id="@+id/monthTitle"
+            style="@style/WorkLog.PageTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
         <ImageButton
             android:id="@+id/prevMonth"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_chip"
             android:contentDescription="@string/prev_month"
             android:src="@drawable/ic_chevron_left"
             app:tint="@color/text_primary" />
 
-        <TextView
-            android:id="@+id/monthTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:textColor="@color/text_primary"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
         <ImageButton
             android:id="@+id/nextMonth"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_chip"
             android:contentDescription="@string/next_month"
             android:src="@drawable/ic_chevron_right"
             app:tint="@color/text_primary" />
     </LinearLayout>
 
-    <FrameLayout
+    <!-- Monthly goal (app only; never in the PDF) -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:id="@+id/monthRing"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:max="1000"
-            app:indicatorColor="@color/accent_text"
-            app:indicatorSize="210dp"
-            app:trackColor="@color/ring_track"
-            app:trackCornerRadius="8dp"
-            app:trackThickness="16dp" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
+            android:baselineAligned="true"
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/monthPercent"
+                style="@style/WorkLog.Number"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/accent_text"
-                android:textSize="34sp"
-                android:textStyle="bold" />
+                android:textSize="30sp" />
 
             <TextView
                 android:id="@+id/monthGoalValue"
-                android:layout_width="wrap_content"
+                style="@style/WorkLog.Caption"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
+                android:layout_marginStart="10dp"
+                android:layout_weight="1" />
         </LinearLayout>
-    </FrameLayout>
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/monthBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="1000"
+            app:indicatorColor="@color/accent_text"
+            app:trackColor="@color/ring_track"
+            app:trackCornerRadius="5dp"
+            app:trackStopIndicatorSize="0dp"
+            app:trackThickness="10dp" />
+
+        <TextView
+            android:id="@+id/monthForecast"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <io.github.on404.worklog.MonthHeatmapView
+        android:id="@+id/monthHeatmap"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
         android:baselineAligned="false"
         android:orientation="horizontal">
 
@@ -105,18 +123,18 @@
 
             <TextView
                 android:id="@+id/workDaysValue"
+                style="@style/WorkLog.Number"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/accent_text"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textSize="24sp" />
 
             <TextView
+                style="@style/WorkLog.Caption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/work_days"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:layout_marginTop="2dp"
+                android:text="@string/work_days" />
         </LinearLayout>
 
         <LinearLayout
@@ -130,35 +148,26 @@
 
             <TextView
                 android:id="@+id/totalHoursValue"
+                style="@style/WorkLog.Number"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/accent_text"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textSize="24sp" />
 
             <TextView
+                style="@style/WorkLog.Caption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/total_hours"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:layout_marginTop="2dp"
+                android:text="@string/total_hours" />
         </LinearLayout>
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/monthForecast"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:lineSpacingExtra="2dp"
-        android:textColor="@color/text_primary"
-        android:textSize="15sp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/downloadButton"
         android:layout_width="match_parent"
         android:layout_height="58dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:text="@string/download_pdf"
         android:textSize="16sp"
         app:cornerRadius="18dp"

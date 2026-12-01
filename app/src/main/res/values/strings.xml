@@ -31,7 +31,6 @@
     </plurals>
     <string name="hint_break">On a break? Tap to check in again</string>
     <string name="status_checked_in_at">Checked in at %s</string>
-    <string name="working_for">Working for %s</string>
 
     <!-- Entries list -->
     <plurals name="day_sessions">
@@ -125,7 +124,7 @@
     <string name="today_left_line">%s left to reach today\'s goal</string>
     <string name="today_goal_reached_line">Today\'s goal reached ✓</string>
     <string name="percent">%d%%</string>
-    <string name="month_ring_value">%1$s\nof %2$s goal</string>
+    <string name="month_progress_value">%1$s of %2$s goal this month</string>
 
     <!-- Monthly goal (app only) -->
     <plurals name="month_forecast">
