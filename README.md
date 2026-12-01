@@ -12,6 +12,7 @@ A clean Android app (Kotlin) with **one big button**:
 - **+ Add** for any day: check-in and check-out, **check-in only**, or **check-out only**
   (a lone check-in and check-out on the same shift are joined automatically)
 - Tap any entry to add or change its check-in/out time, or delete it
+- **Several check-ins / check-outs per day** (e.g. lunch break): grouped by day with each session, the break time and a day total
 - **Dark mode** that follows your phone's setting
 - **PDF monthly report**: each day on its own line (date, check-in, check-out, hours),
   then the **number of work days** and **total hours** at the end
@@ -34,7 +35,7 @@ To get an installable APK: **Build → Build App Bundle(s) / APK(s) → Build AP
 - Requires Android 8.0 (API 26) or newer.
 - A shift that ends after midnight counts toward the day it started (shown as "+1").
 - Entries with only one time are marked in the list and the PDF but not counted in the totals until both times are set.
-- Work days = days with at least one completed check in/out. Several sessions in one day each get their own line and count as one work day.
+- Work days = days with at least one completed check in/out. Several sessions in one day each get their own line in the PDF, followed by a day total, and count as one work day.
 
 ## Code map
 | File | What it does |

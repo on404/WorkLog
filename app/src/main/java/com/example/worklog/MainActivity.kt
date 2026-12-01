@@ -196,8 +196,14 @@ class MainActivity : AppCompatActivity() {
         val color: Int
         if (open == null || start == null) {
             color = ContextCompat.getColor(this, R.color.check_in)
-            statusText.text = "You're not checked in"
-            elapsedText.text = "Tap the button when you start work"
+            val todayDone = sessions.count { it.isComplete && it.time.toLocalDate() == LocalDate.now() }
+            if (todayDone == 0) {
+                statusText.text = "You're not checked in"
+                elapsedText.text = "Tap the button when you start work"
+            } else {
+                statusText.text = "Checked out · $todayDone session${if (todayDone == 1) "" else "s"} today"
+                elapsedText.text = "On a break? Tap to check in again"
+            }
             mainButton.text = "CHECK IN"
             mainButton.setIconResource(R.drawable.ic_login)
             statusDot.background.mutate().setTint(ContextCompat.getColor(this, R.color.text_secondary))
@@ -256,54 +262,88 @@ class MainActivity : AppCompatActivity() {
         entriesContainer.removeAllViews()
         emptyText.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         val inflater = LayoutInflater.from(this)
+
+        // One block per day (newest day first). Inside a day, sessions run in time order,
+        // so several check-ins / check-outs on the same day are shown together.
+        list.groupBy { it.time.toLocalDate() }
+            .toSortedMap(compareByDescending<LocalDate> { it })
+            .forEach { (date, daySessions) ->
+                val dayView = inflater.inflate(R.layout.item_day, entriesContainer, false)
+                val ordered = daySessions.sortedBy { it.time }
+                bindDayHeader(dayView, date, ordered)
+                val container = dayView.findViewById<LinearLayout>(R.id.sessionsContainer)
+                ordered.forEach { s -> container.addView(sessionRow(inflater, container, s)) }
+                entriesContainer.addView(dayView)
+            }
+    }
+
+    private fun bindDayHeader(view: View, date: LocalDate, day: List<WorkSession>) {
+        view.findViewById<TextView>(R.id.dayNum).text = date.dayOfMonth.toString()
+        view.findViewById<TextView>(R.id.dayName).text =
+            date.format(DateTimeFormatter.ofPattern("EEE", locale))
+        view.findViewById<TextView>(R.id.dayTitle).text =
+            date.format(DateTimeFormatter.ofPattern("EEEE", locale)).replaceFirstChar { it.titlecase(locale) }
+
+        val counted = day.filter { it.isComplete || it.isActive() }
+        view.findViewById<TextView>(R.id.dayTotal).text = formatDuration(counted.sumOf { it.duration() })
+
+        val parts = mutableListOf(if (day.size == 1) "1 session" else "${day.size} sessions")
+        val breakMillis = breakTime(day)
+        if (breakMillis > 0) parts += "break ${formatDuration(breakMillis)}"
+        view.findViewById<TextView>(R.id.daySub).text = parts.joinToString(" · ")
+    }
+
+    /** Time between one check-out and the next check-in on the same day. */
+    private fun breakTime(day: List<WorkSession>): Long =
+        day.zipWithNext().sumOf { (a, b) ->
+            val out = a.checkOut
+            val next = b.checkIn
+            if (out != null && next != null && next > out) next - out else 0L
+        }
+
+    private fun sessionRow(inflater: LayoutInflater, parent: LinearLayout, s: WorkSession): View {
+        val row = inflater.inflate(R.layout.item_session, parent, false)
+        val times = row.findViewById<TextView>(R.id.timesText)
+        val sub = row.findViewById<TextView>(R.id.subText)
+        val dur = row.findViewById<TextView>(R.id.durationText)
         val green = ContextCompat.getColor(this, R.color.check_in)
         val warning = ContextCompat.getColor(this, R.color.warning)
 
-        // Newest first on screen (the PDF is in date order).
-        list.sortedByDescending { it.time }.forEach { s ->
-            val row = inflater.inflate(R.layout.item_entry, entriesContainer, false)
-            val day = s.time.toLocalDateTime()
-            row.findViewById<TextView>(R.id.dayNum).text = day.dayOfMonth.toString()
-            row.findViewById<TextView>(R.id.dayName).text =
-                day.format(DateTimeFormatter.ofPattern("EEE", locale))
-            val times = row.findViewById<TextView>(R.id.timesText)
-            val sub = row.findViewById<TextView>(R.id.subText)
-            val dur = row.findViewById<TextView>(R.id.durationText)
+        val inLabel = s.checkIn?.toLocalDateTime()?.format(timeFmt) ?: "--:--"
+        val outLdt = s.checkOut?.toLocalDateTime()
+        val nextDay = if (s.checkIn != null && outLdt != null &&
+            outLdt.toLocalDate() != s.checkIn.toLocalDate()) " (+1)" else ""
 
-            val inLabel = s.checkIn?.toLocalDateTime()?.format(timeFmt) ?: "--:--"
-            val outLdt = s.checkOut?.toLocalDateTime()
-            val nextDay = if (s.checkIn != null && outLdt != null &&
-                outLdt.toLocalDate() != s.checkIn.toLocalDate()) " (+1)" else ""
-
-            when {
-                s.isComplete -> {
-                    times.text = "$inLabel  →  ${outLdt!!.format(timeFmt)}$nextDay"
-                    sub.text = "Check in  →  Check out"
-                    dur.text = formatDuration(s.duration())
-                }
-                s.isActive() -> {
-                    times.text = "$inLabel  →  now"
-                    sub.text = "In progress"
-                    sub.setTextColor(green)
-                    dur.text = formatDuration(s.duration())
-                    dur.setTextColor(green)
-                }
-                s.hasOnlyCheckIn -> {
-                    times.text = "$inLabel  →  --:--"
-                    sub.text = "Check-in only · tap to add check-out"
-                    sub.setTextColor(warning)
-                    dur.text = "—"
-                }
-                else -> {
-                    times.text = "--:--  →  ${outLdt?.format(timeFmt)}"
-                    sub.text = "Check-out only · tap to add check-in"
-                    sub.setTextColor(warning)
-                    dur.text = "—"
-                }
-            }
-            row.setOnClickListener { editEntry(s) }
-            entriesContainer.addView(row)
+        fun note(text: String, color: Int) {
+            sub.text = text
+            sub.setTextColor(color)
+            sub.visibility = View.VISIBLE
         }
+
+        when {
+            s.isComplete -> {
+                times.text = "$inLabel  →  ${outLdt?.format(timeFmt)}$nextDay"
+                dur.text = formatDuration(s.duration())
+            }
+            s.isActive() -> {
+                times.text = "$inLabel  →  now"
+                note("In progress", green)
+                dur.text = formatDuration(s.duration())
+                dur.setTextColor(green)
+            }
+            s.hasOnlyCheckIn -> {
+                times.text = "$inLabel  →  --:--"
+                note("Check-in only · tap to add check-out", warning)
+                dur.text = "—"
+            }
+            else -> {
+                times.text = "--:--  →  ${outLdt?.format(timeFmt)}"
+                note("Check-out only · tap to add check-in", warning)
+                dur.text = "—"
+            }
+        }
+        row.setOnClickListener { editEntry(s) }
+        return row
     }
 
     /** New month: offer last month's report until it has been downloaded once. */
