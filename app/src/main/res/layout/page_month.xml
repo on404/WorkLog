@@ -59,7 +59,7 @@
             android:max="1000"
             app:indicatorColor="@color/accent_text"
             app:indicatorSize="210dp"
-            app:trackColor="@color/primary_light"
+            app:trackColor="@color/ring_track"
             app:trackCornerRadius="8dp"
             app:trackThickness="16dp" />
 

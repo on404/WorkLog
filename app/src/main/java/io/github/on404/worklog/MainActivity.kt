@@ -82,6 +82,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pager: ViewPager2
     private lateinit var pageIndicator: PageIndicatorView
     private lateinit var pages: List<View>
+    private val isNight get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
     private lateinit var blobView: BlobView
     private lateinit var todayLeftLine: TextView
     private lateinit var entriesMonthTitle: TextView
@@ -196,12 +198,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun setUpEdgeToEdge() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false          // white icons on the coloured header
-            isAppearanceLightNavigationBars = !isNight
-        }
+        updateSystemBarIcons(pager.currentItem)
         val header = view<View>(R.id.header)
         val headerTop = header.paddingTop
         val otherPages = listOf(view<View>(R.id.pageWeek), view<View>(R.id.pageMonth), view<View>(R.id.pageEntries))
@@ -249,9 +246,18 @@ class MainActivity : AppCompatActivity() {
             }
             override fun onPageSelected(position: Int) {
                 backToMain.isEnabled = position != 0
+                updateSystemBarIcons(position)
                 pageIndicator.contentDescription = getString(R.string.page_of, position + 1, pages.size)
             }
         })
+    }
+
+    /** White status-bar icons on the coloured header of the main page; dark ones on light pages. */
+    private fun updateSystemBarIcons(page: Int) {
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isNight && page != 0
+            isAppearanceLightNavigationBars = !isNight
+        }
     }
 
     /** The pages are built once and kept; the adapter only hands them to the pager. */
