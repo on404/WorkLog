@@ -7,6 +7,7 @@ import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.util.Locale
 
 class WeeklyGoalTest {
@@ -164,6 +165,55 @@ class WeeklyGoalTest {
         assertEquals(0L, s.targetMillis)
         assertEquals(0L, s.todayTargetMillis)
         assertFalse(s.isWorkDayToday)
+    }
+
+    // ---------- monthly goal ----------
+
+    @Test fun monthGoal_workDaysTimesDailyShare() {
+        val dec = YearMonth.of(2026, 12)
+        val now = at(2026, 12, 1, 9)
+        assertEquals(23, computeMonth(emptyList(), israel5, dec, now).workDaysInMonth)      // Sun-Thu
+        assertEquals(193 * hour + 12 * min, computeMonth(emptyList(), israel5, dec, now).targetMillis)
+        assertEquals(23, computeMonth(emptyList(), monday5, dec, now).workDaysInMonth)      // Mon-Fri
+        val six = computeMonth(emptyList(), israel6, dec, now)
+        assertEquals(27, six.workDaysInMonth)                                              // Sun-Fri
+        assertEquals(189 * hour, six.targetMillis)                                         // 27 x 7h
+    }
+
+    @Test fun monthGoal_equalsSumOfWeeklyGoals() {
+        for (settings in listOf(israel5, israel6, monday5)) {
+            val month = YearMonth.of(2026, 12)
+            var sum = 0L
+            var d = month.atDay(1)
+            while (YearMonth.from(d) == month) {
+                val w = computeWeek(emptyList(), settings, d.atTime(9, 0))
+                sum += w.targetMillis
+                d = w.weekEnd.plusDays(1)
+            }
+            assertEquals(computeMonth(emptyList(), settings, month, at(2026, 12, 1, 9)).targetMillis, sum)
+        }
+    }
+
+    @Test fun monthProgress_currentMonth() {
+        // 1 Dec: 4h worked today; 22 Sun-Thu days after today
+        val sessions = listOf(workOn(LocalDate.of(2026, 12, 1), 8, 12), workOn(LocalDate.of(2026, 11, 30), 8, 16))
+        val m = computeMonth(sessions, israel5, YearMonth.of(2026, 12), at(2026, 12, 1, 13))
+        assertTrue(m.isCurrentMonth)
+        assertEquals(4 * hour, m.workedMillis)                                              // November not counted
+        assertEquals(189 * hour + 12 * min, m.leftMillis)
+        assertEquals(22, m.workDaysAfterToday)
+        assertEquals(0L, m.perDayAfterTodayMillis % min)
+        assertTrue(m.perDayAfterTodayMillis * 22 >= m.leftMillis)
+    }
+
+    @Test fun monthProgress_pastMonth() {
+        val sessions = (8..12).map { workOn(LocalDate.of(2026, 11, it), 8, 18) }              // 5 x 10h
+        val m = computeMonth(sessions, israel5, YearMonth.of(2026, 11), at(2026, 12, 1, 9))
+        assertTrue(m.isPastMonth)
+        assertEquals(22, m.workDaysInMonth)
+        assertEquals(50 * hour, m.workedMillis)
+        assertEquals(0, m.workDaysAfterToday)
+        assertFalse(m.reached)
     }
 
     @Test fun defaultWeekStart_byLocale() {
