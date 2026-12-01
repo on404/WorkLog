@@ -10,6 +10,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.pressBack
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -153,15 +154,15 @@ class WorkLogDeviceTest {
     @Test fun c1_ui_checkInAndOutTwice() {
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(withId(R.id.mainButton)).check(matches(withText("CHECK IN")))
-            onView(withId(R.id.mainButton)).perform(click())
+            onView(withId(R.id.mainButton)).perform(click(pressBack()))
             onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
             onView(withId(R.id.statusText)).check(matches(withText(containsString("Checked in at"))))
-            onView(withId(R.id.mainButton)).perform(click())
+            onView(withId(R.id.mainButton)).perform(click(pressBack()))
             onView(withId(R.id.statusText)).check(matches(withText(containsString("1 session today"))))
             // Second session on the same day
-            onView(withId(R.id.mainButton)).perform(click())
+            onView(withId(R.id.mainButton)).perform(click(pressBack()))
             onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
-            onView(withId(R.id.mainButton)).perform(click())
+            onView(withId(R.id.mainButton)).perform(click(pressBack()))
             onView(withId(R.id.statusText)).check(matches(withText(containsString("2 sessions today"))))
         }
         assertEquals(2, store.all().size)
@@ -169,7 +170,8 @@ class WorkLogDeviceTest {
 
     @Test fun c2_ui_survivesRotationAndRecreate() {
         ActivityScenario.launch(MainActivity::class.java).use { sc ->
-            onView(withId(R.id.mainButton)).perform(click())
+            onView(withId(R.id.mainButton)).perform(click(pressBack()))
+            onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
             sc.recreate()
             onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
         }
