@@ -120,6 +120,19 @@
     <string name="today_of_goal">Today: %1$s of %2$s</string>
     <string name="today_day_off">Today: %s · day off</string>
 
+    <!-- Monthly goal (app only) -->
+    <string name="month_goal_label">Monthly goal</string>
+    <string name="month_goal_value">%1$s of %2$s</string>
+    <plurals name="month_forecast">
+        <item quantity="one">If you stop now: %1$s left this month, that\'s %2$s on your last work day.</item>
+        <item quantity="other">If you stop now: %1$s left this month, that\'s %2$s a day over the next %3$d work days.</item>
+    </plurals>
+    <string name="month_forecast_last_day">If you stop now, you\'ll be %s short this month.</string>
+    <string name="month_reached">Monthly goal reached 🎉</string>
+    <string name="month_reached_extra">Monthly goal reached 🎉 %s extra.</string>
+    <string name="month_past_short">This month ended %s short of the goal.</string>
+    <string name="month_no_workdays">No work days in this month.</string>
+
     <!-- Settings dialog -->
     <string name="settings_title">Work week</string>
     <string name="settings_weekly_hours">Weekly hours</string>

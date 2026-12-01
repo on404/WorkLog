@@ -104,6 +104,27 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Check the PDF report shows only days and hours (no goals)
+        run: |
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          cd out
+          : > pdf-check.txt
+          status=OK
+          found=0
+          for f in $(find . -path "*downloads*" -name "work_report_*.pdf"); do
+            found=1
+            pdftotext -layout "$f" - > /tmp/report.txt
+            for must in "Date" "Check in" "Check out" "Hours" "Number of work days" "Total hours worked"; do
+              grep -q "$must" /tmp/report.txt || { echo "MISSING '$must' in $f" >> pdf-check.txt; status=FAIL; }
+            done
+            for bad in "goal" "Goal" "target" "Target" "left" "If you stop" "Weekly" "weekly" "Today"; do
+              grep -q "$bad" /tmp/report.txt && { echo "FORBIDDEN '$bad' in $f" >> pdf-check.txt; status=FAIL; }
+            done
+            echo "checked $f" >> pdf-check.txt
+          done
+          [ "$found" = 1 ] || { echo "no PDF reports found" >> pdf-check.txt; status=FAIL; }
+          echo "$status" > PDF_CHECK.txt
+          cat pdf-check.txt PDF_CHECK.txt
       - name: Push results to the 'ci-output' branch
         run: |
           mkdir -p out && cd out
@@ -113,3 +134,5 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "CI output for ${GITHUB_SHA}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-output
+      - name: Fail if the PDF report check failed
+        run: grep -q OK out/PDF_CHECK.txt

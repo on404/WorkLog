@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
@@ -117,6 +118,53 @@ fun computeWeek(sessions: List<WorkSession>, settings: GoalSettings, now: LocalD
         weekLeftMillis = weekLeft,
         workDaysAfterToday = after,
         perDayAfterTodayMillis = if (after.isEmpty()) 0 else ceilToMinute(weekLeft / after.size)
+    )
+}
+
+/** Monthly goal and progress for one month. Shown in the app only, never in the PDF report. */
+data class MonthStatus(
+    val month: YearMonth,
+    /** Work days in the month x one day's share (weekly goal / work days per week). */
+    val targetMillis: Long,
+    val workDaysInMonth: Int,
+    /** Complete entries in the month, plus the running session. */
+    val workedMillis: Long,
+    /** What is still missing for the month if you stop working now. */
+    val leftMillis: Long,
+    /** Work days in the month after today (0 for past months). */
+    val workDaysAfterToday: Int,
+    /** [leftMillis] spread over [workDaysAfterToday]. */
+    val perDayAfterTodayMillis: Long,
+    val isCurrentMonth: Boolean,
+    val isPastMonth: Boolean
+) {
+    val reached: Boolean get() = targetMillis > 0 && leftMillis <= 0
+    val extraMillis: Long get() = (workedMillis - targetMillis).coerceAtLeast(0)
+}
+
+/** The monthly goal equals the sum of that month's (possibly cut) weekly goals. */
+fun computeMonth(sessions: List<WorkSession>, settings: GoalSettings, month: YearMonth, now: LocalDateTime): MonthStatus {
+    val nowMillis = now.toEpochMillis()
+    val today = now.toLocalDate()
+    val workDays = settings.workDays.toSet()
+    val dates = (1..month.lengthOfMonth()).map { month.atDay(it) }.filter { it.dayOfWeek in workDays }
+    val target = settings.weeklyTargetMillis * dates.size / settings.workDaysPerWeek
+    val worked = sessions
+        .filter { YearMonth.from(it.time.toLocalDate()) == month && (it.isComplete || it.isActive(nowMillis)) }
+        .sumOf { it.duration(nowMillis) }
+    val current = YearMonth.from(today) == month
+    val after = if (current) dates.count { it.isAfter(today) } else 0
+    val left = (target - worked).coerceAtLeast(0)
+    return MonthStatus(
+        month = month,
+        targetMillis = target,
+        workDaysInMonth = dates.size,
+        workedMillis = worked,
+        leftMillis = left,
+        workDaysAfterToday = after,
+        perDayAfterTodayMillis = if (after == 0) 0 else ceilToMinute(left / after),
+        isCurrentMonth = current,
+        isPastMonth = month.isBefore(YearMonth.from(today))
     )
 }
 

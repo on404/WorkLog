@@ -103,6 +103,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var todayLeftValue: TextView
     private lateinit var forecastText: TextView
     private lateinit var settingsButton: ImageButton
+    private lateinit var monthGoalValue: TextView
+    private lateinit var monthProgress: LinearProgressIndicator
+    private lateinit var monthForecast: TextView
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -145,6 +148,9 @@ class MainActivity : AppCompatActivity() {
         todayLeftValue = findViewById(R.id.todayLeftValue)
         forecastText = findViewById(R.id.forecastText)
         settingsButton = findViewById(R.id.settingsButton)
+        monthGoalValue = findViewById(R.id.monthGoalValue)
+        monthProgress = findViewById(R.id.monthProgress)
+        monthForecast = findViewById(R.id.monthForecast)
 
         setUpEdgeToEdge()
 
@@ -463,6 +469,7 @@ class MainActivity : AppCompatActivity() {
         monthTitle.text = shownMonth.atDay(1).format(monthFmt).replaceFirstChar { it.titlecase(locale) }
         workDaysValue.text = getString(R.string.number, sum.workDays)
         totalHoursValue.text = formatDuration(sum.totalMillis)
+        bindMonthGoal(computeMonth(sessions, settings, shownMonth, LocalDateTime.now()))
         val canGoNext = shownMonth < YearMonth.now()
         nextMonth.isEnabled = canGoNext
         nextMonth.alpha = if (canGoNext) 1f else 0.25f
@@ -483,6 +490,25 @@ class MainActivity : AppCompatActivity() {
                 ordered.forEach { s -> container.addView(sessionRow(inflater, container, s)) }
                 entriesContainer.addView(dayView)
             }
+    }
+
+    /** Monthly goal in the app. The PDF report deliberately shows only days and hours. */
+    private fun bindMonthGoal(m: MonthStatus) {
+        monthGoalValue.text = getString(R.string.month_goal_value, formatDuration(m.workedMillis), formatDuration(m.targetMillis))
+        val progress = if (m.targetMillis > 0) (m.workedMillis * 1000 / m.targetMillis).toInt().coerceIn(0, 1000) else 0
+        monthProgress.setProgressCompat(progress, false)
+        monthProgress.setIndicatorColor(ContextCompat.getColor(this, if (m.reached) R.color.check_in else R.color.accent_text))
+        monthForecast.text = when {
+            m.workDaysInMonth == 0 -> getString(R.string.month_no_workdays)
+            m.reached && m.extraMillis >= 60_000 -> getString(R.string.month_reached_extra, formatDuration(m.extraMillis))
+            m.reached -> getString(R.string.month_reached)
+            m.isPastMonth -> getString(R.string.month_past_short, formatDurationUp(m.leftMillis))
+            m.workDaysAfterToday == 0 -> getString(R.string.month_forecast_last_day, formatDurationUp(m.leftMillis))
+            else -> resources.getQuantityString(
+                R.plurals.month_forecast, m.workDaysAfterToday,
+                formatDurationUp(m.leftMillis), formatDuration(m.perDayAfterTodayMillis), m.workDaysAfterToday
+            )
+        }
     }
 
     private fun bindDayHeader(view: View, date: LocalDate, day: List<WorkSession>) {

@@ -11,6 +11,7 @@ A simple, clean Android app for logging when you start and stop work, with a mon
 - Tap any entry to add or change its times, or delete it
 - **PDF monthly report**: one line per session (date, check-in, check-out, hours), a day total for split days,
   then the **number of work days** and **total hours**. Saved to **Downloads**; open or share it from the app.
+  Goals and forecasts are **never** printed in the PDF; CI checks every report the app produces for this.
 - At the start of a new month, a banner offers last month's report
 - **Dark mode** that follows the phone's setting
 - **Weekly goal** (default **42 hours**, 5 or 6 work days, week starting Sunday or Monday; tap ⚙ on the
@@ -19,6 +20,9 @@ A simple, clean Android app for logging when you start and stop work, with a mon
   - **Left today**: how much more to work today
   - **If you stop now**: what's left this week, spread over the remaining work days
   - A **notification** the moment you pass today's goal (once a day, only while checked in)
+- **Monthly goal** in the month card: work days in the month × one day's share (the sum of that month's
+  weekly goals), with progress and "if you stop now" per remaining work day. For past months it shows
+  whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
 ## Install
