@@ -193,6 +193,11 @@ class WorkLogDeviceTest {
         var shown = false
         repeat(20) { if (!shown) { shown = nm.activeNotifications.any { it.id == GoalNotifier.NOTIFICATION_ID }; if (!shown) Thread.sleep(100) } }
         assertTrue("goal notification should be shown", shown)
+        // privacy: the lock-screen version must not contain the hours
+        val posted = nm.activeNotifications.first { it.id == GoalNotifier.NOTIFICATION_ID }.notification
+        assertEquals(android.app.Notification.VISIBILITY_PRIVATE, posted.visibility)
+        assertNotNull(posted.publicVersion)
+        assertNull(posted.publicVersion.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
         assertTrue(SettingsStore(ctx).wasGoalNotified(now.toLocalDate()))
         // only once a day
         nm.cancelAll()
