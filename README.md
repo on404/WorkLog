@@ -79,11 +79,11 @@ keystore/keystore.properties   # storePassword, keyPassword, keyAlias=worklog, s
 
 Then `./gradlew assembleRelease` produces a signed `app-release.apk`.
 
-Releases are published by pushing a version tag (e.g. `v1.3`) on a separate commit that holds the
-signed `WorkLog.apk`, `RELEASE_NOTES.md` and the release workflow (see tag `v1.2` for the template).
-The workflow installs the APK on an Android 16 emulator, checks it opens, updates cleanly and is not
-debuggable, and then creates the GitHub Release. Using tags instead of a branch keeps `main` free of
-APK files and avoids GitHub's "Compare & pull request" prompt.
+A release is a separate commit (not on `main`) that holds the signed `WorkLog.apk`, `RELEASE_NOTES.md`
+and the release workflow (tag `v1.3` is the template). Push it as a version tag (`v1.4`) or to a branch
+named `release`. The workflow installs the APK on an Android 16 emulator, checks it opens, updates
+cleanly and is not debuggable, then creates the GitHub Release and its tag. If it came from the
+`release` branch, it deletes that branch afterwards, so `main` stays free of APK files.
 
 ## Security notes
 - No internet permission; data leaves the phone only when you share a PDF.
