@@ -17,4 +17,5 @@
     <color name="banner_bg">#3A2E0F</color>
     <color name="banner_text">#FCD34D</color>
     <color name="banner_button_text">#1F1300</color>
+    <color name="ring_track">#2A2F57</color>
 </resources>

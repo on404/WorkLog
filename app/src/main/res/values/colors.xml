@@ -22,4 +22,5 @@
     <color name="launcher_bg">#4F46E5</color>
     <!-- Android 8.0 only; transparent from 8.1 (values-v27) -->
     <color name="nav_bar">#000000</color>
+    <color name="ring_track">#DCE2FB</color>
 </resources>
