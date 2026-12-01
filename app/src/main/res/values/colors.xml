@@ -1,15 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Light mode (dark mode values are in values-night/colors.xml) -->
     <color name="primary">#4F46E5</color>
+    <color name="on_primary">#FFFFFF</color>
     <color name="primary_dark">#3730A3</color>
     <color name="primary_light">#EEF2FF</color>
+    <color name="accent_text">#4F46E5</color>
+    <color name="header_start">#4F46E5</color>
+    <color name="header_end">#7C3AED</color>
     <color name="bg">#F4F6FB</color>
     <color name="card">#FFFFFF</color>
     <color name="text_primary">#1F2937</color>
     <color name="text_secondary">#6B7280</color>
     <color name="check_in">#10B981</color>
     <color name="check_out">#F43F5E</color>
+    <color name="warning">#D97706</color>
     <color name="banner_bg">#FEF3C7</color>
     <color name="banner_text">#92400E</color>
+    <color name="banner_button_text">#FFFFFF</color>
     <color name="white">#FFFFFF</color>
+    <color name="launcher_bg">#4F46E5</color>
 </resources>

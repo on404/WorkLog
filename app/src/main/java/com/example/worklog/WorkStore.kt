@@ -10,22 +10,46 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
 
-/** One check-in / check-out pair. [checkOut] is null while the user is still at work. */
-data class WorkSession(val id: Long, val checkIn: Long, val checkOut: Long?) {
-    val isOpen: Boolean get() = checkOut == null
-    fun duration(now: Long = System.currentTimeMillis()): Long = (checkOut ?: now) - checkIn
+/** A check-in older than this without a check-out is treated as "missing check-out", not "at work". */
+const val ACTIVE_WINDOW_MS = 24L * 60 * 60 * 1000
+
+/**
+ * One work entry. Normally it has both times, but either one may be missing
+ * (check-in only / check-out only). At least one of them is always set.
+ */
+data class WorkSession(val id: Long, val checkIn: Long?, val checkOut: Long?) {
+    /** The moment that places this entry on a day: check-in, or check-out if there is no check-in. */
+    val time: Long get() = checkIn ?: checkOut ?: 0L
+    val isComplete: Boolean get() = checkIn != null && checkOut != null
+    val hasOnlyCheckIn: Boolean get() = checkIn != null && checkOut == null
+    val hasOnlyCheckOut: Boolean get() = checkIn == null && checkOut != null
+
+    /** Worked time: full span if complete, running time if checked in, else 0. */
+    fun duration(now: Long = System.currentTimeMillis()): Long = when {
+        checkIn != null && checkOut != null -> checkOut - checkIn
+        checkIn != null -> now - checkIn
+        else -> 0L
+    }
+
+    /** True while the user is at work: check-in only, started within the last 24 hours. */
+    fun isActive(now: Long = System.currentTimeMillis()): Boolean =
+        checkIn != null && checkOut == null && now - checkIn in 0 until ACTIVE_WINDOW_MS
 }
 
-data class MonthSummary(val workDays: Int, val totalMillis: Long)
+data class MonthSummary(val workDays: Int, val totalMillis: Long, val incomplete: Int)
 
-/** Work days = distinct dates with a completed session. Total = sum of completed sessions. */
+/** Work days = distinct dates with a complete entry. Total = sum of complete entries. */
 fun List<WorkSession>.summarize(): MonthSummary {
-    val done = filter { !it.isOpen }
+    val done = filter { it.isComplete }
     return MonthSummary(
-        workDays = done.map { it.checkIn.toLocalDate() }.distinct().size,
-        totalMillis = done.sumOf { it.duration() }
+        workDays = done.map { it.time.toLocalDate() }.distinct().size,
+        totalMillis = done.sumOf { it.duration() },
+        incomplete = count { !it.isComplete }
     )
 }
+
+fun List<WorkSession>.activeSession(now: Long = System.currentTimeMillis()): WorkSession? =
+    filter { it.isActive(now) }.maxByOrNull { it.time }
 
 // ---- time helpers ----
 fun Long.toLocalDateTime(): LocalDateTime =
@@ -52,7 +76,7 @@ fun formatStopwatch(millis: Long): String {
 fun formatDecimalHours(millis: Long): String =
     String.format(Locale.US, "%.2f", millis.coerceAtLeast(0) / 3_600_000.0)
 
-/** Stores all sessions as a small JSON list in SharedPreferences. */
+/** Stores all entries as a small JSON list in SharedPreferences. */
 class WorkStore(context: Context) {
 
     private val prefs = context.applicationContext
@@ -62,14 +86,15 @@ class WorkStore(context: Context) {
         val raw = prefs.getString(KEY_SESSIONS, null) ?: return emptyList()
         return try {
             val arr = JSONArray(raw)
-            (0 until arr.length()).map { i ->
+            (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
-                WorkSession(
+                val s = WorkSession(
                     id = o.getLong("id"),
-                    checkIn = o.getLong("in"),
+                    checkIn = if (o.has("in")) o.getLong("in") else null,
                     checkOut = if (o.has("out")) o.getLong("out") else null
                 )
-            }.sortedBy { it.checkIn }
+                if (s.checkIn == null && s.checkOut == null) null else s
+            }.sortedBy { it.time }
         } catch (e: Exception) {
             emptyList()
         }
@@ -77,10 +102,10 @@ class WorkStore(context: Context) {
 
     private fun saveAll(list: List<WorkSession>) {
         val arr = JSONArray()
-        list.sortedBy { it.checkIn }.forEach { s ->
+        list.sortedBy { it.time }.forEach { s ->
             arr.put(JSONObject().apply {
                 put("id", s.id)
-                put("in", s.checkIn)
+                s.checkIn?.let { put("in", it) }
                 s.checkOut?.let { put("out", it) }
             })
         }
@@ -89,27 +114,58 @@ class WorkStore(context: Context) {
 
     private fun nextId(list: List<WorkSession>) = (list.maxOfOrNull { it.id } ?: 0L) + 1
 
-    fun openSession(): WorkSession? = all().lastOrNull { it.isOpen }
-
-    fun checkIn(now: Long = System.currentTimeMillis()): WorkSession {
+    private fun insert(checkIn: Long?, checkOut: Long?): WorkSession {
         val list = all()
-        val s = WorkSession(nextId(list), now, null)
+        val s = WorkSession(nextId(list), checkIn, checkOut)
         saveAll(list + s)
         return s
     }
 
+    fun activeSession(): WorkSession? = all().activeSession()
+
+    /** Main button: check in now. */
+    fun checkIn(now: Long = System.currentTimeMillis()): WorkSession = insert(now, null)
+
+    /** Main button: close the current session. */
     fun checkOut(now: Long = System.currentTimeMillis()): WorkSession? {
-        val open = openSession() ?: return null
+        val open = activeSession() ?: return null
         val closed = open.copy(checkOut = now)
         update(closed)
         return closed
     }
 
-    fun add(checkIn: Long, checkOut: Long): WorkSession {
-        val list = all()
-        val s = WorkSession(nextId(list), checkIn, checkOut)
-        saveAll(list + s)
-        return s
+    fun addFull(checkIn: Long, checkOut: Long): WorkSession = insert(checkIn, checkOut)
+
+    /**
+     * Adds a check-in only. If the same day already has a check-out-only entry later
+     * than this time, the two are joined into one complete entry.
+     * Returns true when it was joined.
+     */
+    fun addCheckInOnly(time: Long): Boolean {
+        val day = time.toLocalDate()
+        val partner = all()
+            .filter { it.hasOnlyCheckOut && it.checkOut!!.toLocalDate() == day && it.checkOut > time }
+            .minByOrNull { it.checkOut!! }
+        return if (partner != null) {
+            update(partner.copy(checkIn = time)); true
+        } else {
+            insert(time, null); false
+        }
+    }
+
+    /**
+     * Adds a check-out only. If there is a check-in-only entry up to 24 hours before
+     * this time, the check-out is added to it. Returns true when it was joined.
+     */
+    fun addCheckOutOnly(time: Long): Boolean {
+        val partner = all()
+            .filter { it.hasOnlyCheckIn && time - it.checkIn!! in 1 until ACTIVE_WINDOW_MS }
+            .maxByOrNull { it.checkIn!! }
+        return if (partner != null) {
+            update(partner.copy(checkOut = time)); true
+        } else {
+            insert(null, time); false
+        }
     }
 
     fun update(session: WorkSession) =
@@ -117,9 +173,9 @@ class WorkStore(context: Context) {
 
     fun delete(id: Long) = saveAll(all().filterNot { it.id == id })
 
-    /** Sessions belong to the month of their check-in date. */
+    /** Entries belong to the month of their check-in (or check-out, if no check-in). */
     fun sessionsIn(month: YearMonth): List<WorkSession> =
-        all().filter { YearMonth.from(it.checkIn.toLocalDate()) == month }
+        all().filter { YearMonth.from(it.time.toLocalDate()) == month }
 
     fun isReportExported(month: YearMonth) = prefs.getBoolean("exported_$month", false)
 

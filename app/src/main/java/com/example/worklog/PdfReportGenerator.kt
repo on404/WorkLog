@@ -40,7 +40,7 @@ object PdfReportGenerator {
     fun write(month: YearMonth, sessions: List<WorkSession>, out: OutputStream) {
         val doc = PdfDocument()
         Writer(doc, month).run {
-            render(sessions.sortedBy { it.checkIn })
+            render(sessions.sortedBy { it.time })
         }
         doc.writeTo(out)
         doc.close()
@@ -129,26 +129,31 @@ object PdfReportGenerator {
                 c.drawRect(MARGIN, y, PAGE_W - MARGIN, y + ROW_H, fill)
             }
             val base = y + 15f
-            val inTime = s.checkIn.toLocalDateTime()
-            c.drawText(inTime.format(dateFmt), COL_DATE, base, text)
-            c.drawText(inTime.format(timeFmt), COL_IN, base, text)
+            c.drawText(s.time.toLocalDateTime().format(dateFmt), COL_DATE, base, text)
 
-            val out = s.checkOut
-            if (out == null) {
-                c.drawText("In progress", COL_OUT, base, text.muted())
-                c.drawText("—", COL_HOURS_RIGHT, base, text.muted().right())
-            } else {
-                val outTime = out.toLocalDateTime()
-                var outLabel = outTime.format(timeFmt)
-                if (outTime.toLocalDate() != inTime.toLocalDate()) outLabel += " (+1)"
-                c.drawText(outLabel, COL_OUT, base, text)
-                c.drawText(formatDuration(s.duration()), COL_HOURS_RIGHT, base, bold.right())
+            val inTime = s.checkIn?.toLocalDateTime()
+            val outTime = s.checkOut?.toLocalDateTime()
+
+            if (inTime != null) c.drawText(inTime.format(timeFmt), COL_IN, base, text)
+            else c.drawText("— missing", COL_IN, base, text.muted())
+
+            when {
+                outTime != null -> {
+                    var outLabel = outTime.format(timeFmt)
+                    if (inTime != null && outTime.toLocalDate() != inTime.toLocalDate()) outLabel += " (+1)"
+                    c.drawText(outLabel, COL_OUT, base, text)
+                }
+                s.isActive() -> c.drawText("In progress", COL_OUT, base, text.muted())
+                else -> c.drawText("— missing", COL_OUT, base, text.muted())
             }
+
+            if (s.isComplete) c.drawText(formatDuration(s.duration()), COL_HOURS_RIGHT, base, bold.right())
+            else c.drawText("—", COL_HOURS_RIGHT, base, text.muted().right())
             y += ROW_H
         }
 
         private fun summary(sum: MonthSummary) {
-            val boxH = 96f
+            val boxH = if (sum.incomplete > 0) 120f else 96f
             if (y + 20f + boxH > BOTTOM_LIMIT) {
                 finishPage()
                 newPage(first = false)
@@ -173,6 +178,13 @@ object PdfReportGenerator {
                 "${formatDuration(sum.totalMillis)}  (${formatDecimalHours(sum.totalMillis)} h)",
                 right, y + 76f, value
             )
+            if (sum.incomplete > 0) {
+                c.drawText(
+                    "${sum.incomplete} incomplete entr${if (sum.incomplete == 1) "y" else "ies"} " +
+                        "(missing check-in or check-out) not counted",
+                    left, y + 102f, text.sized(10f, MUTED)
+                )
+            }
             y += boxH
         }
 
