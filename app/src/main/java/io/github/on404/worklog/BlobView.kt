@@ -1,0 +1,131 @@
+package io.github.on404.worklog
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.util.AttributeSet
+import android.view.View
+import android.view.animation.LinearInterpolator
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * Two soft, slowly morphing blobs drawn behind the big check-in / check-out button.
+ * Calm while you are off work, a little livelier while you are checked in.
+ * Respects the system "remove animations" setting (then the blob simply stays still).
+ */
+class BlobView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : View(context, attrs) {
+
+    /** Blob colour (the button colour). */
+    var color: Int = Color.GRAY
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** Livelier movement while checked in. */
+    var lively: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            animator.duration = if (value) LIVELY_MS else CALM_MS
+        }
+
+    /** Radius of the button in the middle, so the blob hugs it. */
+    var coreRadius: Float = 0f
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private var phase = 0f
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val path = Path()
+    private val xs = FloatArray(POINTS)
+    private val ys = FloatArray(POINTS)
+
+    private val animator = ValueAnimator.ofFloat(0f, (2 * PI).toFloat()).apply {
+        duration = CALM_MS
+        repeatCount = ValueAnimator.INFINITE
+        interpolator = LinearInterpolator()
+        addUpdateListener {
+            phase = it.animatedValue as Float
+            invalidate()
+        }
+    }
+
+    private fun startIfAllowed() {
+        // Off when the user (or a test run) turned animations off: avoids an endless redraw loop.
+        if (ValueAnimator.areAnimatorsEnabled() && !animator.isStarted) animator.start()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        startIfAllowed()
+    }
+
+    override fun onDetachedFromWindow() {
+        animator.cancel()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (isVisible) startIfAllowed() else animator.cancel()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cx = width / 2f
+        val cy = height / 2f
+        val room = min(width, height) / 2f
+        if (room <= 0f) return
+        val base = if (coreRadius > 0f) min(coreRadius * 1.28f, room / 1.15f) else room * 0.75f
+        // outer, fainter blob
+        drawBlob(canvas, cx, cy, base * 1.13f, 0.075f, 38, phase, 1.7f)
+        // inner blob
+        drawBlob(canvas, cx, cy, base, 0.06f, 64, -phase, 0.4f)
+    }
+
+    /** A closed, smooth shape whose radius wobbles with two sine waves (periodic over 2π). */
+    private fun drawBlob(c: Canvas, cx: Float, cy: Float, r: Float, amp: Float, alpha: Int, t: Float, seed: Float) {
+        for (i in 0 until POINTS) {
+            val a = (2 * PI * i / POINTS).toFloat()
+            val wobble = 0.6f * sin(2 * a + t + seed) + 0.4f * sin(3 * a - 2 * t + 2 * seed)
+            val rr = r * (1f + amp * wobble)
+            xs[i] = cx + rr * cos(a)
+            ys[i] = cy + rr * sin(a)
+        }
+        // Catmull-Rom spline through the points, as cubic Béziers
+        path.reset()
+        path.moveTo(xs[0], ys[0])
+        for (i in 0 until POINTS) {
+            val p0 = (i - 1 + POINTS) % POINTS
+            val p2 = (i + 1) % POINTS
+            val p3 = (i + 2) % POINTS
+            path.cubicTo(
+                xs[i] + (xs[p2] - xs[p0]) / 6f, ys[i] + (ys[p2] - ys[p0]) / 6f,
+                xs[p2] - (xs[p3] - xs[i]) / 6f, ys[p2] - (ys[p3] - ys[i]) / 6f,
+                xs[p2], ys[p2]
+            )
+        }
+        path.close()
+        paint.color = color
+        paint.alpha = alpha
+        c.drawPath(path, paint)
+    }
+
+    private companion object {
+        const val POINTS = 8
+        const val CALM_MS = 14_000L
+        const val LIVELY_MS = 7_000L
+    }
+}
