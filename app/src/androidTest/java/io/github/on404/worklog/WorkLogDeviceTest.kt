@@ -1,7 +1,10 @@
 package io.github.on404.worklog
 
+import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.graphics.pdf.PdfRenderer
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -11,12 +14,14 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.hamcrest.CoreMatchers.containsString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -25,6 +30,7 @@ import org.junit.runners.MethodSorters
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 
 /** Runs on a real Android emulator in GitHub Actions. */
@@ -38,6 +44,12 @@ class WorkLogDeviceTest {
 
     @Before fun clearData() {
         ctx.getSharedPreferences("work_log", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSystemService(NotificationManager::class.java).cancelAll()
+        if (Build.VERSION.SDK_INT >= 33) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .grantRuntimePermission(ctx.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     // ---------- storage ----------
@@ -160,6 +172,53 @@ class WorkLogDeviceTest {
             onView(withId(R.id.mainButton)).perform(click())
             sc.recreate()
             onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
+        }
+    }
+
+    // ---------- weekly goal + notification ----------
+
+    @Test fun d1_notification_whenTodaysGoalIsPassed() {
+        val now = LocalDateTime.now()
+        assumeTrue(now.toLocalTime().isAfter(LocalTime.of(0, 30)))       // session must start today
+        // 1h a week over 6 days starting today -> today's goal is 10 minutes
+        SettingsStore(ctx).save(GoalSettings(60, 6, now.dayOfWeek, true))
+        store.checkIn(System.currentTimeMillis() - 20 * 60_000)
+        GoalScheduler.reschedule(ctx)
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        var shown = false
+        repeat(20) { if (!shown) { shown = nm.activeNotifications.any { it.id == GoalNotifier.NOTIFICATION_ID }; if (!shown) Thread.sleep(100) } }
+        assertTrue("goal notification should be shown", shown)
+        assertTrue(SettingsStore(ctx).wasGoalNotified(now.toLocalDate()))
+        // only once a day
+        nm.cancelAll()
+        GoalScheduler.reschedule(ctx)
+        Thread.sleep(500)
+        assertFalse(nm.activeNotifications.any { it.id == GoalNotifier.NOTIFICATION_ID })
+    }
+
+    @Test fun d2_alarm_setForWhenGoalWillBeReached() {
+        val now = LocalDateTime.now()
+        assumeTrue(now.toLocalTime().isAfter(LocalTime.of(1, 30)))
+        SettingsStore(ctx).save(GoalSettings(42 * 60, 6, now.dayOfWeek, true))  // today's goal 7h
+        val start = System.currentTimeMillis() - hour
+        store.checkIn(start)
+        val at = GoalScheduler.reschedule(ctx)
+        assertNotNull(at)
+        assertTrue(kotlin.math.abs(at!! - (start + 7 * hour)) < 60_000)
+        store.checkOut()
+        assertNull(GoalScheduler.reschedule(ctx))                          // not at work -> no alarm
+    }
+
+    @Test fun d3_noAlarm_whenNotificationsOff() {
+        SettingsStore(ctx).save(GoalSettings(42 * 60, 6, LocalDateTime.now().dayOfWeek, false))
+        store.checkIn(System.currentTimeMillis() - hour)
+        assertNull(GoalScheduler.reschedule(ctx))
+    }
+
+    @Test fun d4_ui_settingsChangeWeek() {
+        SettingsStore(ctx).save(GoalSettings(42 * 60, 6, LocalDateTime.now().dayOfWeek, true))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            onView(withId(R.id.todayGoalValue)).check(matches(withText("7h 00m")))
         }
     }
 

@@ -1,5 +1,7 @@
 package io.github.on404.worklog
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
@@ -7,6 +9,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,9 +17,11 @@ import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.Button
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -25,20 +30,30 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textfield.TextInputEditText
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var store: WorkStore
+    private lateinit var settingsStore: SettingsStore
+    private var settings = GoalSettings()
     private var sessions: List<WorkSession> = emptyList()
     private var active: WorkSession? = null
     private var shownMonth: YearMonth = YearMonth.now()
@@ -80,11 +95,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var addButton: MaterialButton
     private lateinit var emptyText: TextView
     private lateinit var entriesContainer: LinearLayout
+    private lateinit var weekSubtitle: TextView
+    private lateinit var weekWorked: TextView
+    private lateinit var weekTarget: TextView
+    private lateinit var weekProgress: LinearProgressIndicator
+    private lateinit var todayGoalValue: TextView
+    private lateinit var todayLeftValue: TextView
+    private lateinit var forecastText: TextView
+    private lateinit var settingsButton: ImageButton
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) GoalScheduler.reschedule(this) else snack(getString(R.string.notif_denied))
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         store = WorkStore(this)
+        settingsStore = SettingsStore(this)
         savedInstanceState?.getString(KEY_MONTH)?.let { shownMonth = YearMonth.parse(it) }
 
         root = findViewById(R.id.root)
@@ -108,6 +137,14 @@ class MainActivity : AppCompatActivity() {
         addButton = findViewById(R.id.addButton)
         emptyText = findViewById(R.id.emptyText)
         entriesContainer = findViewById(R.id.entriesContainer)
+        weekSubtitle = findViewById(R.id.weekSubtitle)
+        weekWorked = findViewById(R.id.weekWorked)
+        weekTarget = findViewById(R.id.weekTarget)
+        weekProgress = findViewById(R.id.weekProgress)
+        todayGoalValue = findViewById(R.id.todayGoalValue)
+        todayLeftValue = findViewById(R.id.todayLeftValue)
+        forecastText = findViewById(R.id.forecastText)
+        settingsButton = findViewById(R.id.settingsButton)
 
         setUpEdgeToEdge()
 
@@ -123,6 +160,7 @@ class MainActivity : AppCompatActivity() {
         downloadButton.setOnClickListener { exportReport(shownMonth) }
         bannerButton.setOnClickListener { exportReport(YearMonth.now().minusMonths(1)) }
         addButton.setOnClickListener { addManualEntry() }
+        settingsButton.setOnClickListener { openSettings() }
     }
 
     /**
@@ -176,6 +214,7 @@ class MainActivity : AppCompatActivity() {
         val time = now.toLocalDateTime().format(timeFmt)
         if (active == null) {
             store.checkIn(now)
+            askNotificationPermissionOnce()
             snack(getString(R.string.snack_checked_in, time))
         } else {
             val done = store.checkOut(now)
@@ -223,12 +262,14 @@ class MainActivity : AppCompatActivity() {
     // ---------------- UI refresh ----------------
 
     private fun refreshAll() {
+        settings = settingsStore.load()
         sessions = store.all()
         active = sessions.activeSession()
         refreshStatus()
         refreshMonth()
         refreshBanner()
         tick()
+        GoalScheduler.reschedule(this)
     }
 
     private fun refreshStatus() {
@@ -274,11 +315,13 @@ class MainActivity : AppCompatActivity() {
         )
         active?.let { elapsedText.text = getString(R.string.working_for, formatStopwatch(it.duration())) }
 
-        val today = LocalDate.now()
-        val todayMillis = sessions
-            .filter { it.time.toLocalDate() == today && (it.isComplete || it.isActive()) }
-            .sumOf { it.duration() }
-        todayText.text = getString(R.string.today_total, formatDuration(todayMillis))
+        val week = computeWeek(sessions, settings, now)
+        todayText.text = if (week.isWorkDayToday) {
+            getString(R.string.today_of_goal, formatDuration(week.workedTodayMillis), formatDuration(week.todayTargetMillis))
+        } else {
+            getString(R.string.today_day_off, formatDuration(week.workedTodayMillis))
+        }
+        bindWeek(week)
 
         // Once a minute: update the live row/totals, and notice a 24h-old check-in.
         val minute = System.currentTimeMillis() / 60_000
@@ -288,6 +331,119 @@ class MainActivity : AppCompatActivity() {
                 if (active?.isActive() == false) refreshAll() else refreshMonth()
             }
         }
+    }
+
+    // ---------------- Weekly goal ----------------
+
+    private fun shortDay(d: DayOfWeek) = d.getDisplayName(TextStyle.SHORT, locale)
+
+    private fun workDaysLabel(s: GoalSettings) = "${shortDay(s.workDays.first())}–${shortDay(s.workDays.last())}"
+
+    private fun bindWeek(w: WeekStatus) {
+        val range = "${w.weekStart.format(DateTimeFormatter.ofPattern("d MMM", locale))} – " +
+            w.weekEnd.format(DateTimeFormatter.ofPattern("d MMM", locale))
+        weekSubtitle.text = getString(R.string.week_subtitle, range, workDaysLabel(settings), formatDuration(w.targetMillis))
+        weekWorked.text = formatDuration(w.workedMillis)
+        weekTarget.text = getString(R.string.week_of_target, formatDuration(w.targetMillis))
+        val progress = if (w.targetMillis > 0) (w.workedMillis * 1000 / w.targetMillis).toInt().coerceIn(0, 1000) else 0
+        weekProgress.setProgressCompat(progress, false)
+        weekProgress.setIndicatorColor(
+            ContextCompat.getColor(this, if (w.weekReached) R.color.check_in else R.color.accent_text)
+        )
+
+        when {
+            !w.isWorkDayToday -> {
+                todayGoalValue.setText(R.string.day_off)
+                todayLeftValue.setText(R.string.no_value)
+            }
+            w.todayReached -> {
+                todayGoalValue.text = formatDuration(w.todayTargetMillis)
+                todayLeftValue.setText(R.string.goal_done)
+            }
+            else -> {
+                todayGoalValue.text = formatDuration(w.todayTargetMillis)
+                todayLeftValue.text = formatDuration(w.todayLeftMillis)
+            }
+        }
+        todayLeftValue.setTextColor(
+            ContextCompat.getColor(this, if (w.todayReached) R.color.check_in else R.color.accent_text)
+        )
+
+        forecastText.text = when {
+            w.weekReached && w.extraMillis >= 60_000 -> getString(R.string.forecast_reached_extra, formatDuration(w.extraMillis))
+            w.weekReached -> getString(R.string.forecast_reached)
+            w.workDaysAfterToday.isEmpty() ->
+                getString(R.string.forecast_last_day, formatDuration(w.weekLeftMillis), formatDuration(w.targetMillis))
+            else -> resources.getQuantityString(
+                R.plurals.forecast_days, w.workDaysAfterToday.size,
+                formatDuration(w.weekLeftMillis), formatDuration(w.perDayAfterTodayMillis), w.workDaysAfterToday.size
+            )
+        }
+    }
+
+    private fun askNotificationPermissionOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (!settings.notifications || settingsStore.notificationPermissionAsked) return
+        settingsStore.notificationPermissionAsked = true
+        if (!GoalNotifier.canNotify(this)) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    @SuppressLint("InflateParams") // dialog content has no parent
+    private fun openSettings() {
+        val view = layoutInflater.inflate(R.layout.dialog_settings, null)
+        val hours = view.findViewById<TextInputEditText>(R.id.weeklyHoursInput)
+        val days = view.findViewById<MaterialButtonToggleGroup>(R.id.workDaysGroup)
+        val start = view.findViewById<MaterialButtonToggleGroup>(R.id.weekStartGroup)
+        val notifySwitch = view.findViewById<MaterialSwitch>(R.id.notifySwitch)
+        val preview = view.findViewById<TextView>(R.id.settingsPreview)
+        view.findViewById<Button>(R.id.startSunday).text = DayOfWeek.SUNDAY.getDisplayName(TextStyle.FULL, locale)
+        view.findViewById<Button>(R.id.startMonday).text = DayOfWeek.MONDAY.getDisplayName(TextStyle.FULL, locale)
+
+        val current = settingsStore.load()
+        val h = current.weeklyTargetMinutes / 60.0
+        hours.setText(if (h == h.toLong().toDouble()) String.format(Locale.US, "%d", h.toLong()) else String.format(Locale.US, "%.1f", h))
+        days.check(if (current.workDaysPerWeek == 6) R.id.days6 else R.id.days5)
+        start.check(if (current.weekStart == DayOfWeek.SUNDAY) R.id.startSunday else R.id.startMonday)
+        notifySwitch.isChecked = current.notifications
+
+        fun read(): GoalSettings? {
+            val value = hours.text?.toString()?.replace(',', '.')?.toDoubleOrNull() ?: return null
+            if (value < 1 || value > 100) return null
+            return GoalSettings(
+                weeklyTargetMinutes = (value * 60).roundToInt(),
+                workDaysPerWeek = if (days.checkedButtonId == R.id.days6) 6 else 5,
+                weekStart = if (start.checkedButtonId == R.id.startSunday) DayOfWeek.SUNDAY else DayOfWeek.MONDAY,
+                notifications = notifySwitch.isChecked
+            )
+        }
+        fun updatePreview() {
+            val s = read()
+            preview.text = if (s == null) getString(R.string.settings_invalid)
+            else getString(R.string.settings_preview, workDaysLabel(s), formatDuration(s.weeklyTargetMillis / s.workDaysPerWeek))
+        }
+        hours.doAfterTextChanged { updatePreview() }
+        days.addOnButtonCheckedListener { _, _, isChecked -> if (isChecked) updatePreview() }
+        start.addOnButtonCheckedListener { _, _, isChecked -> if (isChecked) updatePreview() }
+        updatePreview()
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_title)
+            .setView(view)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val s = read()
+                if (s == null) {
+                    snack(getString(R.string.settings_invalid))
+                } else {
+                    settingsStore.save(s)
+                    if (s.notifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !GoalNotifier.canNotify(this)) {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    refreshAll()
+                    snack(getString(R.string.settings_saved))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun refreshMonth() {

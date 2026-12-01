@@ -13,6 +13,12 @@ A simple, clean Android app for logging when you start and stop work, with a mon
   then the **number of work days** and **total hours**. Saved to **Downloads**; open or share it from the app.
 - At the start of a new month, a banner offers last month's report
 - **Dark mode** that follows the phone's setting
+- **Weekly goal** (default **42 hours**, 5 or 6 work days, week starting Sunday or Monday; tap ⚙ on the
+  "This week" card to change it):
+  - **Today's goal** = hours still needed this week ÷ work days left (including today); it stays fixed all day
+  - **Left today**: how much more to work today
+  - **If you stop now**: what's left this week, spread over the remaining work days
+  - A **notification** the moment you pass today's goal (once a day, only while checked in)
 - Works offline and has **no internet permission**: your data stays on the phone
 
 ## Install
@@ -25,6 +31,9 @@ Download `WorkLog.apk` from the repository's **Releases** page and open it on yo
 - Entries with only one time are marked in the list and the PDF, and are not counted in the totals
   until both times are set.
 - Work days = days with at least one complete entry; several sessions on one day count as one work day.
+- Weekly goal: work days are the first 5 or 6 days from the week start (Sunday → Sun–Thu / Sun–Fri,
+  Monday → Mon–Fri / Mon–Sat). Hours worked on a day off still count toward the week.
+  The default week start is Sunday on Israeli phones and Monday elsewhere.
 
 ## Project layout
 | Path | What it is |
@@ -33,6 +42,8 @@ Download `WorkLog.apk` from the repository's **Releases** page and open it on yo
 | `app/src/main/java/.../WorkStore.kt` | Data model, storage (JSON in SharedPreferences), monthly totals |
 | `app/src/main/java/.../PdfReportGenerator.kt` | Draws the A4 PDF report |
 | `app/src/main/java/.../ReportExporter.kt` | Saves the PDF to Downloads |
+| `app/src/main/java/.../WeeklyGoal.kt` | Weekly goal settings and the today / week calculation |
+| `app/src/main/java/.../GoalNotifications.kt` | Goal alarm, notification, reboot/update rescheduling |
 | `app/src/test/` | Unit tests (run on the computer) |
 | `app/src/androidTest/` | Device tests (run on an emulator): storage, PDF, export, UI |
 | `.github/workflows/ci.yml` | CI: build, unit tests, lint, device tests on Android 11 and 16 |
@@ -76,6 +87,7 @@ APK files and avoids GitHub's "Compare & pull request" prompt.
 
 ## Security notes
 - No internet permission; data leaves the phone only when you share a PDF.
+- Permissions: notifications (asked once, for the daily goal) and "run at startup" (to re-set the goal alarm after a restart).
 - Release builds are not debuggable.
 - The app shares files only from its own reports folder.
 - If saved data is ever unreadable, a copy is kept instead of being overwritten.

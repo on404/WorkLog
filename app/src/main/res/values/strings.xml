@@ -32,7 +32,6 @@
     <string name="hint_break">On a break? Tap to check in again</string>
     <string name="status_checked_in_at">Checked in at %s</string>
     <string name="working_for">Working for %s</string>
-    <string name="today_total">Today: %s</string>
 
     <!-- Entries list -->
     <plurals name="day_sessions">
@@ -97,4 +96,42 @@
     <string name="in_added">Check-in %1$s added for %2$s</string>
     <string name="out_joined">Check-out added to the open check-in</string>
     <string name="out_added">Check-out %1$s added for %2$s</string>
+    <!-- Weekly goal card -->
+    <string name="week_title">This week</string>
+    <string name="week_subtitle">%1$s · %2$s · goal %3$s</string>
+    <string name="week_of_target">of %s</string>
+    <string name="today_goal">Today\'s goal</string>
+    <string name="left_today">Left today</string>
+    <string name="day_off">Day off</string>
+    <string name="goal_done">Done ✓</string>
+    <string name="settings">Settings</string>
+    <plurals name="forecast_days">
+        <item quantity="one">If you stop now: %1$s left this week, that\'s %2$s on your last work day.</item>
+        <item quantity="other">If you stop now: %1$s left this week, that\'s %2$s a day over the next %3$d work days.</item>
+    </plurals>
+    <string name="forecast_last_day">If you stop now, you\'ll be %1$s short of your %2$s this week.</string>
+    <string name="forecast_reached">Weekly goal reached 🎉</string>
+    <string name="forecast_reached_extra">Weekly goal reached 🎉 %s extra this week.</string>
+    <string name="today_of_goal">Today: %1$s of %2$s</string>
+    <string name="today_day_off">Today: %s · day off</string>
+
+    <!-- Settings dialog -->
+    <string name="settings_title">Work week</string>
+    <string name="settings_weekly_hours">Weekly hours</string>
+    <string name="settings_work_days">Work days per week</string>
+    <string name="settings_week_starts">Week starts on</string>
+    <string name="settings_notify">Notify me when I reach today\'s goal</string>
+    <string name="settings_preview">Work days: %1$s · Daily goal: %2$s</string>
+    <string name="settings_invalid">Enter weekly hours between 1 and 100</string>
+    <string name="days_5">5 days</string>
+    <string name="days_6">6 days</string>
+    <string name="save">Save</string>
+    <string name="settings_saved">Saved</string>
+    <string name="notif_denied">Notifications are off. You can turn them on in the phone\'s settings.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Daily goal</string>
+    <string name="notif_channel_desc">Tells you when you have worked today\'s goal</string>
+    <string name="notif_goal_title">Today\'s goal reached 🎉</string>
+    <string name="notif_goal_text">You worked %1$s today (goal %2$s). This week: %3$s of %4$s. You can check out whenever you\'re ready.</string>
 </resources>
