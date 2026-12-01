@@ -8,7 +8,8 @@
         <item name="colorOnPrimaryContainer">@color/primary_dark</item>
         <item name="colorSurface">@color/card</item>
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/header_start</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/nav_bar</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

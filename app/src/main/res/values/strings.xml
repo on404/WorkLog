@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Work Log</string>
+
+    <!-- Layout labels -->
     <string name="work_days">Work days</string>
     <string name="total_hours">Total hours</string>
     <string name="download_pdf">Download PDF report</string>
@@ -11,4 +13,88 @@
     <string name="prev_month">Previous month</string>
     <string name="next_month">Next month</string>
     <string name="long_press_hint">Long-press the button to choose a different time</string>
+    <string name="emoji_report" translatable="false">📄</string>
+
+    <!-- Header -->
+    <string name="greeting_morning">Good morning 👋</string>
+    <string name="greeting_afternoon">Good afternoon 👋</string>
+    <string name="greeting_evening">Good evening 👋</string>
+
+    <!-- Main button and status -->
+    <string name="btn_check_in">CHECK IN</string>
+    <string name="btn_check_out">CHECK OUT</string>
+    <string name="status_not_checked_in">You\'re not checked in</string>
+    <string name="hint_start">Tap the button when you start work</string>
+    <plurals name="status_checked_out_sessions">
+        <item quantity="one">Checked out · %d session today</item>
+        <item quantity="other">Checked out · %d sessions today</item>
+    </plurals>
+    <string name="hint_break">On a break? Tap to check in again</string>
+    <string name="status_checked_in_at">Checked in at %s</string>
+    <string name="working_for">Working for %s</string>
+    <string name="today_total">Today: %s</string>
+
+    <!-- Entries list -->
+    <plurals name="day_sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
+    <string name="day_break">break %s</string>
+    <string name="day_sub_separator" translatable="false">" · "</string>
+    <string name="session_range">%1$s  →  %2$s</string>
+    <string name="session_next_day">%s (+1)</string>
+    <string name="session_now">now</string>
+    <string name="time_missing" translatable="false">--:--</string>
+    <string name="no_value" translatable="false">—</string>
+    <string name="in_progress">In progress</string>
+    <string name="only_check_in">Check-in only · tap to add check-out</string>
+    <string name="only_check_out">Check-out only · tap to add check-in</string>
+    <string name="number" translatable="false">%d</string>
+
+    <!-- Report -->
+    <string name="banner_ready">Your %s report is ready</string>
+    <string name="no_entries_month">No entries in %s yet</string>
+    <string name="report_saved_title">Report saved ✅</string>
+    <string name="report_saved_msg">%s was saved to your Downloads folder.</string>
+    <string name="open">Open</string>
+    <string name="share">Share</string>
+    <string name="close">Close</string>
+    <string name="share_report">Share report</string>
+    <string name="no_pdf_viewer">No PDF viewer found — try Share instead</string>
+    <string name="report_error">Could not create the report: %s</string>
+
+    <!-- Edit / add / delete -->
+    <string name="change_check_in">Change check-in time</string>
+    <string name="add_check_in">Add check-in time</string>
+    <string name="change_check_out">Change check-out time</string>
+    <string name="add_check_out">Add check-out time</string>
+    <string name="delete_entry">Delete entry</string>
+    <string name="delete_title">Delete this entry?</string>
+    <string name="delete_msg">This can\'t be undone.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="entry_deleted">Entry deleted</string>
+    <string name="add_both">Check-in and check-out</string>
+    <string name="add_in_only">Check-in only</string>
+    <string name="add_out_only">Check-out only</string>
+    <string name="add_to_date">Add to %s</string>
+    <string name="pick_check_in">Check-in time</string>
+    <string name="pick_check_out">Check-out time</string>
+    <string name="pick_check_in_at">Check in at…</string>
+    <string name="pick_check_out_at">Check out at…</string>
+
+    <!-- Messages -->
+    <string name="err_in_future">Check-in can\'t be in the future</string>
+    <string name="err_out_future">Check-out can\'t be in the future</string>
+    <string name="err_in_before_out">Check-in must be before check-out</string>
+    <string name="err_out_after_in">Check-out must be after check-in (%s)</string>
+    <string name="snack_checked_in">Checked in at %s — have a great day! ☀️</string>
+    <string name="snack_checked_out">Checked out at %1$s — worked %2$s 👏</string>
+    <string name="snack_in_joined_today">Check-in %s added to today\'s check-out</string>
+    <string name="snack_checked_in_plain">Checked in at %s</string>
+    <string name="entry_added">Entry added for %s</string>
+    <string name="in_joined">Check-in added to the existing check-out</string>
+    <string name="in_added">Check-in %1$s added for %2$s</string>
+    <string name="out_joined">Check-out added to the open check-in</string>
+    <string name="out_added">Check-out %1$s added for %2$s</string>
 </resources>

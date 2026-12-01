@@ -5,6 +5,7 @@ import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -16,8 +17,14 @@ import android.view.View
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updatePadding
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -102,6 +109,8 @@ class MainActivity : AppCompatActivity() {
         emptyText = findViewById(R.id.emptyText)
         entriesContainer = findViewById(R.id.entriesContainer)
 
+        setUpEdgeToEdge()
+
         mainButton.setOnClickListener { onMainButton() }
         mainButton.setOnLongClickListener { onMainButtonLongPress(); true }
         prevMonth.setOnClickListener { shownMonth = shownMonth.minusMonths(1); refreshMonth() }
@@ -114,6 +123,33 @@ class MainActivity : AppCompatActivity() {
         downloadButton.setOnClickListener { exportReport(shownMonth) }
         bannerButton.setOnClickListener { exportReport(YearMonth.now().minusMonths(1)) }
         addButton.setOnClickListener { addManualEntry() }
+    }
+
+    /**
+     * Draw behind the status and navigation bars (required from Android 15) and pad the
+     * header and the bottom of the page so nothing hides under them, on every Android version.
+     */
+    private fun setUpEdgeToEdge() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false          // white icons on the coloured header
+            isAppearanceLightNavigationBars = !isNight
+        }
+        val header = findViewById<View>(R.id.header)
+        val content = findViewById<View>(R.id.content)
+        val headerTop = header.paddingTop
+        val contentBottom = content.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            header.updatePadding(top = headerTop + bars.top)
+            content.updatePadding(bottom = contentBottom + bars.bottom)
+            root.updatePadding(left = bars.left, right = bars.right)
+            insets
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -137,12 +173,13 @@ class MainActivity : AppCompatActivity() {
     private fun onMainButton() {
         mainButton.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         val now = System.currentTimeMillis()
+        val time = now.toLocalDateTime().format(timeFmt)
         if (active == null) {
             store.checkIn(now)
-            snack("Checked in at ${now.toLocalDateTime().format(timeFmt)} — have a great day! ☀️")
+            snack(getString(R.string.snack_checked_in, time))
         } else {
             val done = store.checkOut(now)
-            snack("Checked out at ${now.toLocalDateTime().format(timeFmt)} — worked ${formatDuration(done?.duration() ?: 0)} 👏")
+            snack(getString(R.string.snack_checked_out, time, formatDuration(done?.duration() ?: 0)))
         }
         shownMonth = YearMonth.now()
         refreshAll()
@@ -153,25 +190,29 @@ class MainActivity : AppCompatActivity() {
         val open = active
         val today = LocalDate.now()
         if (open == null) {
-            pickTime("Check in at…", LocalTime.now()) { t ->
+            pickTime(R.string.pick_check_in_at, LocalTime.now()) { t ->
                 val time = today.atTime(t).toEpochMillis()
-                if (time > System.currentTimeMillis()) return@pickTime snack("Check-in can't be in the future")
+                if (time > System.currentTimeMillis()) return@pickTime snack(getString(R.string.err_in_future))
                 val joined = store.addCheckInOnly(time)
-                snack(if (joined) "Check-in ${t.format(timeFmt)} added to today's check-out"
-                      else "Checked in at ${t.format(timeFmt)}")
+                snack(
+                    if (joined) getString(R.string.snack_in_joined_today, t.format(timeFmt))
+                    else getString(R.string.snack_checked_in_plain, t.format(timeFmt))
+                )
                 shownMonth = YearMonth.now()
                 refreshAll()
             }
         } else {
-            pickTime("Check out at…", LocalTime.now()) { t ->
+            pickTime(R.string.pick_check_out_at, LocalTime.now()) { t ->
                 val time = today.atTime(t).toEpochMillis()
                 val start = open.checkIn ?: return@pickTime
                 when {
-                    time > System.currentTimeMillis() -> snack("Check-out can't be in the future")
-                    time <= start -> snack("Check-out must be after check-in (${start.toLocalDateTime().format(timeFmt)})")
+                    time > System.currentTimeMillis() -> snack(getString(R.string.err_out_future))
+                    time <= start -> snack(
+                        getString(R.string.err_out_after_in, start.toLocalDateTime().format(timeFmt))
+                    )
                     else -> {
                         store.update(open.copy(checkOut = time))
-                        snack("Checked out at ${t.format(timeFmt)} — worked ${formatDuration(time - start)} 👏")
+                        snack(getString(R.string.snack_checked_out, t.format(timeFmt), formatDuration(time - start)))
                         refreshAll()
                     }
                 }
@@ -198,13 +239,13 @@ class MainActivity : AppCompatActivity() {
             color = ContextCompat.getColor(this, R.color.check_in)
             val todayDone = sessions.count { it.isComplete && it.time.toLocalDate() == LocalDate.now() }
             if (todayDone == 0) {
-                statusText.text = "You're not checked in"
-                elapsedText.text = "Tap the button when you start work"
+                statusText.setText(R.string.status_not_checked_in)
+                elapsedText.setText(R.string.hint_start)
             } else {
-                statusText.text = "Checked out · $todayDone session${if (todayDone == 1) "" else "s"} today"
-                elapsedText.text = "On a break? Tap to check in again"
+                statusText.text = resources.getQuantityString(R.plurals.status_checked_out_sessions, todayDone, todayDone)
+                elapsedText.setText(R.string.hint_break)
             }
-            mainButton.text = "CHECK IN"
+            mainButton.setText(R.string.btn_check_in)
             mainButton.setIconResource(R.drawable.ic_login)
             statusDot.background.mutate().setTint(ContextCompat.getColor(this, R.color.text_secondary))
         } else {
@@ -212,8 +253,8 @@ class MainActivity : AppCompatActivity() {
             val since = start.toLocalDateTime()
             val sinceLabel = if (since.toLocalDate() == LocalDate.now()) since.format(timeFmt)
             else since.format(DateTimeFormatter.ofPattern("EEE HH:mm", locale))
-            statusText.text = "Checked in at $sinceLabel"
-            mainButton.text = "CHECK OUT"
+            statusText.text = getString(R.string.status_checked_in_at, sinceLabel)
+            mainButton.setText(R.string.btn_check_out)
             mainButton.setIconResource(R.drawable.ic_logout)
             statusDot.background.mutate().setTint(ContextCompat.getColor(this, R.color.check_in))
         }
@@ -224,18 +265,20 @@ class MainActivity : AppCompatActivity() {
         val now = LocalDateTime.now()
         clockText.text = now.format(timeFmt)
         dateText.text = now.format(dateFmt)
-        greetingText.text = when (now.hour) {
-            in 5..11 -> "Good morning 👋"
-            in 12..17 -> "Good afternoon 👋"
-            else -> "Good evening 👋"
-        }
-        active?.let { elapsedText.text = "Working for ${formatStopwatch(it.duration())}" }
+        greetingText.setText(
+            when (now.hour) {
+                in 5..11 -> R.string.greeting_morning
+                in 12..17 -> R.string.greeting_afternoon
+                else -> R.string.greeting_evening
+            }
+        )
+        active?.let { elapsedText.text = getString(R.string.working_for, formatStopwatch(it.duration())) }
 
         val today = LocalDate.now()
         val todayMillis = sessions
             .filter { it.time.toLocalDate() == today && (it.isComplete || it.isActive()) }
             .sumOf { it.duration() }
-        todayText.text = "Today: ${formatDuration(todayMillis)}"
+        todayText.text = getString(R.string.today_total, formatDuration(todayMillis))
 
         // Once a minute: update the live row/totals, and notice a 24h-old check-in.
         val minute = System.currentTimeMillis() / 60_000
@@ -253,7 +296,7 @@ class MainActivity : AppCompatActivity() {
         val sum = list.summarize()
 
         monthTitle.text = shownMonth.atDay(1).format(monthFmt).replaceFirstChar { it.titlecase(locale) }
-        workDaysValue.text = sum.workDays.toString()
+        workDaysValue.text = getString(R.string.number, sum.workDays)
         totalHoursValue.text = formatDuration(sum.totalMillis)
         val canGoNext = shownMonth < YearMonth.now()
         nextMonth.isEnabled = canGoNext
@@ -278,7 +321,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindDayHeader(view: View, date: LocalDate, day: List<WorkSession>) {
-        view.findViewById<TextView>(R.id.dayNum).text = date.dayOfMonth.toString()
+        view.findViewById<TextView>(R.id.dayNum).text = getString(R.string.number, date.dayOfMonth)
         view.findViewById<TextView>(R.id.dayName).text =
             date.format(DateTimeFormatter.ofPattern("EEE", locale))
         view.findViewById<TextView>(R.id.dayTitle).text =
@@ -287,10 +330,10 @@ class MainActivity : AppCompatActivity() {
         val counted = day.filter { it.isComplete || it.isActive() }
         view.findViewById<TextView>(R.id.dayTotal).text = formatDuration(counted.sumOf { it.duration() })
 
-        val parts = mutableListOf(if (day.size == 1) "1 session" else "${day.size} sessions")
+        val parts = mutableListOf(resources.getQuantityString(R.plurals.day_sessions, day.size, day.size))
         val breakMillis = breakTime(day)
-        if (breakMillis >= 60_000) parts += "break ${formatDuration(breakMillis)}"
-        view.findViewById<TextView>(R.id.daySub).text = parts.joinToString(" · ")
+        if (breakMillis >= 60_000) parts += getString(R.string.day_break, formatDuration(breakMillis))
+        view.findViewById<TextView>(R.id.daySub).text = parts.joinToString(getString(R.string.day_sub_separator))
     }
 
     /** Time between one check-out and the next check-in on the same day. */
@@ -308,38 +351,41 @@ class MainActivity : AppCompatActivity() {
         val dur = row.findViewById<TextView>(R.id.durationText)
         val green = ContextCompat.getColor(this, R.color.check_in)
         val warning = ContextCompat.getColor(this, R.color.warning)
+        val missing = getString(R.string.time_missing)
 
-        val inLabel = s.checkIn?.toLocalDateTime()?.format(timeFmt) ?: "--:--"
+        val inLabel = s.checkIn?.toLocalDateTime()?.format(timeFmt) ?: missing
         val outLdt = s.checkOut?.toLocalDateTime()
-        val nextDay = if (s.checkIn != null && outLdt != null &&
-            outLdt.toLocalDate() != s.checkIn.toLocalDate()) " (+1)" else ""
+        var outLabel = outLdt?.format(timeFmt) ?: missing
+        if (s.checkIn != null && outLdt != null && outLdt.toLocalDate() != s.checkIn.toLocalDate()) {
+            outLabel = getString(R.string.session_next_day, outLabel)
+        }
 
-        fun note(text: String, color: Int) {
-            sub.text = text
+        fun note(@StringRes text: Int, color: Int) {
+            sub.setText(text)
             sub.setTextColor(color)
             sub.visibility = View.VISIBLE
         }
 
         when {
             s.isComplete -> {
-                times.text = "$inLabel  →  ${outLdt?.format(timeFmt)}$nextDay"
+                times.text = getString(R.string.session_range, inLabel, outLabel)
                 dur.text = formatDuration(s.duration())
             }
             s.isActive() -> {
-                times.text = "$inLabel  →  now"
-                note("In progress", green)
+                times.text = getString(R.string.session_range, inLabel, getString(R.string.session_now))
+                note(R.string.in_progress, green)
                 dur.text = formatDuration(s.duration())
                 dur.setTextColor(green)
             }
             s.hasOnlyCheckIn -> {
-                times.text = "$inLabel  →  --:--"
-                note("Check-in only · tap to add check-out", warning)
-                dur.text = "—"
+                times.text = getString(R.string.session_range, inLabel, missing)
+                note(R.string.only_check_in, warning)
+                dur.setText(R.string.no_value)
             }
             else -> {
-                times.text = "--:--  →  ${outLdt?.format(timeFmt)}"
-                note("Check-out only · tap to add check-in", warning)
-                dur.text = "—"
+                times.text = getString(R.string.session_range, missing, outLabel)
+                note(R.string.only_check_out, warning)
+                dur.setText(R.string.no_value)
             }
         }
         row.setOnClickListener { editEntry(s) }
@@ -352,7 +398,9 @@ class MainActivity : AppCompatActivity() {
         val hasData = store.sessionsIn(prev).any { it.isComplete }
         if (hasData && !store.isReportExported(prev)) {
             reportBanner.visibility = View.VISIBLE
-            bannerText.text = "Your ${prev.atDay(1).format(DateTimeFormatter.ofPattern("LLLL", locale))} report is ready"
+            bannerText.text = getString(
+                R.string.banner_ready, prev.atDay(1).format(DateTimeFormatter.ofPattern("LLLL", locale))
+            )
         } else {
             reportBanner.visibility = View.GONE
         }
@@ -362,9 +410,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun exportReport(month: YearMonth) {
         val list = store.sessionsIn(month)
-        val monthName = month.atDay(1).format(monthFmt)
         if (list.isEmpty()) {
-            snack("No entries in $monthName yet")
+            snack(getString(R.string.no_entries_month, month.atDay(1).format(monthFmt)))
             return
         }
         try {
@@ -372,14 +419,14 @@ class MainActivity : AppCompatActivity() {
             store.markReportExported(month)
             refreshBanner()
             MaterialAlertDialogBuilder(this)
-                .setTitle("Report saved ✅")
-                .setMessage("${ReportExporter.fileName(month)} was saved to your Downloads folder.")
-                .setPositiveButton("Open") { _, _ -> openPdf(uri) }
-                .setNeutralButton("Share") { _, _ -> sharePdf(uri) }
-                .setNegativeButton("Close", null)
+                .setTitle(R.string.report_saved_title)
+                .setMessage(getString(R.string.report_saved_msg, ReportExporter.fileName(month)))
+                .setPositiveButton(R.string.open) { _, _ -> openPdf(uri) }
+                .setNeutralButton(R.string.share) { _, _ -> sharePdf(uri) }
+                .setNegativeButton(R.string.close, null)
                 .show()
         } catch (e: Exception) {
-            snack("Could not create the report: ${e.message}")
+            snack(getString(R.string.report_error, e.message ?: e.javaClass.simpleName))
         }
     }
 
@@ -390,7 +437,7 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(intent)
         } catch (e: ActivityNotFoundException) {
-            snack("No PDF viewer found — try Share instead")
+            snack(getString(R.string.no_pdf_viewer))
         }
     }
 
@@ -399,15 +446,17 @@ class MainActivity : AppCompatActivity() {
             .setType("application/pdf")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        startActivity(Intent.createChooser(intent, "Share report"))
+        startActivity(Intent.createChooser(intent, getString(R.string.share_report)))
     }
 
     // ---------------- Edit / add / delete ----------------
 
     private fun editEntry(s: WorkSession) {
-        val inOption = if (s.checkIn != null) "Change check-in time" else "Add check-in time"
-        val outOption = if (s.checkOut != null) "Change check-out time" else "Add check-out time"
-        val options = arrayOf(inOption, outOption, "Delete entry")
+        val options = arrayOf(
+            getString(if (s.checkIn != null) R.string.change_check_in else R.string.add_check_in),
+            getString(if (s.checkOut != null) R.string.change_check_out else R.string.add_check_out),
+            getString(R.string.delete_entry)
+        )
         MaterialAlertDialogBuilder(this)
             .setTitle(s.time.toLocalDateTime().format(dateFmt))
             .setItems(options) { _, which ->
@@ -423,12 +472,12 @@ class MainActivity : AppCompatActivity() {
     private fun setCheckIn(s: WorkSession) {
         val day = s.time.toLocalDate()
         val initial = s.checkIn?.toLocalDateTime()?.toLocalTime() ?: LocalTime.of(9, 0)
-        pickTime("Check-in time", initial) { t ->
+        pickTime(R.string.pick_check_in, initial) { t ->
             val newIn = day.atTime(t).toEpochMillis()
             val out = s.checkOut
             when {
-                newIn > System.currentTimeMillis() -> snack("Check-in can't be in the future")
-                out != null && newIn >= out -> snack("Check-in must be before check-out")
+                newIn > System.currentTimeMillis() -> snack(getString(R.string.err_in_future))
+                out != null && newIn >= out -> snack(getString(R.string.err_in_before_out))
                 else -> { store.update(s.copy(checkIn = newIn)); refreshAll() }
             }
         }
@@ -437,20 +486,24 @@ class MainActivity : AppCompatActivity() {
     private fun setCheckOut(s: WorkSession) {
         val start = s.checkIn
         val initial = s.checkOut?.toLocalDateTime()?.toLocalTime() ?: LocalTime.of(17, 0)
-        pickTime("Check-out time", initial) { t ->
+        pickTime(R.string.pick_check_out, initial) { t ->
             val newOut = if (start != null) checkOutAfter(start.toLocalDateTime(), t)
             else s.time.toLocalDate().atTime(t).toEpochMillis()
-            if (newOut > System.currentTimeMillis()) snack("Check-out can't be in the future")
+            if (newOut > System.currentTimeMillis()) snack(getString(R.string.err_out_future))
             else { store.update(s.copy(checkOut = newOut)); refreshAll() }
         }
     }
 
     private fun confirmDelete(s: WorkSession) {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Delete this entry?")
-            .setMessage("This can't be undone.")
-            .setPositiveButton("Delete") { _, _ -> store.delete(s.id); refreshAll(); snack("Entry deleted") }
-            .setNegativeButton("Cancel", null)
+            .setTitle(R.string.delete_title)
+            .setMessage(R.string.delete_msg)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                store.delete(s.id)
+                refreshAll()
+                snack(getString(R.string.entry_deleted))
+            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -459,9 +512,11 @@ class MainActivity : AppCompatActivity() {
         val initial = if (shownMonth == YearMonth.now()) LocalDate.now() else shownMonth.atDay(1)
         val dialog = DatePickerDialog(this, { _, y, m, d ->
             val date = LocalDate.of(y, m + 1, d)
-            val options = arrayOf("Check-in and check-out", "Check-in only", "Check-out only")
+            val options = arrayOf(
+                getString(R.string.add_both), getString(R.string.add_in_only), getString(R.string.add_out_only)
+            )
             MaterialAlertDialogBuilder(this)
-                .setTitle("Add to ${date.format(shortDateFmt)}")
+                .setTitle(getString(R.string.add_to_date, date.format(shortDateFmt)))
                 .setItems(options) { _, which ->
                     when (which) {
                         0 -> addFull(date)
@@ -469,7 +524,7 @@ class MainActivity : AppCompatActivity() {
                         else -> addOutOnly(date)
                     }
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show()
         }, initial.year, initial.monthValue - 1, initial.dayOfMonth)
         dialog.datePicker.maxDate = System.currentTimeMillis()
@@ -477,37 +532,43 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun addFull(date: LocalDate) {
-        pickTime("Check-in time", LocalTime.of(9, 0)) { inTime ->
-            pickTime("Check-out time", LocalTime.of(17, 0)) { outTime ->
+        pickTime(R.string.pick_check_in, LocalTime.of(9, 0)) { inTime ->
+            pickTime(R.string.pick_check_out, LocalTime.of(17, 0)) { outTime ->
                 val start = date.atTime(inTime)
                 val end = checkOutAfter(start, outTime)
                 if (end > System.currentTimeMillis()) {
-                    snack("Check-out can't be in the future")
+                    snack(getString(R.string.err_out_future))
                 } else {
                     store.addFull(start.toEpochMillis(), end)
-                    afterAdd(date, "Entry added for ${date.format(shortDateFmt)}")
+                    afterAdd(date, getString(R.string.entry_added, date.format(shortDateFmt)))
                 }
             }
         }
     }
 
     private fun addInOnly(date: LocalDate) {
-        pickTime("Check-in time", LocalTime.of(9, 0)) { t ->
+        pickTime(R.string.pick_check_in, LocalTime.of(9, 0)) { t ->
             val time = date.atTime(t).toEpochMillis()
-            if (time > System.currentTimeMillis()) return@pickTime snack("Check-in can't be in the future")
+            if (time > System.currentTimeMillis()) return@pickTime snack(getString(R.string.err_in_future))
             val joined = store.addCheckInOnly(time)
-            afterAdd(date, if (joined) "Check-in added to the existing check-out"
-                           else "Check-in ${t.format(timeFmt)} added for ${date.format(shortDateFmt)}")
+            afterAdd(
+                date,
+                if (joined) getString(R.string.in_joined)
+                else getString(R.string.in_added, t.format(timeFmt), date.format(shortDateFmt))
+            )
         }
     }
 
     private fun addOutOnly(date: LocalDate) {
-        pickTime("Check-out time", LocalTime.of(17, 0)) { t ->
+        pickTime(R.string.pick_check_out, LocalTime.of(17, 0)) { t ->
             val time = date.atTime(t).toEpochMillis()
-            if (time > System.currentTimeMillis()) return@pickTime snack("Check-out can't be in the future")
+            if (time > System.currentTimeMillis()) return@pickTime snack(getString(R.string.err_out_future))
             val joined = store.addCheckOutOnly(time)
-            afterAdd(date, if (joined) "Check-out added to the open check-in"
-                           else "Check-out ${t.format(timeFmt)} added for ${date.format(shortDateFmt)}")
+            afterAdd(
+                date,
+                if (joined) getString(R.string.out_joined)
+                else getString(R.string.out_added, t.format(timeFmt), date.format(shortDateFmt))
+            )
         }
     }
 
@@ -524,7 +585,7 @@ class MainActivity : AppCompatActivity() {
         return end.toEpochMillis()
     }
 
-    private fun pickTime(title: String, initial: LocalTime, onPicked: (LocalTime) -> Unit) {
+    private fun pickTime(@StringRes title: Int, initial: LocalTime, onPicked: (LocalTime) -> Unit) {
         TimePickerDialog(this, { _, h, m -> onPicked(LocalTime.of(h, m)) },
             initial.hour, initial.minute, DateFormat.is24HourFormat(this)).apply {
             setTitle(title)
