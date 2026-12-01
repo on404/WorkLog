@@ -340,9 +340,14 @@ class MainActivity : AppCompatActivity() {
     private fun workDaysLabel(s: GoalSettings) = "${shortDay(s.workDays.first())}–${shortDay(s.workDays.last())}"
 
     private fun bindWeek(w: WeekStatus) {
-        val range = "${w.weekStart.format(DateTimeFormatter.ofPattern("d MMM", locale))} – " +
-            w.weekEnd.format(DateTimeFormatter.ofPattern("d MMM", locale))
-        weekSubtitle.text = getString(R.string.week_subtitle, range, workDaysLabel(settings), formatDuration(w.targetMillis))
+        val dayFmt = DateTimeFormatter.ofPattern("d MMM", locale)
+        val range = if (w.weekStart == w.weekEnd) w.weekStart.format(dayFmt)
+        else "${w.weekStart.format(dayFmt)} – ${w.weekEnd.format(dayFmt)}"
+        weekSubtitle.text = if (w.isPartial) {
+            getString(R.string.week_subtitle_partial, range, w.workDaysInWeek, w.workDaysPerWeek, formatDuration(w.targetMillis))
+        } else {
+            getString(R.string.week_subtitle, range, workDaysLabel(settings), formatDuration(w.targetMillis))
+        }
         weekWorked.text = formatDuration(w.workedMillis)
         weekTarget.text = getString(R.string.week_of_target, formatDuration(w.targetMillis))
         val progress = if (w.targetMillis > 0) (w.workedMillis * 1000 / w.targetMillis).toInt().coerceIn(0, 1000) else 0
@@ -370,6 +375,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         forecastText.text = when {
+            w.workDaysInWeek == 0 -> getString(R.string.forecast_no_workdays)
             w.weekReached && w.extraMillis >= 60_000 -> getString(R.string.forecast_reached_extra, formatDuration(w.extraMillis))
             w.weekReached -> getString(R.string.forecast_reached)
             w.workDaysAfterToday.isEmpty() ->
