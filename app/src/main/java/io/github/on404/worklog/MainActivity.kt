@@ -238,7 +238,11 @@ class MainActivity : AppCompatActivity() {
             if (mainButton.layoutParams.width != size) box.post { sizeMainButton(size, size / fullSize) }
         }
         // Short screens: drop the long-press hint to make room
-        if (resources.configuration.screenHeightDp < 700) view<View>(R.id.longPressHint).visibility = View.GONE
+        if (resources.configuration.screenHeightDp < 700) {
+            view<View>(R.id.longPressHint).visibility = View.GONE
+            // the month's forecast line gives way to a readable calendar
+            monthForecast.visibility = View.GONE
+        }
 
         // The week ring takes the free space it is given (smaller phones get a smaller ring)
         weekRingBox.addOnLayoutChangeListener { box, _, _, _, _, _, _, _, _ ->
@@ -253,7 +257,7 @@ class MainActivity : AppCompatActivity() {
         lp.height = size
         mainButton.layoutParams = lp
         mainButton.cornerRadius = size / 2
-        mainButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, (22f * scale).coerceAtLeast(14f))
+        mainButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, (22f * scale).coerceAtLeast(13f))
         mainButton.iconSize = (44 * resources.displayMetrics.density * scale).toInt()
         mainButton.iconPadding = (8 * resources.displayMetrics.density * scale).toInt()
         blobView.coreRadius = size / 2f

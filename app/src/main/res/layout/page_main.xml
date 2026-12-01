@@ -29,9 +29,13 @@
 
             <TextView
                 android:id="@+id/greetingText"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:autoSizeMaxTextSize="21sp"
+                android:autoSizeMinTextSize="14sp"
+                android:autoSizeTextType="uniform"
                 android:fontFamily="@font/manrope_extrabold"
+                android:maxLines="1"
                 android:textColor="@color/white"
                 android:textSize="21sp" />
 
@@ -156,7 +160,10 @@
             android:elevation="6dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:letterSpacing="0.08"
+            android:letterSpacing="0.06"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:fontFamily="@font/manrope_extrabold"
             android:textColor="@color/white"
             android:textSize="22sp"

@@ -22,7 +22,11 @@
             style="@style/WorkLog.PageTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="30sp"
+            android:autoSizeMinTextSize="18sp"
+            android:autoSizeTextType="uniform"
+            android:maxLines="1" />
 
         <ImageButton
             android:id="@+id/prevMonth"
