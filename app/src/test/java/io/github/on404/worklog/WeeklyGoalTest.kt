@@ -14,8 +14,8 @@ class WeeklyGoalTest {
     private val min = 60_000L
     private val hour = 60 * min
 
-    // Week of Sun 29 Nov 2026 .. Sat 5 Dec 2026
-    private fun day(d: Int) = LocalDate.of(2026, 11, 29).plusDays(d.toLong())
+    // A week fully inside one month: Sun 8 Nov 2026 .. Sat 14 Nov 2026
+    private fun day(d: Int) = LocalDate.of(2026, 11, 8).plusDays(d.toLong())
     private fun work(d: Int, fromH: Int, toH: Int, id: Long = d * 10L + fromH) =
         WorkSession(id, day(d).atTime(fromH, 0).toEpochMillis(), day(d).atTime(toH, 0).toEpochMillis())
 
@@ -86,8 +86,8 @@ class WeeklyGoalTest {
     }
 
     @Test fun mondayWeek_sundayBelongsToPreviousWeek() {
-        val sessions = listOf(work(0, 8, 16))                         // Sunday 29 Nov
-        val s = computeWeek(sessions, monday5, day(1).atTime(8, 0))   // Monday 30 Nov
+        val sessions = listOf(work(0, 8, 16))                         // Sunday 8 Nov
+        val s = computeWeek(sessions, monday5, day(1).atTime(8, 0))   // Monday 9 Nov
         assertEquals(day(1), s.weekStart)
         assertEquals(0L, s.workedMillis)
     }
@@ -106,6 +106,64 @@ class WeeklyGoalTest {
         assertEquals(0L, s.perDayAfterTodayMillis % min)
         assertEquals("0h 01m", formatDurationUp(30_000))
         assertEquals("4h 27m", formatDurationUp(4 * hour + 26 * min + 45_000))
+    }
+
+    // ---------- the count restarts every month ----------
+
+    private fun at(y: Int, m: Int, d: Int, h: Int) = LocalDate.of(y, m, d).atTime(h, 0)
+    private fun workOn(date: LocalDate, fromH: Int, toH: Int) =
+        WorkSession(date.toEpochDay() * 100 + fromH, date.atTime(fromH, 0).toEpochMillis(), date.atTime(toH, 0).toEpochMillis())
+
+    @Test fun monthStartsOnMonday_goalIs42MinusOneDay() {
+        // Mon 1 Jun 2026, Sun-Thu week: Sunday 31 May belongs to May -> Mon-Thu = 4 days
+        val may31 = workOn(LocalDate.of(2026, 5, 31), 8, 17)
+        val s = computeWeek(listOf(may31), israel5, at(2026, 6, 1, 8))
+        assertEquals(LocalDate.of(2026, 6, 1), s.weekStart)
+        assertEquals(4, s.workDaysInWeek)
+        assertTrue(s.isPartial)
+        assertEquals(42 * hour - (8 * hour + 24 * min), s.targetMillis)  // 33h36m
+        assertEquals(0L, s.workedMillis)                                   // May hours not counted
+        assertEquals(8 * hour + 24 * min, s.todayTargetMillis)
+    }
+
+    @Test fun monthEnd_shortWeek() {
+        // Mon 30 Nov 2026, Sun-Thu week: only Sun 29 + Mon 30 are in November -> 2 days = 16h48m
+        val s = computeWeek(listOf(workOn(LocalDate.of(2026, 11, 29), 8, 16)), israel5, at(2026, 11, 30, 9))
+        assertEquals(LocalDate.of(2026, 11, 30), s.weekEnd)
+        assertEquals(2, s.workDaysInWeek)
+        assertEquals(16 * hour + 48 * min, s.targetMillis)
+        assertEquals(8 * hour + 48 * min, s.todayTargetMillis)           // 16h48m - 8h worked Sunday
+        assertTrue(s.workDaysAfterToday.isEmpty())
+    }
+
+    @Test fun newMonth_counterRestarts() {
+        // Tue 1 Dec 2026 after working Sun 29 + Mon 30 Nov
+        val nov = listOf(workOn(LocalDate.of(2026, 11, 29), 8, 16), workOn(LocalDate.of(2026, 11, 30), 8, 16))
+        val sunThu = computeWeek(nov, israel5, at(2026, 12, 1, 9))
+        assertEquals(0L, sunThu.workedMillis)
+        assertEquals(3, sunThu.workDaysInWeek)                             // Tue, Wed, Thu
+        assertEquals(25 * hour + 12 * min, sunThu.targetMillis)
+        val monFri = computeWeek(nov, monday5, at(2026, 12, 1, 9))
+        assertEquals(4, monFri.workDaysInWeek)                             // Tue-Fri
+        assertEquals(33 * hour + 36 * min, monFri.targetMillis)
+        assertEquals(LocalDate.of(2026, 12, 6), monFri.weekEnd)
+    }
+
+    @Test fun sixDayWeek_monthBoundary() {
+        // Sun-Fri week; Thu 31 Dec 2026 -> Sun 27..Thu 31 = 5 of 6 days = 35h
+        val s = computeWeek(emptyList(), israel6, at(2026, 12, 31, 9))
+        assertEquals(5, s.workDaysInWeek)
+        assertEquals(35 * hour, s.targetMillis)
+        assertEquals(35 * hour, s.todayTargetMillis)                       // nothing worked yet, last day
+    }
+
+    @Test fun noWorkDaysLeftInMonth_zeroGoal() {
+        // Sat 1 Aug 2026, Sun-Thu week: the only August day this week is Saturday
+        val s = computeWeek(emptyList(), israel5, at(2026, 8, 1, 10))
+        assertEquals(0, s.workDaysInWeek)
+        assertEquals(0L, s.targetMillis)
+        assertEquals(0L, s.todayTargetMillis)
+        assertFalse(s.isWorkDayToday)
     }
 
     @Test fun defaultWeekStart_byLocale() {

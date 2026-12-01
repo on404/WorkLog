@@ -99,6 +99,7 @@
     <!-- Weekly goal card -->
     <string name="week_title">This week</string>
     <string name="week_subtitle">%1$s · %2$s · goal %3$s</string>
+    <string name="week_subtitle_partial">%1$s · %2$d of %3$d work days this month · goal %4$s</string>
     <string name="week_of_target">of %s</string>
     <string name="today_goal">Today\'s goal</string>
     <string name="left_today">Left today</string>
@@ -111,6 +112,7 @@
     </plurals>
     <string name="forecast_last_day">If you stop now, you\'ll be %1$s short of your %2$s this week.</string>
     <string name="forecast_reached">Weekly goal reached 🎉</string>
+    <string name="forecast_no_workdays">No work days in this part of the week, the new month\'s count starts on your next work day.</string>
     <string name="forecast_reached_extra">Weekly goal reached 🎉 %s extra this week.</string>
     <string name="today_of_goal">Today: %1$s of %2$s</string>
     <string name="today_day_off">Today: %s · day off</string>

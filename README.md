@@ -34,6 +34,10 @@ Download `WorkLog.apk` from the repository's **Releases** page and open it on yo
 - Weekly goal: work days are the first 5 or 6 days from the week start (Sunday → Sun–Thu / Sun–Fri,
   Monday → Mon–Fri / Mon–Sat). Hours worked on a day off still count toward the week.
   The default week start is Sunday on Israeli phones and Monday elsewhere.
+- The weekly count **restarts every month**. A week that crosses into a new month is cut at the 1st:
+  each part gets the weekly goal minus one day's share for every work day in the other month.
+  Example (42h, Sun–Thu): a month that starts on Monday gives that first week 42h − 8h24m = 33h36m
+  for Mon–Thu; hours from the previous month don't count.
 
 ## Project layout
 | Path | What it is |

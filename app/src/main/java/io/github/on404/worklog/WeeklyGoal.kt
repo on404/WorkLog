@@ -26,11 +26,21 @@ fun defaultWeekStart(locale: Locale = Locale.getDefault()): DayOfWeek =
     if (locale.country == "IL" || locale.language == "he" || locale.language == "iw") DayOfWeek.SUNDAY
     else DayOfWeek.MONDAY
 
-/** Where the user stands this week, at a given moment. All values in milliseconds. */
+/**
+ * Where the user stands this week, at a given moment. All values in milliseconds.
+ * The week never crosses a month: it is cut at the 1st and the last day of the month.
+ */
 data class WeekStatus(
+    /** First day counted: the week start, or the 1st of the month if later. */
     val weekStart: LocalDate,
+    /** Last day counted: the week end, or the last day of the month if earlier. */
     val weekEnd: LocalDate,
+    /** Weekly target for the work days that fall inside this month. */
     val targetMillis: Long,
+    /** Work days of this week that fall inside this month. */
+    val workDaysInWeek: Int,
+    /** Work days in a full week (5 or 6). */
+    val workDaysPerWeek: Int,
     /** Everything worked this week, including the running session. */
     val workedMillis: Long,
     val workedBeforeTodayMillis: Long,
@@ -50,18 +60,32 @@ data class WeekStatus(
     val weekReached: Boolean get() = weekLeftMillis <= 0
     val todayReached: Boolean get() = isWorkDayToday && todayTargetMillis > 0 && todayLeftMillis <= 0
     val extraMillis: Long get() = (workedMillis - targetMillis).coerceAtLeast(0)
+    /** True for the short week at the start or end of a month. */
+    val isPartial: Boolean get() = workDaysInWeek != workDaysPerWeek
 }
 
 /**
- * Today's goal = (weekly target - worked before today) / work days left including today.
+ * The counter restarts every month: a week that crosses a month boundary is cut at the boundary,
+ * and its goal is the weekly goal minus one day's share (weekly / work days) for every work day
+ * that falls in the other month. Example: Sun-Thu week, month starts on Monday ->
+ * 42h - 8h24m = 33h36m for Mon-Thu.
+ *
+ * Today's goal = (this week's goal - worked before today) / work days left including today.
  * Time worked on days off still counts toward the week.
  */
 fun computeWeek(sessions: List<WorkSession>, settings: GoalSettings, now: LocalDateTime): WeekStatus {
     val nowMillis = now.toEpochMillis()
     val today = now.toLocalDate()
-    val start = today.with(TemporalAdjusters.previousOrSame(settings.weekStart))
-    val end = start.plusDays(6)
-    val workDates = settings.workDays.map { d -> start.with(TemporalAdjusters.nextOrSame(d)) }.sorted()
+    val calendarStart = today.with(TemporalAdjusters.previousOrSame(settings.weekStart))
+    val calendarEnd = calendarStart.plusDays(6)
+    val monthStart = today.withDayOfMonth(1)
+    val monthEnd = today.withDayOfMonth(today.lengthOfMonth())
+    val start = if (calendarStart.isBefore(monthStart)) monthStart else calendarStart
+    val end = if (calendarEnd.isAfter(monthEnd)) monthEnd else calendarEnd
+    val workDates = settings.workDays
+        .map { d -> calendarStart.with(TemporalAdjusters.nextOrSame(d)) }
+        .filter { !it.isBefore(start) && !it.isAfter(end) }
+        .sorted()
 
     val counted = sessions.filter {
         val d = it.time.toLocalDate()
@@ -71,7 +95,7 @@ fun computeWeek(sessions: List<WorkSession>, settings: GoalSettings, now: LocalD
     val todayWorked = counted.filter { it.time.toLocalDate() == today }.sumOf { it.duration(nowMillis) }
     val worked = counted.sumOf { it.duration(nowMillis) }
 
-    val target = settings.weeklyTargetMillis
+    val target = settings.weeklyTargetMillis * workDates.size / settings.workDaysPerWeek
     val isWorkDay = today in workDates
     val daysFromToday = workDates.count { !it.isBefore(today) }
     val todayTarget = if (isWorkDay && daysFromToday > 0) ceilToMinute((target - before).coerceAtLeast(0) / daysFromToday) else 0L
@@ -82,6 +106,8 @@ fun computeWeek(sessions: List<WorkSession>, settings: GoalSettings, now: LocalD
         weekStart = start,
         weekEnd = end,
         targetMillis = target,
+        workDaysInWeek = workDates.size,
+        workDaysPerWeek = settings.workDaysPerWeek,
         workedMillis = worked,
         workedBeforeTodayMillis = before,
         workedTodayMillis = todayWorked,
