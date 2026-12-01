@@ -346,10 +346,10 @@ class MainActivity : AppCompatActivity() {
         weekSubtitle.text = if (w.isPartial) {
             resources.getQuantityString(
                 R.plurals.week_subtitle_partial, w.workDaysPerWeek,
-                range, w.workDaysInWeek, w.workDaysPerWeek, formatDuration(w.targetMillis)
+                range, w.workDaysInWeek, w.workDaysPerWeek
             )
         } else {
-            getString(R.string.week_subtitle, range, workDaysLabel(settings), formatDuration(w.targetMillis))
+            getString(R.string.week_subtitle, range, workDaysLabel(settings))
         }
         weekWorked.text = formatDuration(w.workedMillis)
         weekTarget.text = getString(R.string.week_of_target, formatDuration(w.targetMillis))
