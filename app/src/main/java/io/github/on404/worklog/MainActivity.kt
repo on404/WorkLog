@@ -228,12 +228,35 @@ class MainActivity : AppCompatActivity() {
             page.scaleX = 1f - 0.06f * p
             page.scaleY = 1f - 0.06f * p
         }
-        // The week ring takes the free space it is given (smaller phones get a smaller ring)
         val dp = resources.displayMetrics.density
+        // The big button (and its blob) fits the space left on the page: full size on most
+        // phones, smaller on short screens, so the page never needs scrolling.
+        val buttonBox = view<View>(R.id.buttonBox)
+        val fullSize = 184 * dp
+        buttonBox.addOnLayoutChangeListener { box, _, _, _, _, _, _, _, _ ->
+            val size = (min(box.width, box.height) * 0.82f).toInt().coerceIn((96 * dp).toInt(), fullSize.toInt())
+            if (mainButton.layoutParams.width != size) box.post { sizeMainButton(size, size / fullSize) }
+        }
+        // Short screens: drop the long-press hint to make room
+        if (resources.configuration.screenHeightDp < 700) view<View>(R.id.longPressHint).visibility = View.GONE
+
+        // The week ring takes the free space it is given (smaller phones get a smaller ring)
         weekRingBox.addOnLayoutChangeListener { box, _, _, _, _, _, _, _, _ ->
             val size = (min(box.width, box.height) - (12 * dp).toInt()).coerceIn((120 * dp).toInt(), (240 * dp).toInt())
             if (weekRing.indicatorSize != size) box.post { weekRing.indicatorSize = size }
         }
+    }
+
+    private fun sizeMainButton(size: Int, scale: Float) {
+        val lp = mainButton.layoutParams
+        lp.width = size
+        lp.height = size
+        mainButton.layoutParams = lp
+        mainButton.cornerRadius = size / 2
+        mainButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, (22f * scale).coerceAtLeast(14f))
+        mainButton.iconSize = (44 * resources.displayMetrics.density * scale).toInt()
+        mainButton.iconPadding = (8 * resources.displayMetrics.density * scale).toInt()
+        blobView.coreRadius = size / 2f
     }
 
     private val fontRegular by lazy { ResourcesCompat.getFont(this, R.font.manrope) }
