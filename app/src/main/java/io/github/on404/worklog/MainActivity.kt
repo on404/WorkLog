@@ -344,7 +344,10 @@ class MainActivity : AppCompatActivity() {
         val range = if (w.weekStart == w.weekEnd) w.weekStart.format(dayFmt)
         else "${w.weekStart.format(dayFmt)} – ${w.weekEnd.format(dayFmt)}"
         weekSubtitle.text = if (w.isPartial) {
-            getString(R.string.week_subtitle_partial, range, w.workDaysInWeek, w.workDaysPerWeek, formatDuration(w.targetMillis))
+            resources.getQuantityString(
+                R.plurals.week_subtitle_partial, w.workDaysPerWeek,
+                range, w.workDaysInWeek, w.workDaysPerWeek, formatDuration(w.targetMillis)
+            )
         } else {
             getString(R.string.week_subtitle, range, workDaysLabel(settings), formatDuration(w.targetMillis))
         }
