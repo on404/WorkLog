@@ -1,6 +1,7 @@
 package io.github.on404.worklog
 
 import android.content.Context
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -98,7 +99,7 @@ class WorkStore(context: Context) {
         } catch (e: Exception) {
             // Never silently lose data: keep a copy of the unreadable data before it can be overwritten.
             if (!prefs.contains(KEY_CORRUPT_BACKUP)) {
-                prefs.edit().putString(KEY_CORRUPT_BACKUP, raw).apply()
+                prefs.edit { putString(KEY_CORRUPT_BACKUP, raw) }
             }
             emptyList()
         }
@@ -113,7 +114,7 @@ class WorkStore(context: Context) {
                 s.checkOut?.let { put("out", it) }
             })
         }
-        prefs.edit().putString(KEY_SESSIONS, arr.toString()).apply()
+        prefs.edit { putString(KEY_SESSIONS, arr.toString()) }
     }
 
     private fun nextId(list: List<WorkSession>) = (list.maxOfOrNull { it.id } ?: 0L) + 1
@@ -184,7 +185,7 @@ class WorkStore(context: Context) {
     fun isReportExported(month: YearMonth) = prefs.getBoolean("exported_$month", false)
 
     fun markReportExported(month: YearMonth) =
-        prefs.edit().putBoolean("exported_$month", true).apply()
+        prefs.edit { putBoolean("exported_$month", true) }
 
     companion object {
         private const val KEY_SESSIONS = "sessions"
