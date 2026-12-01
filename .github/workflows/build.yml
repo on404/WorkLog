@@ -18,36 +18,23 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Build debug APK
+      - name: Build release APK (unsigned)
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
+          ./gradlew assembleRelease --stacktrace 2>&1 | tee build.log
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk WorkLog.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: WorkLog-apk
-          path: WorkLog.apk
-
-      - name: Publish to Releases (tag "latest")
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest WorkLog.apk --title "Work Log (latest build)" \
-            --notes "Download WorkLog.apk and open it on your phone to install."
+        run: cp app/build/outputs/apk/release/app-release-unsigned.apk WorkLog-unsigned.apk
 
       - name: Save APK to the 'apk' branch
         run: |
-          mkdir /tmp/out && cp WorkLog.apk /tmp/out/
+          mkdir /tmp/out && cp WorkLog-unsigned.apk /tmp/out/
           cd /tmp/out
           git init -q -b apk
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add WorkLog.apk && git commit -qm "APK from ${GITHUB_SHA}"
+          git add WorkLog-unsigned.apk && git commit -qm "APK from ${GITHUB_SHA}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" apk
 
       - name: Save build log on failure

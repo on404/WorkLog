@@ -96,6 +96,10 @@ class WorkStore(context: Context) {
                 if (s.checkIn == null && s.checkOut == null) null else s
             }.sortedBy { it.time }
         } catch (e: Exception) {
+            // Never silently lose data: keep a copy of the unreadable data before it can be overwritten.
+            if (!prefs.contains(KEY_CORRUPT_BACKUP)) {
+                prefs.edit().putString(KEY_CORRUPT_BACKUP, raw).apply()
+            }
             emptyList()
         }
     }
@@ -184,5 +188,6 @@ class WorkStore(context: Context) {
 
     companion object {
         private const val KEY_SESSIONS = "sessions"
+        private const val KEY_CORRUPT_BACKUP = "sessions_corrupt_backup"
     }
 }
