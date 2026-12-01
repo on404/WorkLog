@@ -362,7 +362,7 @@ class MainActivity : AppCompatActivity() {
             }
             else -> {
                 todayGoalValue.text = formatDuration(w.todayTargetMillis)
-                todayLeftValue.text = formatDuration(w.todayLeftMillis)
+                todayLeftValue.text = formatDurationUp(w.todayLeftMillis)
             }
         }
         todayLeftValue.setTextColor(
@@ -373,10 +373,10 @@ class MainActivity : AppCompatActivity() {
             w.weekReached && w.extraMillis >= 60_000 -> getString(R.string.forecast_reached_extra, formatDuration(w.extraMillis))
             w.weekReached -> getString(R.string.forecast_reached)
             w.workDaysAfterToday.isEmpty() ->
-                getString(R.string.forecast_last_day, formatDuration(w.weekLeftMillis), formatDuration(w.targetMillis))
+                getString(R.string.forecast_last_day, formatDurationUp(w.weekLeftMillis), formatDuration(w.targetMillis))
             else -> resources.getQuantityString(
                 R.plurals.forecast_days, w.workDaysAfterToday.size,
-                formatDuration(w.weekLeftMillis), formatDuration(w.perDayAfterTodayMillis), w.workDaysAfterToday.size
+                formatDurationUp(w.weekLeftMillis), formatDuration(w.perDayAfterTodayMillis), w.workDaysAfterToday.size
             )
         }
     }
