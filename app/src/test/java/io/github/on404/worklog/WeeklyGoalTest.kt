@@ -97,6 +97,17 @@ class WeeklyGoalTest {
         assertEquals(0L, computeWeek(sessions, israel5, day(1).atTime(8, 0)).workedMillis)
     }
 
+    @Test fun goals_roundedUpToWholeMinutes() {
+        // Sunday: 41h59m30s worked -> 30s left over Mon-Thu = 7.5s a day -> goal rounds up to 1 minute
+        val start = day(0).atTime(0, 0).toEpochMillis()
+        val sessions = listOf(WorkSession(1, start, start + 42 * hour - 30_000))
+        val s = computeWeek(sessions, israel5, day(1).atTime(8, 0))
+        assertEquals(min, s.todayTargetMillis)
+        assertEquals(0L, s.perDayAfterTodayMillis % min)
+        assertEquals("0h 01m", formatDurationUp(30_000))
+        assertEquals("4h 27m", formatDurationUp(4 * hour + 26 * min + 45_000))
+    }
+
     @Test fun defaultWeekStart_byLocale() {
         assertEquals(DayOfWeek.SUNDAY, defaultWeekStart(Locale("he", "IL")))
         assertEquals(DayOfWeek.SUNDAY, defaultWeekStart(Locale("en", "IL")))

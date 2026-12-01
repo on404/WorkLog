@@ -67,6 +67,9 @@ fun formatDuration(millis: Long): String {
     return String.format(Locale.getDefault(), "%dh %02dm", minutes / 60, minutes % 60)
 }
 
+/** Like [formatDuration] but rounds up: for time still left to work. */
+fun formatDurationUp(millis: Long): String = formatDuration((millis.coerceAtLeast(0) + 59_999) / 60_000 * 60_000)
+
 /** e.g. "03:12:45" */
 fun formatStopwatch(millis: Long): String {
     val s = millis.coerceAtLeast(0) / 1000

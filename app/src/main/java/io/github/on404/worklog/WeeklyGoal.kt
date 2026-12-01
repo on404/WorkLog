@@ -74,7 +74,7 @@ fun computeWeek(sessions: List<WorkSession>, settings: GoalSettings, now: LocalD
     val target = settings.weeklyTargetMillis
     val isWorkDay = today in workDates
     val daysFromToday = workDates.count { !it.isBefore(today) }
-    val todayTarget = if (isWorkDay && daysFromToday > 0) (target - before).coerceAtLeast(0) / daysFromToday else 0L
+    val todayTarget = if (isWorkDay && daysFromToday > 0) ceilToMinute((target - before).coerceAtLeast(0) / daysFromToday) else 0L
     val weekLeft = (target - worked).coerceAtLeast(0)
     val after = workDates.filter { it.isAfter(today) }
 
@@ -90,9 +90,12 @@ fun computeWeek(sessions: List<WorkSession>, settings: GoalSettings, now: LocalD
         todayLeftMillis = (todayTarget - todayWorked).coerceAtLeast(0),
         weekLeftMillis = weekLeft,
         workDaysAfterToday = after,
-        perDayAfterTodayMillis = if (after.isEmpty()) 0 else weekLeft / after.size
+        perDayAfterTodayMillis = if (after.isEmpty()) 0 else ceilToMinute(weekLeft / after.size)
     )
 }
+
+/** Goals are whole minutes, rounded up, so the goal shown is never a few seconds short. */
+private fun ceilToMinute(millis: Long): Long = (millis + 59_999) / 60_000 * 60_000
 
 /** Stores [GoalSettings] in SharedPreferences. */
 class SettingsStore(context: Context) {
