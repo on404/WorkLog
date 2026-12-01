@@ -83,21 +83,21 @@ jobs:
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_1_main.png
-            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb shell input swipe 900 1000 150 1000 600; sleep 2
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_2_week.png
-            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb shell input swipe 900 1000 150 1000 600; sleep 2
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_3_month.png
-            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb shell input swipe 900 1000 150 1000 600; sleep 2
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_4_entries.png
             adb shell cmd uimode night yes; sleep 2
             adb shell am force-stop io.github.on404.worklog
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_1_main.png
-            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb shell input swipe 900 1000 150 1000 600; sleep 2
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_2_week.png
-            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb shell input swipe 900 1000 150 1000 600; sleep 2
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_3_month.png
-            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb shell input swipe 900 1000 150 1000 600; sleep 2
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_4_entries.png
             adb pull /sdcard/Download/ out/device-${{ matrix.tag }}/downloads || true
             adb logcat -d -b crash > out/device-${{ matrix.tag }}/crash_log.txt || true
