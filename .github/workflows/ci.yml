@@ -78,15 +78,23 @@ jobs:
             find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} out/device-api${{ matrix.api }}/ \; || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/1_light_top.png
-            adb shell input swipe 540 1800 540 500 400; sleep 2
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/2_light_month.png
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/light_1_main.png
+            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/light_2_week.png
+            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/light_3_month.png
+            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/light_4_entries.png
             adb shell cmd uimode night yes; sleep 2
             adb shell am force-stop io.github.on404.worklog
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/3_dark_top.png
-            adb shell input swipe 540 1800 540 500 400; sleep 2
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/4_dark_month.png
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/dark_1_main.png
+            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/dark_2_week.png
+            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/dark_3_month.png
+            adb shell input swipe 950 1500 120 1500 250; sleep 2
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/dark_4_entries.png
             adb pull /sdcard/Download/ out/device-api${{ matrix.api }}/downloads || true
             adb logcat -d -b crash > out/device-api${{ matrix.api }}/crash_log.txt || true
       - uses: actions/upload-artifact@v4

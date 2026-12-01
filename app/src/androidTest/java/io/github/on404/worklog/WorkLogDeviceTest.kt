@@ -8,9 +8,12 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.pressBack
+import androidx.test.espresso.action.ViewActions.swipeLeft
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -221,6 +224,37 @@ class WorkLogDeviceTest {
         SettingsStore(ctx).save(GoalSettings(42 * 60, 6, LocalDateTime.now().dayOfWeek, true))
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(withId(R.id.todayGoalValue)).check(matches(withText("7h 00m")))
+        }
+    }
+
+    // ---------- full-screen pages ----------
+
+    /** Swipes settle over a few frames: retry the check for up to 3 seconds. */
+    private fun waitUntilDisplayed(id: Int) {
+        var last: Throwable? = null
+        repeat(30) {
+            try {
+                onView(withId(id)).check(matches(isDisplayed()))
+                return
+            } catch (e: Throwable) {
+                last = e
+                Thread.sleep(100)
+            }
+        }
+        throw last!!
+    }
+
+    @Test fun e1_ui_swipeThroughPages_backReturnsToMain() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitUntilDisplayed(R.id.mainButton)
+            onView(withId(R.id.pager)).perform(swipeLeft())
+            waitUntilDisplayed(R.id.weekTitle)
+            onView(withId(R.id.pager)).perform(swipeLeft())
+            waitUntilDisplayed(R.id.downloadButton)
+            onView(withId(R.id.pager)).perform(swipeLeft())
+            waitUntilDisplayed(R.id.entriesTitle)
+            Espresso.pressBack()                       // back goes to the check-in page
+            waitUntilDisplayed(R.id.mainButton)
         }
     }
 

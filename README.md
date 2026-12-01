@@ -3,6 +3,11 @@
 A simple, clean Android app for logging when you start and stop work, with a monthly PDF report.
 
 ## Features
+The app is four full-screen pages you swipe **left and right** (no scrolling down):
+**① Check in/out** (main page, with a softly moving blob around the button) · **② This week** ·
+**③ Month** (monthly goal + PDF report) · **④ Entries**. The dots at the bottom show where you are;
+tap a dot to jump there, and Back returns to the main page.
+
 - **One big button**: green **CHECK IN** when you're not at work, red **CHECK OUT** while you are (with a live timer)
 - **Several check-ins / check-outs per day** (e.g. a lunch break), grouped by day with each session, the break time and a day total
 - **Long-press** the button to check in or out at a time you choose

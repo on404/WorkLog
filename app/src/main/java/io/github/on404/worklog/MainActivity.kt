@@ -17,10 +17,12 @@ import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
@@ -31,12 +33,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
+import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import java.time.DayOfWeek
@@ -75,6 +79,14 @@ class MainActivity : AppCompatActivity() {
 
     // Views
     private lateinit var root: View
+    private lateinit var pager: ViewPager2
+    private lateinit var pageIndicator: PageIndicatorView
+    private lateinit var pages: List<View>
+    private lateinit var blobView: BlobView
+    private lateinit var todayLeftLine: TextView
+    private lateinit var entriesMonthTitle: TextView
+    private lateinit var entriesPrev: ImageButton
+    private lateinit var entriesNext: ImageButton
     private lateinit var greetingText: TextView
     private lateinit var dateText: TextView
     private lateinit var clockText: TextView
@@ -98,13 +110,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var weekSubtitle: TextView
     private lateinit var weekWorked: TextView
     private lateinit var weekTarget: TextView
-    private lateinit var weekProgress: LinearProgressIndicator
+    private lateinit var weekRing: CircularProgressIndicator
     private lateinit var todayGoalValue: TextView
     private lateinit var todayLeftValue: TextView
     private lateinit var forecastText: TextView
     private lateinit var settingsButton: ImageButton
     private lateinit var monthGoalValue: TextView
-    private lateinit var monthProgress: LinearProgressIndicator
+    private lateinit var monthRing: CircularProgressIndicator
+    private lateinit var monthPercent: TextView
     private lateinit var monthForecast: TextView
 
     private val notificationPermission =
@@ -120,49 +133,57 @@ class MainActivity : AppCompatActivity() {
         savedInstanceState?.getString(KEY_MONTH)?.let { shownMonth = YearMonth.parse(it) }
 
         root = findViewById(R.id.root)
-        greetingText = findViewById(R.id.greetingText)
-        dateText = findViewById(R.id.dateText)
-        clockText = findViewById(R.id.clockText)
-        reportBanner = findViewById(R.id.reportBanner)
-        bannerText = findViewById(R.id.bannerText)
-        bannerButton = findViewById(R.id.bannerButton)
-        statusDot = findViewById(R.id.statusDot)
-        statusText = findViewById(R.id.statusText)
-        elapsedText = findViewById(R.id.elapsedText)
-        mainButton = findViewById(R.id.mainButton)
-        todayText = findViewById(R.id.todayText)
-        monthTitle = findViewById(R.id.monthTitle)
-        prevMonth = findViewById(R.id.prevMonth)
-        nextMonth = findViewById(R.id.nextMonth)
-        workDaysValue = findViewById(R.id.workDaysValue)
-        totalHoursValue = findViewById(R.id.totalHoursValue)
-        downloadButton = findViewById(R.id.downloadButton)
-        addButton = findViewById(R.id.addButton)
-        emptyText = findViewById(R.id.emptyText)
-        entriesContainer = findViewById(R.id.entriesContainer)
-        weekSubtitle = findViewById(R.id.weekSubtitle)
-        weekWorked = findViewById(R.id.weekWorked)
-        weekTarget = findViewById(R.id.weekTarget)
-        weekProgress = findViewById(R.id.weekProgress)
-        todayGoalValue = findViewById(R.id.todayGoalValue)
-        todayLeftValue = findViewById(R.id.todayLeftValue)
-        forecastText = findViewById(R.id.forecastText)
-        settingsButton = findViewById(R.id.settingsButton)
-        monthGoalValue = findViewById(R.id.monthGoalValue)
-        monthProgress = findViewById(R.id.monthProgress)
-        monthForecast = findViewById(R.id.monthForecast)
+        pager = findViewById(R.id.pager)
+        pageIndicator = findViewById(R.id.pageIndicator)
+        setUpPages()
+
+        greetingText = view(R.id.greetingText)
+        dateText = view(R.id.dateText)
+        clockText = view(R.id.clockText)
+        reportBanner = view(R.id.reportBanner)
+        bannerText = view(R.id.bannerText)
+        bannerButton = view(R.id.bannerButton)
+        statusDot = view(R.id.statusDot)
+        statusText = view(R.id.statusText)
+        elapsedText = view(R.id.elapsedText)
+        mainButton = view(R.id.mainButton)
+        todayText = view(R.id.todayText)
+        monthTitle = view(R.id.monthTitle)
+        prevMonth = view(R.id.prevMonth)
+        nextMonth = view(R.id.nextMonth)
+        workDaysValue = view(R.id.workDaysValue)
+        totalHoursValue = view(R.id.totalHoursValue)
+        downloadButton = view(R.id.downloadButton)
+        addButton = view(R.id.addButton)
+        emptyText = view(R.id.emptyText)
+        entriesContainer = view(R.id.entriesContainer)
+        weekSubtitle = view(R.id.weekSubtitle)
+        weekWorked = view(R.id.weekWorked)
+        weekTarget = view(R.id.weekTarget)
+        weekRing = view(R.id.weekRing)
+        todayGoalValue = view(R.id.todayGoalValue)
+        todayLeftValue = view(R.id.todayLeftValue)
+        forecastText = view(R.id.forecastText)
+        settingsButton = view(R.id.settingsButton)
+        monthGoalValue = view(R.id.monthGoalValue)
+        monthRing = view(R.id.monthRing)
+        monthPercent = view(R.id.monthPercent)
+        monthForecast = view(R.id.monthForecast)
+        blobView = view(R.id.blobView)
+        todayLeftLine = view(R.id.todayLeftLine)
+        entriesMonthTitle = view(R.id.entriesMonthTitle)
+        entriesPrev = view(R.id.entriesPrev)
+        entriesNext = view(R.id.entriesNext)
 
         setUpEdgeToEdge()
 
         mainButton.setOnClickListener { onMainButton() }
         mainButton.setOnLongClickListener { onMainButtonLongPress(); true }
-        prevMonth.setOnClickListener { shownMonth = shownMonth.minusMonths(1); refreshMonth() }
-        nextMonth.setOnClickListener {
-            if (shownMonth < YearMonth.now()) {
-                shownMonth = shownMonth.plusMonths(1)
-                refreshMonth()
-            }
-        }
+        prevMonth.setOnClickListener { showPreviousMonth() }
+        nextMonth.setOnClickListener { showNextMonth() }
+        entriesPrev.setOnClickListener { showPreviousMonth() }
+        entriesNext.setOnClickListener { showNextMonth() }
+        mainButton.post { blobView.coreRadius = mainButton.width / 2f }
         downloadButton.setOnClickListener { exportReport(shownMonth) }
         bannerButton.setOnClickListener { exportReport(YearMonth.now().minusMonths(1)) }
         addButton.setOnClickListener { addManualEntry() }
@@ -181,18 +202,80 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = false          // white icons on the coloured header
             isAppearanceLightNavigationBars = !isNight
         }
-        val header = findViewById<View>(R.id.header)
-        val content = findViewById<View>(R.id.content)
+        val header = view<View>(R.id.header)
         val headerTop = header.paddingTop
-        val contentBottom = content.paddingBottom
+        val otherPages = listOf(view<View>(R.id.pageWeek), view<View>(R.id.pageMonth), view<View>(R.id.pageEntries))
+        val pageTop = otherPages.first().paddingTop
+        val pageBottom = pages.first().paddingBottom
+        val dotsLp = pageIndicator.layoutParams as ViewGroup.MarginLayoutParams
+        val dotsBottom = dotsLp.bottomMargin
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             header.updatePadding(top = headerTop + bars.top)
-            content.updatePadding(bottom = contentBottom + bars.bottom)
+            otherPages.forEach { it.updatePadding(top = pageTop + bars.top) }
+            pages.forEach { it.updatePadding(bottom = pageBottom + bars.bottom) }
+            dotsLp.bottomMargin = dotsBottom + bars.bottom
+            pageIndicator.layoutParams = dotsLp
             root.updatePadding(left = bars.left, right = bars.right)
             insets
+        }
+    }
+
+    // ---------------- Pages (swipe left / right) ----------------
+
+    /** Finds a view inside one of the pages. */
+    private fun <T : View> view(id: Int): T =
+        pages.firstNotNullOfOrNull { it.findViewById<T>(id) } ?: error("view not found")
+
+    private fun setUpPages() {
+        val list = pager.getChildAt(0) as RecyclerView
+        list.itemAnimator = null
+        list.setItemViewCacheSize(4)
+        pages = listOf(R.layout.page_main, R.layout.page_week, R.layout.page_month, R.layout.page_entries)
+            .map { layoutInflater.inflate(it, list, false) }
+        pager.adapter = PagesAdapter(pages)
+        pager.offscreenPageLimit = pages.size - 1     // all pages stay ready: no reloading while swiping
+        pageIndicator.count = pages.size
+        pageIndicator.onDotTapped = { pager.currentItem = it }
+        val backToMain = object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() { pager.currentItem = 0 }
+        }
+        onBackPressedDispatcher.addCallback(this, backToMain)
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+                pageIndicator.onPageScrolled(position, positionOffset)
+            }
+            override fun onPageSelected(position: Int) {
+                backToMain.isEnabled = position != 0
+                pageIndicator.contentDescription = getString(R.string.page_of, position + 1, pages.size)
+            }
+        })
+    }
+
+    /** The pages are built once and kept; the adapter only hands them to the pager. */
+    private class PagesAdapter(private val pages: List<View>) : RecyclerView.Adapter<PagesAdapter.Holder>() {
+        class Holder(view: View) : RecyclerView.ViewHolder(view)
+        override fun getItemCount() = pages.size
+        override fun getItemViewType(position: Int) = position
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val page = pages[viewType]
+            (page.parent as? ViewGroup)?.removeView(page)
+            return Holder(page)
+        }
+        override fun onBindViewHolder(holder: Holder, position: Int) = Unit
+    }
+
+    private fun showPreviousMonth() {
+        shownMonth = shownMonth.minusMonths(1)
+        refreshMonth()
+    }
+
+    private fun showNextMonth() {
+        if (shownMonth < YearMonth.now()) {
+            shownMonth = shownMonth.plusMonths(1)
+            refreshMonth()
         }
     }
 
@@ -306,6 +389,8 @@ class MainActivity : AppCompatActivity() {
             statusDot.background.mutate().setTint(ContextCompat.getColor(this, R.color.check_in))
         }
         mainButton.backgroundTintList = ColorStateList.valueOf(color)
+        blobView.color = color
+        blobView.lively = active != null
     }
 
     private fun tick() {
@@ -327,6 +412,14 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.today_day_off, formatDuration(week.workedTodayMillis))
         }
+        todayLeftLine.text = when {
+            !week.isWorkDayToday -> getString(R.string.day_off)
+            week.todayReached -> getString(R.string.today_goal_reached_line)
+            else -> getString(R.string.today_left_line, formatDurationUp(week.todayLeftMillis))
+        }
+        todayLeftLine.setTextColor(
+            ContextCompat.getColor(this, if (week.todayReached) R.color.check_in else R.color.accent_text)
+        )
         bindWeek(week)
 
         // Once a minute: update the live row/totals, and notice a 24h-old check-in.
@@ -360,8 +453,8 @@ class MainActivity : AppCompatActivity() {
         weekWorked.text = formatDuration(w.workedMillis)
         weekTarget.text = getString(R.string.week_of_target, formatDuration(w.targetMillis))
         val progress = if (w.targetMillis > 0) (w.workedMillis * 1000 / w.targetMillis).toInt().coerceIn(0, 1000) else 0
-        weekProgress.setProgressCompat(progress, false)
-        weekProgress.setIndicatorColor(
+        weekRing.setProgressCompat(progress, false)
+        weekRing.setIndicatorColor(
             ContextCompat.getColor(this, if (w.weekReached) R.color.check_in else R.color.accent_text)
         )
 
@@ -467,12 +560,15 @@ class MainActivity : AppCompatActivity() {
         val sum = list.summarize()
 
         monthTitle.text = shownMonth.atDay(1).format(monthFmt).replaceFirstChar { it.titlecase(locale) }
+        entriesMonthTitle.text = monthTitle.text
         workDaysValue.text = getString(R.string.number, sum.workDays)
         totalHoursValue.text = formatDuration(sum.totalMillis)
         bindMonthGoal(computeMonth(sessions, settings, shownMonth, LocalDateTime.now()))
         val canGoNext = shownMonth < YearMonth.now()
-        nextMonth.isEnabled = canGoNext
-        nextMonth.alpha = if (canGoNext) 1f else 0.25f
+        for (next in listOf(nextMonth, entriesNext)) {
+            next.isEnabled = canGoNext
+            next.alpha = if (canGoNext) 1f else 0.25f
+        }
 
         entriesContainer.removeAllViews()
         emptyText.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
@@ -494,10 +590,11 @@ class MainActivity : AppCompatActivity() {
 
     /** Monthly goal in the app. The PDF report deliberately shows only days and hours. */
     private fun bindMonthGoal(m: MonthStatus) {
-        monthGoalValue.text = getString(R.string.month_goal_value, formatDuration(m.workedMillis), formatDuration(m.targetMillis))
+        monthGoalValue.text = getString(R.string.month_ring_value, formatDuration(m.workedMillis), formatDuration(m.targetMillis))
         val progress = if (m.targetMillis > 0) (m.workedMillis * 1000 / m.targetMillis).toInt().coerceIn(0, 1000) else 0
-        monthProgress.setProgressCompat(progress, false)
-        monthProgress.setIndicatorColor(ContextCompat.getColor(this, if (m.reached) R.color.check_in else R.color.accent_text))
+        monthPercent.text = getString(R.string.percent, if (m.targetMillis > 0) (m.workedMillis * 100 / m.targetMillis).toInt() else 0)
+        monthRing.setProgressCompat(progress, false)
+        monthRing.setIndicatorColor(ContextCompat.getColor(this, if (m.reached) R.color.check_in else R.color.accent_text))
         monthForecast.text = when {
             m.workDaysInMonth == 0 -> getString(R.string.month_no_workdays)
             m.reached && m.extraMillis >= 60_000 -> getString(R.string.month_reached_extra, formatDuration(m.extraMillis))
@@ -784,7 +881,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun snack(msg: String) = Snackbar.make(root, msg, Snackbar.LENGTH_LONG).show()
+    private fun snack(msg: String) =
+        Snackbar.make(root, msg, Snackbar.LENGTH_LONG).setAnchorView(pageIndicator).show()
 
     companion object {
         private const val KEY_MONTH = "shown_month"
