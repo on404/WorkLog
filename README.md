@@ -8,7 +8,11 @@ A clean Android app (Kotlin) with **one big button**:
 - One-tap check in / check out, saved on the phone (works offline)
 - Live clock, today's total and a list of this month's entries
 - Browse past months with the ‹ › arrows
-- Tap any entry to fix the check-in/out time or delete it; **+ Add** for a forgotten day
+- **Long-press** the big button to check in / out at a time you choose
+- **+ Add** for any day: check-in and check-out, **check-in only**, or **check-out only**
+  (a lone check-in and check-out on the same shift are joined automatically)
+- Tap any entry to add or change its check-in/out time, or delete it
+- **Dark mode** that follows your phone's setting
 - **PDF monthly report**: each day on its own line (date, check-in, check-out, hours),
   then the **number of work days** and **total hours** at the end
 - When a new month starts, a banner offers last month's report for download
@@ -29,6 +33,7 @@ To get an installable APK: **Build → Build App Bundle(s) / APK(s) → Build AP
 ## Notes
 - Requires Android 8.0 (API 26) or newer.
 - A shift that ends after midnight counts toward the day it started (shown as "+1").
+- Entries with only one time are marked in the list and the PDF but not counted in the totals until both times are set.
 - Work days = days with at least one completed check in/out. Several sessions in one day each get their own line and count as one work day.
 
 ## Code map

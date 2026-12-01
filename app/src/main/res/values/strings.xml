@@ -10,4 +10,5 @@
     <string name="no_entries">No entries for this month yet</string>
     <string name="prev_month">Previous month</string>
     <string name="next_month">Next month</string>
+    <string name="long_press_hint">Long-press the button to choose a different time</string>
 </resources>
