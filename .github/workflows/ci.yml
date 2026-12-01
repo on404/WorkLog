@@ -47,7 +47,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 36]
+        include:
+          - { api: 30, profile: pixel_6, tag: api30 }
+          - { api: 36, profile: pixel_6, tag: api36 }
+          # small phone (360 x 640 dp): every page must still fit without scrolling
+          - { api: 36, profile: "Nexus 5", tag: api36-small }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -65,42 +69,42 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
-          profile: pixel_6
+          profile: ${{ matrix.profile }}
           ram-size: 4096M
           emulator-boot-timeout: 900
           disable-animations: true
           script: |
             chmod +x gradlew
-            mkdir -p out/device-api${{ matrix.api }}/shots
+            mkdir -p out/device-${{ matrix.tag }}/shots
             adb shell settings put global hide_error_dialogs 1 || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
-            ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-api${{ matrix.api }}/device.log 2>&1 || ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true >> out/device-api${{ matrix.api }}/device.log 2>&1 || echo failed > out/device-api${{ matrix.api }}/FAILED
-            find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} out/device-api${{ matrix.api }}/ \; || true
+            ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-${{ matrix.tag }}/device.log 2>&1 || ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true >> out/device-${{ matrix.tag }}/device.log 2>&1 || echo failed > out/device-${{ matrix.tag }}/FAILED
+            find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} out/device-${{ matrix.tag }}/ \; || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/light_1_main.png
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_1_main.png
             adb shell input swipe 950 1500 120 1500 250; sleep 2
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/light_2_week.png
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_2_week.png
             adb shell input swipe 950 1500 120 1500 250; sleep 2
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/light_3_month.png
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_3_month.png
             adb shell input swipe 950 1500 120 1500 250; sleep 2
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/light_4_entries.png
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_4_entries.png
             adb shell cmd uimode night yes; sleep 2
             adb shell am force-stop io.github.on404.worklog
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/dark_1_main.png
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_1_main.png
             adb shell input swipe 950 1500 120 1500 250; sleep 2
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/dark_2_week.png
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_2_week.png
             adb shell input swipe 950 1500 120 1500 250; sleep 2
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/dark_3_month.png
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_3_month.png
             adb shell input swipe 950 1500 120 1500 250; sleep 2
-            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/dark_4_entries.png
-            adb pull /sdcard/Download/ out/device-api${{ matrix.api }}/downloads || true
-            adb logcat -d -b crash > out/device-api${{ matrix.api }}/crash_log.txt || true
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_4_entries.png
+            adb pull /sdcard/Download/ out/device-${{ matrix.tag }}/downloads || true
+            adb logcat -d -b crash > out/device-${{ matrix.tag }}/crash_log.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: device-api${{ matrix.api }}
+          name: device-${{ matrix.tag }}
           path: out
 
   publish:
