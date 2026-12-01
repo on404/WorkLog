@@ -1,0 +1,116 @@
+name: CI
+# Every push to main: build the release APK (unsigned), run unit tests + lint,
+# run the device tests on Android 11 and Android 16 emulators (with screenshots),
+# and publish everything to the 'ci-output' branch.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build release APK, unit tests, lint
+        run: |
+          chmod +x gradlew
+          mkdir -p out/build/unit
+          set +e
+          ./gradlew assembleRelease testDebugUnitTest lintDebug --continue --stacktrace > out/build/build.log 2>&1
+          echo $? > out/build/exit_code.txt
+          cp app/build/outputs/apk/release/app-release-unsigned.apk out/WorkLog-unsigned.apk
+          cp app/build/reports/lint-results-debug.* out/build/
+          cp app/build/test-results/testDebugUnitTest/*.xml out/build/unit/
+          tail -30 out/build/build.log
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: out
+
+  device-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Device tests + screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            chmod +x gradlew
+            mkdir -p out/device-api${{ matrix.api }}/shots
+            ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-api${{ matrix.api }}/device.log 2>&1 || echo failed > out/device-api${{ matrix.api }}/FAILED
+            find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} out/device-api${{ matrix.api }}/ \; || true
+            adb shell am start -W -n com.example.worklog/.MainActivity; sleep 6
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/1_light_top.png
+            adb shell input swipe 540 1800 540 500 400; sleep 2
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/2_light_month.png
+            adb shell cmd uimode night yes; sleep 2
+            adb shell am force-stop com.example.worklog
+            adb shell am start -W -n com.example.worklog/.MainActivity; sleep 6
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/3_dark_top.png
+            adb shell input swipe 540 1800 540 500 400; sleep 2
+            adb exec-out screencap -p > out/device-api${{ matrix.api }}/shots/4_dark_month.png
+            adb pull /sdcard/Download/ out/device-api${{ matrix.api }}/downloads || true
+            adb logcat -d -b crash > out/device-api${{ matrix.api }}/crash_log.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-api${{ matrix.api }}
+          path: out
+
+  publish:
+    needs: [build, device-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Push results to the 'ci-output' branch
+        run: |
+          mkdir -p out && cd out
+          echo "${GITHUB_SHA}" > COMMIT.txt
+          git init -q -b ci-output
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "CI output for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-output
+      - name: Remove branches left by the old workflows
+        run: |
+          git init -q /tmp/cleanup && cd /tmp/cleanup
+          for b in apk build-log qa-results signed-apk install-check-results; do
+            git push "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" --delete "$b" || true
+          done
