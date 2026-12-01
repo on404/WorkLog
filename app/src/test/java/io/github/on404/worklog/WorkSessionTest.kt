@@ -1,4 +1,4 @@
-package com.example.worklog
+package io.github.on404.worklog
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

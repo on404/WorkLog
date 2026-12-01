@@ -1,4 +1,4 @@
-package com.example.worklog
+package io.github.on404.worklog
 
 import android.content.ContentValues
 import android.content.Context

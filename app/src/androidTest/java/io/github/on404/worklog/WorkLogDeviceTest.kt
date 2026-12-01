@@ -1,4 +1,4 @@
-package com.example.worklog
+package io.github.on404.worklog
 
 import android.content.Context
 import android.graphics.pdf.PdfRenderer
