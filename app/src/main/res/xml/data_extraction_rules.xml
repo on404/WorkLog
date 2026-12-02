@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ device backup and phone-to-phone transfer: the workplace location never leaves the phone -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="auto_check_in.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="auto_check_in.xml" />
+    </device-transfer>
+</data-extraction-rules>
