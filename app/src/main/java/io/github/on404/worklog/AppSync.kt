@@ -18,6 +18,7 @@ object AppSync {
         WorkNotifications.updateOngoing(c)
         WidgetUpdater.updateAll(c, forceWidgets)
         WidgetRefresh.reschedule(c)
+        WearSync.push(c)
     }
 }
 
@@ -36,7 +37,10 @@ object WorkActions {
     fun checkIn(context: Context, now: Long = System.currentTimeMillis()): Result {
         val store = WorkStore(context)
         if (store.activeSession() != null) return Result.Unchanged
-        val s = store.checkIn(now)
+        val settings = SettingsStore(context)
+        val profile = settings.profile
+        val s = store.checkIn(now, profile.currentJob)
+        if (profile.onBreak) settings.saveProfile(profile.copy(onBreak = false))
         AppSync.onDataChanged(context)
         return Result.CheckedIn(s)
     }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">WorkLog</string>
+    <string name="at_work_since">At work since %s</string>
+    <string name="not_at_work">Not at work</string>
+    <string name="today">Today %s</string>
+    <string name="week">Week %1$s of %2$s</string>
+    <string name="btn_in">IN</string>
+    <string name="btn_out">OUT</string>
+    <string name="check_in">Check in</string>
+    <string name="check_out">Check out</string>
+    <string name="open_phone">Open WorkLog on your phone once</string>
+    <string name="no_phone">Phone not connected</string>
+    <string name="sent">Sent to your phone</string>
+</resources>

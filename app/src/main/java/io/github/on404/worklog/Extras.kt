@@ -1,0 +1,203 @@
+package io.github.on404.worklog
+
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+/** Why a work day needs no work. */
+enum class DayOff(val code: Char) {
+    VACATION('V'), SICK('S'), HOLIDAY('H');
+
+    companion object {
+        /** "2026-12-24:V;2026-12-25:H" (small: one short item per marked day). */
+        fun encode(map: Map<LocalDate, DayOff>): String =
+            map.entries.sortedBy { it.key }.joinToString(";") { "${it.key}:${it.value.code}" }
+
+        fun decode(s: String): Map<LocalDate, DayOff> =
+            s.split(';').mapNotNull { item ->
+                val parts = item.split(':')
+                if (parts.size != 2) return@mapNotNull null
+                val date = runCatching { LocalDate.parse(parts[0]) }.getOrNull() ?: return@mapNotNull null
+                val kind = entries.firstOrNull { it.code.toString() == parts[1] } ?: return@mapNotNull null
+                date to kind
+            }.toMap()
+    }
+}
+
+/**
+ * Israel's work holidays, from the Hebrew calendar (calculated here, no internet needed):
+ * Rosh Hashana (2 days), Yom Kippur, Sukkot, Simchat Torah, Pesach (first and last day),
+ * Shavuot and Independence Day (moved like the official calendar when it falls near Shabbat).
+ * Hebrew calendar arithmetic after Dershowitz & Reingold, "Calendrical Calculations".
+ */
+object IsraeliHolidays {
+    private const val EPOCH = -1373427L          // R.D. day number of 1 Tishrei, year 1
+    private const val NISAN = 1
+    private const val IYAR = 2
+    private const val SIVAN = 3
+    private const val TISHREI = 7
+    private val cache = HashMap<Int, Set<LocalDate>>()
+
+    fun isHoliday(date: LocalDate): Boolean = date in holidays(date.year)
+
+    @Synchronized
+    fun holidays(year: Int): Set<LocalDate> = cache.getOrPut(year) {
+        val spring = year + 3760                  // Hebrew year in which Nisan of this year falls
+        val autumn = year + 3761                  // Hebrew year that starts in this September
+        val days = mutableListOf(
+            date(autumn, TISHREI, 1), date(autumn, TISHREI, 2), date(autumn, TISHREI, 10),
+            date(autumn, TISHREI, 15), date(autumn, TISHREI, 22),
+            date(spring, NISAN, 15), date(spring, NISAN, 21), date(spring, SIVAN, 6)
+        )
+        // Independence Day: 5 Iyar, moved off Friday/Saturday (to Thursday) and Monday (to Tuesday)
+        val atzmaut = date(spring, IYAR, 5)
+        days += when (atzmaut.dayOfWeek) {
+            DayOfWeek.FRIDAY -> atzmaut.minusDays(1)
+            DayOfWeek.SATURDAY -> atzmaut.minusDays(2)
+            DayOfWeek.MONDAY -> atzmaut.plusDays(1)
+            else -> atzmaut
+        }
+        days.toSet()
+    }
+
+    private fun date(y: Int, m: Int, d: Int): LocalDate = LocalDate.ofEpochDay(fixedFromHebrew(y, m, d) - 719163)
+
+    private fun isLeap(y: Int) = Math.floorMod(7L * y + 1, 19L) < 7
+    private fun lastMonth(y: Int) = if (isLeap(y)) 13 else 12
+
+    private fun elapsedDays(y: Int): Long {
+        val months = Math.floorDiv(235L * y - 234, 19L)
+        val parts = 12084L + 13753L * months
+        val days = 29L * months + Math.floorDiv(parts, 25920L)
+        return if (Math.floorMod(3 * (days + 1), 7L) < 3) days + 1 else days
+    }
+
+    private fun yearCorrection(y: Int): Long {
+        val ny0 = elapsedDays(y - 1)
+        val ny1 = elapsedDays(y)
+        val ny2 = elapsedDays(y + 1)
+        return when {
+            ny2 - ny1 == 356L -> 2
+            ny1 - ny0 == 382L -> 1
+            else -> 0
+        }
+    }
+
+    private fun newYear(y: Int): Long = EPOCH + elapsedDays(y) + yearCorrection(y)
+    private fun daysInYear(y: Int): Long = newYear(y + 1) - newYear(y)
+    private fun longMarheshvan(y: Int) = daysInYear(y) % 10 == 5L           // 355 or 385
+    private fun shortKislev(y: Int) = daysInYear(y) % 10 == 3L              // 353 or 383
+
+    private fun monthDays(m: Int, y: Int): Int = when {
+        m == 2 || m == 4 || m == 6 || m == 10 || m == 13 -> 29
+        m == 12 && !isLeap(y) -> 29
+        m == 8 && !longMarheshvan(y) -> 29
+        m == 9 && shortKislev(y) -> 29
+        else -> 30
+    }
+
+    private fun fixedFromHebrew(y: Int, m: Int, d: Int): Long {
+        var days = newYear(y) + d - 1
+        if (m < TISHREI) {
+            for (mm in TISHREI..lastMonth(y)) days += monthDays(mm, y)
+            for (mm in 1 until m) days += monthDays(mm, y)
+        } else {
+            for (mm in TISHREI until m) days += monthDays(mm, y)
+        }
+        return days
+    }
+}
+
+/** A job (or project) the time is for. Job 0 always exists. */
+data class Job(val id: Int, val name: String, val hourlyRate: Double = 0.0)
+
+/** Everything that isn't part of the work-week goal. Stored in the same settings file. */
+data class Profile(
+    val name: String = "",
+    val employer: String = "",
+    /** "Week total" lines in the PDF report (hours only). */
+    val weeklyTotals: Boolean = false,
+    /** Earnings per hour for job 0 (0 = don't show earnings). */
+    val hourlyRate: Double = 0.0,
+    /** Extra jobs (job 0 is the main one). */
+    val jobs: List<Job> = emptyList(),
+    val currentJob: Int = 0,
+    /** Battery saver mode: no animations, fewer background updates. */
+    val ecoMode: Boolean = false,
+    /** Android 12+: colours from the wallpaper. */
+    val wallpaperColors: Boolean = false,
+    /** Weekly automatic backup into this folder (a content:// tree address), "" = off. */
+    val backupFolder: String = "",
+    val tipsSeen: Boolean = false,
+    /** Checked out for a break (shows "End break"). */
+    val onBreak: Boolean = false
+) {
+    fun jobName(id: Int, mainName: String) = if (id == 0) mainName else jobs.firstOrNull { it.id == id }?.name ?: mainName
+    fun rateOf(id: Int) = if (id == 0) hourlyRate else jobs.firstOrNull { it.id == id }?.hourlyRate ?: hourlyRate
+    val hasJobs: Boolean get() = jobs.isNotEmpty()
+
+    fun save(p: SharedPreferences) = p.edit {
+        putString("p_name", name.take(80))
+        putString("p_employer", employer.take(80))
+        putBoolean("p_weekly_totals", weeklyTotals)
+        putString("p_rate", hourlyRate.toString())
+        putString("p_jobs", jobs.joinToString("\n") { "${it.id}\t${it.name.replace('\t', ' ').replace('\n', ' ').take(40)}\t${it.hourlyRate}" })
+        putInt("p_current_job", currentJob)
+        putBoolean("p_eco", ecoMode)
+        putBoolean("p_wallpaper", wallpaperColors)
+        putString("p_backup", backupFolder)
+        putBoolean("p_tips", tipsSeen)
+        putBoolean("p_break", onBreak)
+    }
+
+    companion object {
+        fun load(p: SharedPreferences): Profile {
+            val jobs = (p.getString("p_jobs", "") ?: "").lines().mapNotNull { line ->
+                val f = line.split('\t')
+                val id = f.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+                if (id <= 0) return@mapNotNull null
+                Job(id, f.getOrNull(1).orEmpty(), f.getOrNull(2)?.toDoubleOrNull() ?: 0.0)
+            }
+            val current = p.getInt("p_current_job", 0)
+            return Profile(
+                name = p.getString("p_name", "") ?: "",
+                employer = p.getString("p_employer", "") ?: "",
+                weeklyTotals = p.getBoolean("p_weekly_totals", false),
+                hourlyRate = (p.getString("p_rate", "0") ?: "0").toDoubleOrNull() ?: 0.0,
+                jobs = jobs,
+                currentJob = if (current == 0 || jobs.any { it.id == current }) current else 0,
+                ecoMode = p.getBoolean("p_eco", false),
+                wallpaperColors = p.getBoolean("p_wallpaper", false),
+                backupFolder = p.getString("p_backup", "") ?: "",
+                tipsSeen = p.getBoolean("p_tips", false),
+                onBreak = p.getBoolean("p_break", false)
+            )
+        }
+    }
+}
+
+/** Earnings for a set of entries (complete ones), by each entry's job rate. */
+fun earnings(sessions: List<WorkSession>, profile: Profile, now: Long = System.currentTimeMillis()): Double =
+    sessions.filter { it.isComplete || it.isActive(now) }.sumOf { it.duration(now) / 3_600_000.0 * profile.rateOf(it.job) }
+
+/** Entries that overlap [s] in time (both need a check-in and check-out; an open one runs until now). */
+fun List<WorkSession>.overlapping(s: WorkSession, now: Long = System.currentTimeMillis()): List<WorkSession> {
+    val a = s.checkIn ?: return emptyList()
+    val b = s.checkOut ?: now
+    return filter { o ->
+        if (o.id == s.id) return@filter false
+        val c = o.checkIn ?: return@filter false
+        val d = o.checkOut ?: if (o.isActive(now)) now else return@filter false
+        a < d && c < b
+    }
+}
+
+/** Money with two decimals and grouping, no currency sign (the rate is in the user's own currency). */
+object Money {
+    fun format(v: Double, locale: java.util.Locale): String =
+        java.text.NumberFormat.getNumberInstance(locale).apply {
+            minimumFractionDigits = if (v == Math.floor(v)) 0 else 2
+            maximumFractionDigits = 2
+        }.format(v)
+}

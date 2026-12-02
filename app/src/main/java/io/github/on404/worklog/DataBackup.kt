@@ -27,17 +27,19 @@ object DataBackup {
 
     fun fileName(today: LocalDate = LocalDate.now()) = "worklog-backup-$today.json"
 
-    class Contents(val sessions: List<WorkSession>, val settings: GoalSettings?, val skipped: Int)
+    class Contents(val sessions: List<WorkSession>, val settings: GoalSettings?, val skipped: Int, val profile: Profile? = null)
 
     /** The reason a file could not be read, shown to the user. */
     class BadBackup(val reason: Int) : Exception()
 
-    fun toJson(sessions: List<WorkSession>, settings: GoalSettings): String {
+    fun toJson(sessions: List<WorkSession>, settings: GoalSettings, profile: Profile? = null): String {
         val list = JSONArray()
         sessions.sortedBy { it.time }.forEach { s ->
             list.put(JSONObject().apply {
                 s.checkIn?.let { put("in", it) }
                 s.checkOut?.let { put("out", it) }
+                s.note?.takeIf { it.isNotBlank() }?.let { put("note", it) }
+                if (s.job != 0) put("job", s.job)
             })
         }
         return JSONObject().apply {
@@ -51,7 +53,20 @@ object DataBackup {
                 put("goalNotification", settings.notifications)
                 put("timerNotification", settings.ongoingNotification)
                 put("reminderHours", settings.reminderHours)
+                put("daysOff", DayOff.encode(settings.daysOff))
+                put("israeliHolidays", settings.israeliHolidays)
             })
+            profile?.let { p ->
+                put("profile", JSONObject().apply {
+                    put("name", p.name)
+                    put("employer", p.employer)
+                    put("hourlyRate", p.hourlyRate)
+                    put("weeklyTotals", p.weeklyTotals)
+                    put("jobs", JSONArray().apply {
+                        p.jobs.forEach { j -> put(JSONObject().apply { put("id", j.id); put("name", j.name); put("rate", j.hourlyRate) }) }
+                    })
+                })
+            }
             put("sessions", list)
         }.toString(1)
     }
@@ -108,9 +123,14 @@ object DataBackup {
             val cout = o?.let { time(it, "out") }
             val ok = o != null && cin != -1L && cout != -1L && (cin != null || cout != null) &&
                 (cin == null || cout == null || (cout > cin && cout - cin <= MAX_SPAN_MS))
-            if (ok) sessions += WorkSession(i + 1L, cin, cout) else skipped++
+            if (ok) {
+                val note = o!!.optString("note", "").trim().take(SessionCodec.MAX_NOTE).ifEmpty { null }
+                val job = o.optInt("job", 0).takeIf { it in 0..1000 } ?: 0
+                sessions += WorkSession(i + 1L, cin, cout, note, job)
+            } else skipped++
         }
-        return Contents(sessions, root.optJSONObject("settings")?.let(::parseSettings), skipped)
+        return Contents(sessions, root.optJSONObject("settings")?.let(::parseSettings), skipped,
+            root.optJSONObject("profile")?.let(::parseProfile))
     }
 
     private fun parseSettings(o: JSONObject): GoalSettings? {
@@ -124,12 +144,31 @@ object DataBackup {
             weekStart = runCatching { DayOfWeek.valueOf(o.optString("weekStart")) }.getOrDefault(d.weekStart),
             notifications = o.optBoolean("goalNotification", d.notifications),
             ongoingNotification = o.optBoolean("timerNotification", d.ongoingNotification),
-            reminderHours = o.optInt("reminderHours", d.reminderHours).coerceIn(0, 20)
+            reminderHours = o.optInt("reminderHours", d.reminderHours).coerceIn(0, 20),
+            daysOff = DayOff.decode(o.optString("daysOff", "")),
+            israeliHolidays = o.optBoolean("israeliHolidays", false)
+        )
+    }
+
+    private fun parseProfile(o: JSONObject): Profile {
+        val jobs = o.optJSONArray("jobs")
+        val list = (0 until (jobs?.length() ?: 0)).mapNotNull { i ->
+            val j = jobs!!.optJSONObject(i) ?: return@mapNotNull null
+            val id = j.optInt("id", 0).takeIf { it in 1..1000 } ?: return@mapNotNull null
+            Job(id, j.optString("name", "").take(40), j.optDouble("rate", 0.0).takeIf { it.isFinite() && it in 0.0..100000.0 } ?: 0.0)
+        }.take(20)
+        val rate = o.optDouble("hourlyRate", 0.0)
+        return Profile(
+            name = o.optString("name", "").take(80),
+            employer = o.optString("employer", "").take(80),
+            hourlyRate = if (rate.isFinite() && rate in 0.0..100000.0) rate else 0.0,
+            weeklyTotals = o.optBoolean("weeklyTotals", false),
+            jobs = list
         )
     }
 
     fun write(context: Context, uri: Uri) {
-        val json = toJson(WorkStore(context).all(), SettingsStore(context).load())
+        val json = toJson(WorkStore(context).all(), SettingsStore(context).load(), SettingsStore(context).profile)
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray()) }
             ?: throw IllegalStateException("Could not write the file")
     }
@@ -155,7 +194,7 @@ object DataBackup {
 
     /** Keeps the current data so a restore can be undone. */
     fun saveUndo(context: Context) =
-        undoFile(context).writeText(toJson(WorkStore(context).all(), SettingsStore(context).load()))
+        undoFile(context).writeText(toJson(WorkStore(context).all(), SettingsStore(context).load(), SettingsStore(context).profile))
 
     fun undoRestore(context: Context): Boolean {
         val f = undoFile(context)
@@ -163,6 +202,11 @@ object DataBackup {
         val c = parse(f.readText())
         WorkStore(context).replaceAll(c.sessions)
         c.settings?.let { SettingsStore(context).save(it) }
+        c.profile?.let { p ->
+            val store = SettingsStore(context)
+            store.saveProfile(store.profile.copy(name = p.name, employer = p.employer, hourlyRate = p.hourlyRate,
+                weeklyTotals = p.weeklyTotals, jobs = p.jobs))
+        }
         f.delete()
         return true
     }
@@ -174,6 +218,11 @@ object DataBackup {
         return if (replace) {
             store.replaceAll(contents.sessions)
             contents.settings?.let { SettingsStore(context).save(it) }
+            contents.profile?.let { p ->
+                val store = SettingsStore(context)
+                store.saveProfile(store.profile.copy(name = p.name, employer = p.employer, hourlyRate = p.hourlyRate,
+                    weeklyTotals = p.weeklyTotals, jobs = p.jobs))
+            }
             contents.sessions.size
         } else {
             store.merge(contents.sessions)

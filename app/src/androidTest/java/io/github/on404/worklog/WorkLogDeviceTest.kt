@@ -53,6 +53,10 @@ class WorkLogDeviceTest {
         WorkStore.forgetCache()
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
         ctx.getSharedPreferences("auto_check_in", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("wear", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("auto_backup", Context.MODE_PRIVATE).edit().clear().commit()
+        // the first-run tips were seen (they would cover the screen in the UI tests)
+        SettingsStore(ctx).saveProfile(Profile(tipsSeen = true))
         Durations.hebrew = false
         // every test starts in the phone's language (English on the test phones)
         File(ctx.filesDir, "androidx.appcompat.app.AppCompatDelegate.application_locales_record_file").delete()
@@ -801,12 +805,8 @@ class WorkLogDeviceTest {
     }
 
     @Test fun o3_settings_showBatteryState() {
-        ActivityScenario.launch(MainActivity::class.java).use { sc ->
-            waitUntilDisplayed(R.id.mainButton)
-            sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_WEEK, false) }
-            waitUntilDisplayed(R.id.settingsButton)
-            sc.onActivity { it.findViewById<android.view.View>(R.id.settingsButton).performClick() }
-            // the dialog takes a moment to get focus on a busy emulator
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            // the page takes a moment to get focus on a busy emulator
             var last: Throwable? = null
             for (i in 0 until 20) {
                 try {
@@ -823,6 +823,124 @@ class WorkLogDeviceTest {
             onView(withId(R.id.batteryButton)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
             onView(withId(R.id.batteryButton)).check(matches(isDisplayed()))
         }
+    }
+
+    @Test fun o4_settings_saveAtOnce_ecoAndPay() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { sc ->
+            sc.onActivity { a ->
+                a.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.ecoSwitch).isChecked = true
+                a.findViewById<android.widget.EditText>(R.id.rateInput).setText("50")
+                a.findViewById<android.widget.EditText>(R.id.nameInput).setText("Dana")
+            }
+        }
+        val p = SettingsStore(ctx).profile
+        assertTrue(p.ecoMode)
+        assertTrue(Eco.isOn(ctx))
+        assertEquals(50.0, p.hourlyRate, 0.001)
+        assertEquals("Dana", p.name)
+        // battery saver mode: widgets refresh every 30 minutes instead of 15
+        val now = LocalDateTime.of(2026, 12, 2, 10, 0)
+        assertEquals(30, (WidgetRefresh.nextAt(now, atWork = true, eco = true) - now.toEpochMillis()) / 60_000)
+    }
+
+    // ---------- 3.3: entry sheet, breaks, jobs, zones, backups, watch ----------
+
+    @Test fun q1_entrySheet_opensFromAdd() {
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_ENTRIES, false) }
+            waitUntilDisplayed(R.id.addButton)
+            onView(withId(R.id.addButton)).perform(click())
+            waitUntilDisplayed(R.id.sheetSave)
+            onView(withId(R.id.sheetTitle)).check(matches(withText("New entry")))
+            Espresso.pressBack()
+        }
+    }
+
+    @Test fun q2_break_endBreak() {
+        val now = System.currentTimeMillis()
+        WorkActions.checkIn(ctx, now - 2 * hour)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitUntilDisplayed(R.id.breakButton)
+            onView(withId(R.id.breakButton)).perform(click())
+            waitForText(R.id.mainButton, "END BREAK")
+            assertTrue(SettingsStore(ctx).profile.onBreak)
+            assertNull(store.activeSession())
+            onView(withId(R.id.mainButton)).perform(click(pressBack()))
+            waitForText(R.id.mainButton, "CHECK OUT")
+            assertFalse(SettingsStore(ctx).profile.onBreak)
+            assertEquals(2, store.all().size)
+        }
+    }
+
+    @Test fun q3_jobs_checkInForCurrentJob_andReportFilter() {
+        val st = SettingsStore(ctx)
+        st.saveProfile(st.profile.copy(jobs = listOf(Job(1, "Clinic", 80.0)), currentJob = 1, hourlyRate = 50.0))
+        val t = System.currentTimeMillis() - 3 * hour
+        WorkActions.checkIn(ctx, t)
+        assertEquals(1, store.activeSession()!!.job)
+        WorkActions.checkOut(ctx, t + 2 * hour)
+        store.put(WorkSession(0, t - 30 * hour, t - 27 * hour, note = "Main shift"))
+        val all = store.all()
+        assertEquals(2 * 80.0 + 3 * 50.0, earnings(all, st.profile, System.currentTimeMillis()), 0.01)
+        // a job's report has only that job's days, and its name in the file name
+        val month = YearMonth.from(t.toLocalDate())
+        val clinic = all.filter { it.job == 1 && YearMonth.from(it.time.toLocalDate()) == month }
+        val uri = ReportExporter.export(ctx, month, clinic, ReportFormat.PDF, "Clinic")
+        ctx.contentResolver.openInputStream(uri)!!.use { assertTrue(it.read() >= 0) }
+        assertTrue(ReportExporter.fileName(month, ReportFormat.PDF, "Clinic").contains("Clinic"))
+    }
+
+    @Test fun q4_zones_severalSpots_checkOutOnlyAfterLeavingAll() {
+        AutoCheckIn.setEnabled(ctx, true)
+        val id = AutoCheckIn.upsert(ctx, AutoCheckIn.Workplace(0, "Campus", listOf(
+            AutoCheckIn.Spot(32.0853, 34.7818), AutoCheckIn.Spot(32.0870, 34.7830)), radius = 150))
+        val other = AutoCheckIn.upsert(ctx, AutoCheckIn.Workplace(0, "Clinic", listOf(AutoCheckIn.Spot(31.77, 35.21)), job = 2))
+        assertEquals(listOf("Campus", "Clinic"), AutoCheckIn.places(ctx).map { it.name })
+        // editing keeps the order
+        AutoCheckIn.upsert(ctx, AutoCheckIn.places(ctx).first().copy(radius = 300))
+        assertEquals(listOf(id, other), AutoCheckIn.places(ctx).map { it.id })
+        val t0 = System.currentTimeMillis() - 5 * hour
+        assertTrue(AutoCheckIn.onTransition(ctx, true, listOf("w${id}_0"), t0))
+        assertNotNull(store.activeSession())
+        // walk to the second building: inside both, then leave the first: still at work
+        assertFalse(AutoCheckIn.onTransition(ctx, true, listOf("w${id}_1"), t0 + hour))
+        assertFalse(AutoCheckIn.onTransition(ctx, false, listOf("w${id}_0"), t0 + 2 * hour))
+        assertNotNull(store.activeSession())
+        // leave the last one: checked out
+        assertTrue(AutoCheckIn.onTransition(ctx, false, listOf("w${id}_1"), t0 + 3 * hour))
+        assertNull(store.activeSession())
+        // back within 10 minutes: the same entry goes on
+        assertTrue(AutoCheckIn.onTransition(ctx, true, listOf("w${id}_0"), t0 + 3 * hour + 5 * 60_000))
+        assertEquals(1, store.all().size)
+        assertNull(store.all().single().checkOut)
+        // coordinates pasted from a map app
+        assertEquals(AutoCheckIn.Spot(32.0853, 34.7818), AutoCheckIn.parseCoordinates("32.0853, 34.7818"))
+        assertNull(AutoCheckIn.parseCoordinates("hello"))
+        assertNull(AutoCheckIn.parseCoordinates("95, 10"))
+    }
+
+    @Test fun q5_autoBackup_offByDefault_watchIdle() {
+        assertFalse(AutoBackup.runNow(ctx))
+        AutoBackup.schedule(ctx)                                  // no folder: nothing scheduled
+        val js = ctx.getSystemService(android.app.job.JobScheduler::class.java)
+        assertTrue(js.allPendingJobs.none { it.id == 4600 })
+        assertFalse(WearSync.hasWatch(ctx))
+        WearSync.push(ctx)                                        // no watch: does nothing, never crashes
+    }
+
+    @Test fun q6_daysOff_heatmapTap_and_week() {
+        val st = SettingsStore(ctx)
+        val today = java.time.LocalDate.now()
+        st.setDayOff(today, DayOff.VACATION)
+        assertEquals(DayOff.VACATION, st.load().offKind(today))
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_MONTH, false) }
+            waitUntilDisplayed(R.id.monthHeatmap)
+        }
+        st.setDayOff(today, null)
+        assertNull(st.load().daysOff[today])
     }
 
     // ---------- demo data left on the device for screenshots (runs last) ----------

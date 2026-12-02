@@ -203,7 +203,6 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:fontFamily="@font/manrope_bold"
-            android:fontFeatureSettings="tnum"
             android:maxLines="1"
             android:textColor="@color/text_primary"
             android:textSize="16sp" />
@@ -241,4 +240,16 @@
         android:text="@string/long_press_hint"
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />
+
+    <!-- While at work: take a break (checks out; "End break" checks in again) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/breakButton"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:minHeight="40dp"
+        android:text="@string/take_break"
+        android:visibility="gone"
+        app:icon="@drawable/ic_coffee" />
 </LinearLayout>

@@ -32,9 +32,10 @@ object WidgetRefresh {
     private const val REQUEST_CODE = 4300
     const val ACTION_REFRESH = "io.github.on404.worklog.action.REFRESH_WIDGETS"
 
-    fun nextAt(now: LocalDateTime, atWork: Boolean): Long {
+    fun nextAt(now: LocalDateTime, atWork: Boolean, eco: Boolean = false): Long {
         val afterMidnight = now.toLocalDate().plusDays(1).atStartOfDay().plusMinutes(1).toEpochMillis()
-        return if (atWork) min(now.toEpochMillis() + WHILE_WORKING_MS, afterMidnight) else afterMidnight
+        val every = if (eco) 2 * WHILE_WORKING_MS else WHILE_WORKING_MS
+        return if (atWork) min(now.toEpochMillis() + every, afterMidnight) else afterMidnight
     }
 
     private fun intent(c: Context): PendingIntent = PendingIntent.getBroadcast(
@@ -50,11 +51,19 @@ object WidgetRefresh {
             return null
         }
         val atWork = WorkStore(c).all().activeSession(now.toEpochMillis()) != null
-        val at = nextAt(now, atWork)
+        val at = nextAt(now, atWork, Eco.isOn(c))
         // RTC (not RTC_WAKEUP): never wakes the phone, runs the next time it's awake
         alarms.set(AlarmManager.RTC, at, intent(c))
         return at
     }
+}
+
+/**
+ * Battery saver mode: on when chosen in Settings, or while the phone's Battery Saver is on.
+ * No animations, widgets refresh half as often, location is checked less often.
+ */
+object Eco {
+    fun isOn(c: Context): Boolean = SettingsStore(c).profile.ecoMode || BatteryCheck.isPowerSaveOn(c)
 }
 
 /** Is Android allowed to hold back the app's reminders and widget updates to save battery? */

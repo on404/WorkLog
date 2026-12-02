@@ -100,6 +100,17 @@
             android:lineSpacingExtra="2dp"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
+
+        <!-- Pay and overtime (app only; set an hourly rate in Settings) -->
+        <TextView
+            android:id="@+id/earningsText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/check_in"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 
     <io.github.on404.worklog.MonthHeatmapView

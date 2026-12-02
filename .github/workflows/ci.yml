@@ -34,6 +34,9 @@ jobs:
           echo $? > out/build/exit_code.txt
           cp app/build/outputs/apk/release/app-release-unsigned.apk out/WorkLog-unsigned.apk
           cp app/build/outputs/bundle/release/app-release.aab out/WorkLog-unsigned.aab || true
+          cp wear/build/outputs/apk/release/wear-release-unsigned.apk out/WorkLog-wear-unsigned.apk || true
+          cp wear/build/reports/lint-results-debug.xml out/build/wear-lint-results-debug.xml || true
+          ls -la out/*.apk out/*.aab || true
           cp app/build/reports/lint-results-debug.* out/build/
           cp app/build/test-results/testDebugUnitTest/*.xml out/build/unit/
           tail -30 out/build/build.log
@@ -83,10 +86,10 @@ jobs:
             mkdir -p out/device-${{ matrix.tag }}/shots
             adb shell settings put global hide_error_dialogs 1 || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
-            timeout 1500 ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-${{ matrix.tag }}/device.log 2>&1 || timeout 1200 ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true >> out/device-${{ matrix.tag }}/device.log 2>&1 || echo failed > out/device-${{ matrix.tag }}/FAILED
+            timeout 1500 ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-${{ matrix.tag }}/device.log 2>&1 || timeout 1200 ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true >> out/device-${{ matrix.tag }}/device.log 2>&1 || echo failed > out/device-${{ matrix.tag }}/FAILED
             find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} out/device-${{ matrix.tag }}/ \; || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
-            ./gradlew assembleReleaseSmoke > out/device-${{ matrix.tag }}/release_smoke_build.log 2>&1 || true
+            ./gradlew :app:assembleReleaseSmoke > out/device-${{ matrix.tag }}/release_smoke_build.log 2>&1 || true
             adb install -r -d app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk > out/device-${{ matrix.tag }}/release_smoke_install.txt 2>&1 || true
             bash .github/smoke.sh out/device-${{ matrix.tag }} || true
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
@@ -107,6 +110,16 @@ jobs:
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_3_month.png
             adb shell input swipe 900 1000 150 1000 600; sleep 2
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_4_entries.png
+            adb shell cmd uimode night no || true
+            adb shell settings put system font_scale 1.3; sleep 2
+            adb shell am force-stop io.github.on404.worklog
+            adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/large_1_main.png
+            adb shell input swipe 900 1000 150 1000 600; sleep 2
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/large_2_week.png
+            adb shell input swipe 900 1000 150 1000 600; sleep 2
+            adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/large_3_month.png
+            adb shell settings put system font_scale 1.0
             if [ "${{ matrix.tag }}" = "api37" ]; then adb shell cmd uimode night no; adb shell cmd locale set-app-locales io.github.on404.worklog --locales he; adb shell am force-stop io.github.on404.worklog; adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6; adb exec-out screencap -p > out/device-api37/shots/he_1_main.png; adb shell input swipe 150 1000 900 1000 600; sleep 2; adb exec-out screencap -p > out/device-api37/shots/he_2_week.png; adb shell input swipe 150 1000 900 1000 600; sleep 2; adb exec-out screencap -p > out/device-api37/shots/he_3_month.png; adb shell input swipe 150 1000 900 1000 600; sleep 2; adb exec-out screencap -p > out/device-api37/shots/he_4_entries.png; adb shell cmd locale set-app-locales io.github.on404.worklog --locales en-US; fi
             adb pull /sdcard/Download/ out/device-${{ matrix.tag }}/downloads || true
             adb pull /sdcard/Android/data/io.github.on404.worklog/files/ out/device-${{ matrix.tag }}/downloads/app-files || true

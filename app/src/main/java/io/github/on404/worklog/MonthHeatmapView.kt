@@ -4,7 +4,10 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.annotation.SuppressLint
+import android.graphics.DashPathEffect
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
@@ -16,7 +19,8 @@ import kotlin.math.min
 
 /**
  * A month calendar where each day is coloured by the hours worked
- * (stronger = closer to the daily goal; green = goal reached). Today has a ring.
+ * (stronger = closer to the daily goal; green = goal reached). Today has a ring;
+ * vacation, sick and holiday days have a dashed outline. Tap a day for its actions.
  */
 class MonthHeatmapView @JvmOverloads constructor(
     context: Context,
@@ -29,11 +33,16 @@ class MonthHeatmapView @JvmOverloads constructor(
     private var hours: Map<LocalDate, Long> = emptyMap()
     private var goalMillis = 0L
     private var today: LocalDate = LocalDate.now()
+    private var daysOff: Map<LocalDate, DayOff> = emptyMap()
+    /** A day was tapped. */
+    var onDayTapped: ((LocalDate) -> Unit)? = null
 
     fun setData(
         month: YearMonth, weekStart: DayOfWeek, workDays: Set<DayOfWeek>,
-        hours: Map<LocalDate, Long>, dailyGoalMillis: Long, today: LocalDate
+        hours: Map<LocalDate, Long>, dailyGoalMillis: Long, today: LocalDate,
+        daysOff: Map<LocalDate, DayOff> = emptyMap()
     ) {
+        this.daysOff = daysOff
         this.month = month
         this.weekStart = weekStart
         this.workDays = workDays
@@ -71,7 +80,42 @@ class MonthHeatmapView @JvmOverloads constructor(
         color = secondary
         typeface = ResourcesCompat.getFont(context, R.font.manrope_semibold)
     }
+    private val offPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.5f * density
+        color = secondary
+        pathEffect = DashPathEffect(floatArrayOf(4f * density, 3f * density), 0f)
+    }
     private val rect = RectF()
+
+    /** Where the grid was drawn, for taps. */
+    private var gridLeft = 0f
+    private var gridTop = 0f
+    private var cellSize = 0f
+
+    @SuppressLint("ClickableViewAccessibility")  // performClick is called on a tap
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (onDayTapped == null || cellSize <= 0f) return super.onTouchEvent(e)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> return true
+            MotionEvent.ACTION_UP -> {
+                val cx = ((e.x - gridLeft) / cellSize).toInt()
+                val r = ((e.y - gridTop) / cellSize).toInt()
+                if (e.x < gridLeft || e.y < gridTop || cx !in 0..6 || r !in 0 until rows()) return true
+                val c = if (context.isRtl()) 6 - cx else cx
+                val lead = (month.atDay(1).dayOfWeek.value - weekStart.value + 7) % 7
+                val d = r * 7 + c - lead + 1
+                if (d in 1..month.lengthOfMonth()) {
+                    performClick()
+                    onDayTapped?.invoke(month.atDay(d))
+                }
+                return true
+            }
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean = super.performClick()
 
     private fun rows(): Int {
         val lead = (month.atDay(1).dayOfWeek.value - weekStart.value + 7) % 7
@@ -93,6 +137,9 @@ class MonthHeatmapView @JvmOverloads constructor(
         val gridW = cell * 7
         val left = (width - gridW) / 2f
         val top = headerH + ((height - headerH) - cell * rows) / 2f
+        gridLeft = left
+        gridTop = top
+        cellSize = cell
         val gap = 3f * density
         val radius = cell * 0.28f
         dayPaint.textSize = min(13f * density, cell * 0.36f)
@@ -120,7 +167,8 @@ class MonthHeatmapView @JvmOverloads constructor(
             rect.set(x + gap, y + gap, x + cell - gap, y + cell - gap)
 
             val worked = hours[date] ?: 0L
-            val isWork = date.dayOfWeek in workDays
+            val off = daysOff[date]
+            val isWork = date.dayOfWeek in workDays && off == null
             val color = when {
                 worked <= 0 -> if (isWork) empty else ColorUtils.blendARGB(empty, bg, 0.55f)
                 goalMillis > 0 && worked >= goalMillis -> done
@@ -131,6 +179,7 @@ class MonthHeatmapView @JvmOverloads constructor(
             }
             cellPaint.color = color
             canvas.drawRoundRect(rect, radius, radius, cellPaint)
+            if (off != null && worked <= 0) canvas.drawRoundRect(rect, radius, radius, offPaint)
             if (date == today) canvas.drawRoundRect(rect, radius, radius, ringPaint)
 
             val strong = worked > 0 && (goalMillis <= 0 || worked.toFloat() / goalMillis > 0.45f)
