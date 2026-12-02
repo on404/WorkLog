@@ -50,6 +50,16 @@ tap_view() {
   adb shell input tap $xy
   sleep 3
 }
+# A slow emulator can turn a tap into a long-press (which opens "check in at…"): close it, tap again.
+toggle_main() {
+  local before
+  before=$(state)
+  tap_view mainButton
+  if [ "$(state)" = "$before" ]; then
+    adb shell input keyevent 4; sleep 2
+    tap_view mainButton
+  fi
+}
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$PKG"; }
 swipe_next() { adb shell input swipe 900 1000 150 1000 500; sleep 2; }
 
@@ -60,11 +70,12 @@ sleep 6
 
 echo "== QA (shrunk release build) ==" >> "$R"
 check "app opens (main button found)" 'adb shell dumpsys activity top | python3 "$(dirname "$0")/viewpos.py" mainButton > /dev/null'
+adb shell dumpsys activity top > "$OUT/activity_top.txt" 2>&1
 S1=$(state)
-tap_view mainButton
+toggle_main
 S2=$(state)
 check "tap the big button: checked $S1 -> $S2" '[ "$S2" != "$S1" ]'
-tap_view mainButton
+toggle_main
 S3=$(state)
 check "tap again: back to checked $S1" '[ "$S3" = "$S1" ]'
 
