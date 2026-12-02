@@ -161,5 +161,6 @@ jobs:
       - name: QA + security checks on the shrunk build
         run: |
           for f in out/device-*/smoke.txt; do echo "== $f"; cat "$f"; done
-          ! ls out/device-*/SMOKE_FAILED 2>/dev/null
           ls out/device-*/smoke.txt
+          # (a "! command" line never stops a step, so test explicitly)
+          if ls out/device-*/SMOKE_FAILED > /dev/null 2>&1; then echo "QA/security check failed"; exit 1; fi
