@@ -31,6 +31,7 @@
             android:layout_gravity="center_vertical"
             android:fontFamily="sans-serif-black"
             android:fontFeatureSettings="tnum"
+            android:maxLines="1"
             android:textColor="@color/text_primary"
             android:textSize="28sp"
             android:visibility="gone" />
@@ -41,6 +42,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
             android:fontFamily="sans-serif-black"
+            android:maxLines="1"
             android:text="@string/widget_sample_hours"
             android:textColor="@color/accent_text"
             android:textSize="28sp" />
@@ -83,6 +85,7 @@
         android:background="@drawable/bg_widget_btn_in"
         android:fontFamily="sans-serif-black"
         android:letterSpacing="0.05"
+        android:maxLines="1"
         android:minHeight="0dp"
         android:text="@string/btn_check_in"
         android:textColor="@color/white"

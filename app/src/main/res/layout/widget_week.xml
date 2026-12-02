@@ -19,7 +19,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:fontFamily="sans-serif-black"
+            android:maxLines="1"
             android:text="@string/week_title"
             android:textColor="@color/text_primary"
             android:textSize="15sp" />
@@ -53,6 +55,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-black"
+                android:maxLines="1"
                 android:text="@string/widget_sample_hours"
                 android:textColor="@color/accent_text"
                 android:textSize="24sp" />
@@ -61,6 +64,7 @@
                 android:id="@+id/w_week_target"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
