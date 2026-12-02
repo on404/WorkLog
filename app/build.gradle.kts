@@ -47,16 +47,14 @@ android {
                 "proguard-rules.pro"
             )
         }
-        // The release build (shrunk) for the device tests: debug-signed so the tests can run against it
-        create("minifiedTest") {
+        // Exactly the release build (shrunk by R8), but debug-signed so CI can install it over the
+        // test app and tap through it (.github/smoke.sh): catches anything R8 might break.
+        create("releaseSmoke") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
-            proguardFile("proguard-test.pro")
         }
     }
-    // CI runs the device tests on the shrunk build: ./gradlew -PtestBuildType=minifiedTest ...
-    testBuildType = (project.findProperty("testBuildType") as String?) ?: "debug"
     androidResources {
         // Only the app's own languages: drops the libraries' ~80 translations nobody sees here
         localeFilters += listOf("en", "iw", "he")

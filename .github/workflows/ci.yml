@@ -1,6 +1,7 @@
 name: CI
 # Every push to main: build the release APK (unsigned), run unit tests + lint,
-# run the device tests (on the shrunk release build) on Android 6, 11 and 17 emulators (with screenshots),
+# run the device tests on Android 6, 11 and 17 emulators, then tap through the shrunk release
+# build with QA + security checks (.github/smoke.sh) (with screenshots),
 # and publish everything to the 'ci-output' branch.
 on:
   push:
@@ -82,9 +83,12 @@ jobs:
             mkdir -p out/device-${{ matrix.tag }}/shots
             adb shell settings put global hide_error_dialogs 1 || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
-            timeout 1500 ./gradlew connectedMinifiedTestAndroidTest -PtestBuildType=minifiedTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-${{ matrix.tag }}/device.log 2>&1 || timeout 1200 ./gradlew connectedMinifiedTestAndroidTest -PtestBuildType=minifiedTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true >> out/device-${{ matrix.tag }}/device.log 2>&1 || echo failed > out/device-${{ matrix.tag }}/FAILED
+            timeout 1500 ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-${{ matrix.tag }}/device.log 2>&1 || timeout 1200 ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true >> out/device-${{ matrix.tag }}/device.log 2>&1 || echo failed > out/device-${{ matrix.tag }}/FAILED
             find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} out/device-${{ matrix.tag }}/ \; || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            ./gradlew assembleReleaseSmoke > out/device-${{ matrix.tag }}/release_smoke_build.log 2>&1 || true
+            adb install -r -d app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk > out/device-${{ matrix.tag }}/release_smoke_install.txt 2>&1 || true
+            bash .github/smoke.sh out/device-${{ matrix.tag }} || true
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_1_main.png
             adb shell input swipe 900 1000 150 1000 600; sleep 2
@@ -154,3 +158,8 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-output
       - name: Fail if the PDF report check failed
         run: grep -q OK out/PDF_CHECK.txt
+      - name: QA + security checks on the shrunk build
+        run: |
+          for f in out/device-*/smoke.txt; do echo "== $f"; cat "$f"; done
+          ! ls out/device-*/SMOKE_FAILED 2>/dev/null
+          ls out/device-*/smoke.txt

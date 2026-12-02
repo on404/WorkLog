@@ -56,10 +56,36 @@ object DataBackup {
         }.toString(1)
     }
 
+    /** A real backup nests 3 levels deep; a hostile file nested thousands deep would crash the parser. */
+    private fun tooDeep(text: String, limit: Int = 16): Boolean {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (ch in text) {
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    ch == '\\' -> escaped = true
+                    ch == '"' -> inString = false
+                }
+                continue
+            }
+            when (ch) {
+                '"' -> inString = true
+                '{', '[' -> if (++depth > limit) return true
+                '}', ']' -> depth--
+            }
+        }
+        return false
+    }
+
     fun parse(text: String, now: Long = System.currentTimeMillis()): Contents {
+        if (tooDeep(text)) throw BadBackup(R.string.backup_err_not_backup)
         val root = try {
             JSONObject(text)
         } catch (e: JSONException) {
+            throw BadBackup(R.string.backup_err_not_backup)
+        } catch (e: StackOverflowError) {
             throw BadBackup(R.string.backup_err_not_backup)
         }
         if (root.optString("format") != FORMAT) throw BadBackup(R.string.backup_err_not_backup)

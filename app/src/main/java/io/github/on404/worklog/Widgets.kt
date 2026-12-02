@@ -39,12 +39,21 @@ class MonthWidget : BaseWidget()
 class EntriesWidget : BaseWidget()
 
 abstract class BaseWidget : AppWidgetProvider() {
+    // Widget providers must be reachable by the launcher, so any app can send them an update.
+    // Only our own widgets are ever drawn, whatever ids such a message names.
+    private fun ours(context: Context, manager: AppWidgetManager, ids: IntArray): IntArray {
+        val mine = manager.getAppWidgetIds(ComponentName(context, this::class.java)).toHashSet()
+        return ids.filter { it in mine }.distinct().toIntArray()
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        WidgetUpdater.update(context, manager, this::class.java, ids)
+        val valid = ours(context, manager, ids)
+        if (valid.isNotEmpty()) WidgetUpdater.update(context, manager, this::class.java, valid)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        WidgetUpdater.update(context, manager, this::class.java, intArrayOf(id))  // resized: redraw charts
+        val valid = ours(context, manager, intArrayOf(id))
+        if (valid.isNotEmpty()) WidgetUpdater.update(context, manager, this::class.java, valid)  // resized: redraw charts
     }
 
 }

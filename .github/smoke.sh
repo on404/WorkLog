@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Runs on the CI emulator against the shrunk (R8) build that users get.
+# 1. QA: taps through the real app (check in/out, settings, PDF + Excel download, add entry).
+# 2. Security: tries to reach the app's private parts from outside, as another app would.
+#    The adb shell user has MORE rights than any app, so whatever it can't do, apps can't either.
+# Writes PASS/FAIL lines to <out>/smoke.txt and <out>/SMOKE_FAILED if anything failed.
+OUT="$1"
+PKG=io.github.on404.worklog
+R="$OUT/smoke.txt"
+mkdir -p "$OUT"
+: > "$R"
+FAILED=0
+
+ui() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml 2>/dev/null | tr '>' '\n'; }
+node() { ui | grep "resource-id=\"$PKG:id/$1\"" | head -1; }
+text_of() { node "$1" | sed -n 's/.* text="\([^"]*\)".*/\1/p'; }
+has_text() { ui | grep -qF "text=\"$1\""; }
+tap_bounds() {
+  local b
+  b=$(echo "$1" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+  set -- $b
+  [ -n "$4" ] || return 1
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+  sleep 2
+}
+tap_id() { tap_bounds "$(node "$1")"; }
+tap_text() { tap_bounds "$(ui | grep -F "text=\"$1\"" | head -1)"; }
+check() {
+  if eval "$2"; then echo "PASS  $1" >> "$R"; else echo "FAIL  $1" >> "$R"; FAILED=1; fi
+}
+crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$PKG"; }
+swipe_next() { adb shell input swipe 900 1000 150 1000 500; sleep 2; }
+
+adb logcat -c -b crash 2>/dev/null || true
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity > /dev/null
+sleep 6
+
+echo "== QA (shrunk release build) ==" >> "$R"
+S1=$(text_of mainButton)
+check "app opens, main button shows '$S1'" '[ -n "$S1" ]'
+tap_id mainButton
+S2=$(text_of mainButton)
+check "tap: '$S1' -> '$S2'" '[ -n "$S2" ] && [ "$S2" != "$S1" ]'
+tap_id mainButton
+S3=$(text_of mainButton)
+check "tap again: back to '$S1'" '[ "$S3" = "$S1" ]'
+
+echo "== Security: other apps can't check you in or out ==" >> "$R"
+OUTP=$(adb shell am start -n $PKG/.ShortcutActivity -a $PKG.action.SHORTCUT_TOGGLE 2>&1)
+check "private shortcut screen refuses outside callers" 'echo "$OUTP" | grep -qiE "not exported|Permission Denial|SecurityException"'
+adb shell am start -n $PKG/.MainActivity -a $PKG.action.SHORTCUT_TOGGLE > /dev/null 2>&1; sleep 3
+check "toggle action sent to the main screen does nothing" '[ "$(text_of mainButton)" = "$S1" ]'
+adb shell am broadcast -n $PKG/.WidgetActionReceiver -a $PKG.action.TOGGLE_CHECK_IN > /dev/null 2>&1
+adb shell am broadcast -n $PKG/.WidgetActionReceiver -a $PKG.action.CHECK_OUT > /dev/null 2>&1
+adb shell am broadcast -n $PKG/.WidgetActionReceiver -a $PKG.action.UNDO_AUTO > /dev/null 2>&1
+sleep 3
+adb shell am start -n $PKG/.MainActivity > /dev/null 2>&1; sleep 3
+check "widget/notification buttons can't be pressed from outside" '[ "$(text_of mainButton)" = "$S1" ]'
+OUTB=$(adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $PKG/.RescheduleReceiver 2>&1)
+check "fake 'phone restarted' message is refused" 'echo "$OUTB" | grep -qiE "Permission Denial|SecurityException|not allowed"'
+OUTF=$(adb shell content query --uri content://$PKG.fileprovider/reports/work_report_2026-11.pdf 2>&1)
+check "report files can't be read through the app's file provider" 'echo "$OUTF" | grep -qiE "Denial|not exported|SecurityException|Exception|No content provider"'
+OUTT=$(adb shell am startservice -n $PKG/.CheckInTileService 2>&1)
+check "Quick Settings tile can only be used by the system" 'echo "$OUTT" | grep -qiE "permission|Denial|Error|not found"'
+adb shell am broadcast -n $PKG/.CheckInWidget -a android.appwidget.action.APPWIDGET_UPDATE --eia appWidgetIds 1,2,3,999999 > /dev/null 2>&1
+adb shell am broadcast -n $PKG/.MonthWidget -a android.appwidget.action.APPWIDGET_UPDATE --eia appWidgetIds -5,0,7 > /dev/null 2>&1
+sleep 3
+check "fake widget updates with made-up ids don't crash it" '[ "$(crashes)" = "0" ]'
+
+echo "== Security: the app's data stays private ==" >> "$R"
+OUTR=$(adb shell run-as $PKG ls 2>&1)
+check "not debuggable (run-as refused)" 'echo "$OUTR" | grep -qiE "not debuggable|unknown package|is not an application"'
+OUTL=$(adb shell ls /data/data/$PKG/files 2>&1)
+check "app files not readable from outside" 'echo "$OUTL" | grep -qiE "Permission denied|No such file"'
+FLAGS=$(adb shell dumpsys package $PKG | grep -E "pkgFlags|flags=" | head -3)
+check "no DEBUGGABLE flag" '! echo "$FLAGS" | grep -q DEBUGGABLE'
+PERMS=$(adb shell dumpsys package $PKG | grep -E "android.permission.INTERNET" | head -1)
+check "no internet permission" '[ -z "$PERMS" ]'
+
+echo "== QA: pages, settings, downloads ==" >> "$R"
+swipe_next
+tap_id settingsButton
+check "settings open" 'has_text "Save"'
+adb shell input keyevent 4; sleep 2
+swipe_next
+tap_id downloadButton
+check "download offers PDF / Excel / CSV" 'has_text "PDF report" && has_text "Excel (.xlsx)" && has_text "CSV"'
+tap_text "PDF report"
+check "PDF report saved" 'ui | grep -qF "Report saved"'
+tap_text "Close"
+tap_id downloadButton
+tap_text "Excel (.xlsx)"
+check "Excel file saved" 'ui | grep -qF "work_report_"'
+tap_text "Close"
+swipe_next
+tap_id addButton
+check "add entry opens the date picker" 'ui | grep -qE "android:id/button1|resource-id=\"android:id/datePicker\""'
+adb shell input keyevent 4; sleep 2
+adb shell input keyevent 4; sleep 2
+check "no crashes during the whole run" '[ "$(crashes)" = "0" ]'
+
+adb logcat -d -b crash > "$OUT/smoke_crash_log.txt" 2>&1 || true
+[ "$FAILED" = 1 ] && echo failed > "$OUT/SMOKE_FAILED"
+cat "$R"
+exit 0
