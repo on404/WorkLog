@@ -247,10 +247,29 @@ class MainActivity : AppCompatActivity() {
         lp.height = size
         mainButton.layoutParams = lp
         mainButton.cornerRadius = size / 2
-        mainButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, (22f * scale).coerceAtLeast(13f))
+        buttonTextSp = (22f * scale).coerceAtLeast(13f)
+        fitButtonText()
         mainButton.iconSize = (44 * resources.displayMetrics.density * scale).toInt()
         mainButton.iconPadding = (8 * resources.displayMetrics.density * scale).toInt()
         blobView.coreRadius = size / 2f
+    }
+
+    private var buttonTextSp = 22f
+
+    /** "CHECK OUT" (or the Hebrew text) must fit on one line inside the round button. */
+    private fun fitButtonText() {
+        val inner = mainButton.layoutParams.width - mainButton.paddingStart - mainButton.paddingEnd
+        if (inner <= 0) return
+        val room = inner * 0.86f                      // a circle is narrower than its box away from the middle
+        val paint = android.graphics.Paint(mainButton.paint)
+        var sp = buttonTextSp
+        val dm = resources.displayMetrics
+        while (sp > 9f) {
+            paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm)
+            if (paint.measureText(mainButton.text.toString()) <= room) break
+            sp -= 0.5f
+        }
+        mainButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
     }
 
     private val fontRegular by lazy { ResourcesCompat.getFont(this, R.font.manrope) }
@@ -489,6 +508,7 @@ class MainActivity : AppCompatActivity() {
                 elapsedText.setText(R.string.hint_break)
             }
             mainButton.setText(R.string.btn_check_in)
+            fitButtonText()
             mainButton.setIconResource(R.drawable.ic_login)
             statusDot.background.mutate().setTint(ContextCompat.getColor(this, R.color.text_secondary))
         } else {
@@ -498,6 +518,7 @@ class MainActivity : AppCompatActivity() {
             else since.format(DateTimeFormatter.ofPattern("EEE HH:mm", locale))
             statusText.text = getString(R.string.status_checked_in_at, sinceLabel)
             mainButton.setText(R.string.btn_check_out)
+            fitButtonText()
             mainButton.setIconResource(R.drawable.ic_logout)
             statusDot.background.mutate().setTint(ContextCompat.getColor(this, R.color.check_in))
         }
