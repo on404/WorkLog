@@ -69,4 +69,13 @@
         <item name="android:textSize">13sp</item>
         <item name="android:textColor">@color/text_secondary</item>
     </style>
+    <style name="WorkLog.SettingsHeader" parent="">
+        <item name="android:fontFamily">@font/manrope_bold</item>
+        <item name="fontFamily">@font/manrope_bold</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textColor">@color/accent_text</item>
+        <item name="android:paddingBottom">4dp</item>
+    </style>
 </resources>

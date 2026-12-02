@@ -1,6 +1,5 @@
 package io.github.on404.worklog
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -9,7 +8,6 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -20,33 +18,28 @@ import android.view.MotionEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
-import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
-import com.google.android.material.textfield.TextInputEditText
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -55,10 +48,8 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
 
@@ -70,7 +61,7 @@ class MainActivity : AppCompatActivity() {
     private var shownMonth: YearMonth = YearMonth.now()
     private var lastMinute = -1L
 
-    private val locale get() = Locale.getDefault()
+    private val locale get() = appLocale()
     private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
     private val dateFmt get() = DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)
     private val monthFmt get() = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
@@ -133,13 +124,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var monthPercent: TextView
     private lateinit var monthForecast: TextView
 
-    private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) GoalScheduler.reschedule(this) else snack(getString(R.string.notif_denied))
-        }
+    private val settingsUi = SettingsUi(this, { msg, action, onAction -> snack(msg, action, onAction) }) { refreshAll() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Durations.useLocale(appLocale())
         setContentView(R.layout.activity_main)
         store = WorkStore(this)
         settingsStore = SettingsStore(this)
@@ -202,11 +191,12 @@ class MainActivity : AppCompatActivity() {
         entriesPrev.setOnClickListener { showPreviousMonth() }
         entriesNext.setOnClickListener { showNextMonth() }
         mainButton.post { blobView.coreRadius = mainButton.width / 2f }
-        downloadButton.setOnClickListener { exportReport(shownMonth) }
+        downloadButton.setOnClickListener { chooseReportFormat(shownMonth) }
         bannerButton.setOnClickListener { exportReport(YearMonth.now().minusMonths(1)) }
         addButton.setOnClickListener { addManualEntry() }
-        settingsButton.setOnClickListener { openSettings() }
+        settingsButton.setOnClickListener { settingsUi.open() }
         setUpMotion()
+        if (savedInstanceState == null) pendingAction = intent?.action
     }
 
     // ---------------- Motion & sizing ----------------
@@ -235,7 +225,7 @@ class MainActivity : AppCompatActivity() {
         val buttonBox = view<View>(R.id.buttonBox)
         val fullSize = 184 * dp
         buttonBox.addOnLayoutChangeListener { box, _, _, _, _, _, _, _, _ ->
-            val size = (min(box.width, box.height) * 0.82f).toInt().coerceIn((96 * dp).toInt(), fullSize.toInt())
+            val size = (min(box.width, box.height) * 0.74f).toInt()   // the blob around it needs room too.coerceIn((96 * dp).toInt(), fullSize.toInt())
             if (mainButton.layoutParams.width != size) box.post { sizeMainButton(size, size / fullSize) }
         }
         // Short screens: drop the long-press hint to make room
@@ -364,6 +354,36 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         openRequestedPage(intent)
+        pendingAction = intent.action
+    }
+
+    /** App-icon shortcuts (long-press the icon). Runs once, after the data is loaded. */
+    private var pendingAction: String? = null
+
+    private fun runShortcut() {
+        val action = pendingAction ?: return
+        pendingAction = null
+        intent?.action = Intent.ACTION_MAIN          // not again after a rotation
+        when (action) {
+            ACTION_SHORTCUT_TOGGLE -> {
+                pager.setCurrentItem(PAGE_MAIN, false)
+                onMainButton()
+                ShortcutManagerCompat.reportShortcutUsed(this, "toggle")
+            }
+            ACTION_SHORTCUT_ADD -> {
+                pager.setCurrentItem(PAGE_ENTRIES, false)
+                addManualEntry()
+                ShortcutManagerCompat.reportShortcutUsed(this, "add")
+            }
+            ACTION_SHORTCUT_WEEK -> {
+                pager.setCurrentItem(PAGE_WEEK, false)
+                ShortcutManagerCompat.reportShortcutUsed(this, "week")
+            }
+            ACTION_SHORTCUT_REPORT -> {
+                pager.setCurrentItem(PAGE_MONTH, false)
+                ShortcutManagerCompat.reportShortcutUsed(this, "report")
+            }
+        }
     }
 
     /** A widget asked for a specific page: show it (anything out of range is ignored). */
@@ -381,6 +401,10 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refreshAll()
         handler.post(ticker)
+        settingsUi.onResume()
+        // Location may have been allowed in the system settings meanwhile
+        if (AutoCheckIn.isEnabled(this)) AutoCheckIn.register(applicationContext)
+        runShortcut()
     }
 
     override fun onPause() {
@@ -396,7 +420,7 @@ class MainActivity : AppCompatActivity() {
         val time = now.toLocalDateTime().format(timeFmt)
         if (active == null) {
             store.checkIn(now)
-            askNotificationPermissionOnce()
+            settingsUi.askNotificationPermissionIfNeeded()
             snack(getString(R.string.snack_checked_in, time))
         } else {
             val done = store.checkOut(now)
@@ -452,8 +476,7 @@ class MainActivity : AppCompatActivity() {
         refreshMonth()
         refreshBanner()
         tick()
-        GoalScheduler.reschedule(this)
-        WidgetUpdater.updateAll(this)
+        AppSync.onDataChanged(this)
     }
 
     private fun refreshStatus() {
@@ -546,9 +569,8 @@ class MainActivity : AppCompatActivity() {
 
     // ---------------- Weekly goal ----------------
 
-    private fun shortDay(d: DayOfWeek) = d.getDisplayName(TextStyle.SHORT, locale)
 
-    private fun workDaysLabel(s: GoalSettings) = "${shortDay(s.workDays.first())}–${shortDay(s.workDays.last())}"
+    private fun workDaysLabel(s: GoalSettings) = settingsUi.workDaysLabel(s)
 
     private fun bindWeek(w: WeekStatus) {
         val dayFmt = DateTimeFormatter.ofPattern("d MMM", locale)
@@ -620,71 +642,6 @@ class MainActivity : AppCompatActivity() {
             )
         }
         weekBars.setData(days, settings.dailyShareMillis)
-    }
-
-    private fun askNotificationPermissionOnce() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        if (!settings.notifications || settingsStore.notificationPermissionAsked) return
-        settingsStore.notificationPermissionAsked = true
-        if (!GoalNotifier.canNotify(this)) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-
-    @SuppressLint("InflateParams") // dialog content has no parent
-    private fun openSettings() {
-        val view = layoutInflater.inflate(R.layout.dialog_settings, null)
-        val hours = view.findViewById<TextInputEditText>(R.id.weeklyHoursInput)
-        val days = view.findViewById<MaterialButtonToggleGroup>(R.id.workDaysGroup)
-        val start = view.findViewById<MaterialButtonToggleGroup>(R.id.weekStartGroup)
-        val notifySwitch = view.findViewById<MaterialSwitch>(R.id.notifySwitch)
-        val preview = view.findViewById<TextView>(R.id.settingsPreview)
-        view.findViewById<Button>(R.id.startSunday).text = DayOfWeek.SUNDAY.getDisplayName(TextStyle.FULL, locale)
-        view.findViewById<Button>(R.id.startMonday).text = DayOfWeek.MONDAY.getDisplayName(TextStyle.FULL, locale)
-
-        val current = settingsStore.load()
-        val h = current.weeklyTargetMinutes / 60.0
-        hours.setText(if (h == h.toLong().toDouble()) String.format(Locale.US, "%d", h.toLong()) else String.format(Locale.US, "%.1f", h))
-        days.check(if (current.workDaysPerWeek == 6) R.id.days6 else R.id.days5)
-        start.check(if (current.weekStart == DayOfWeek.SUNDAY) R.id.startSunday else R.id.startMonday)
-        notifySwitch.isChecked = current.notifications
-
-        fun read(): GoalSettings? {
-            val value = hours.text?.toString()?.replace(',', '.')?.toDoubleOrNull() ?: return null
-            if (value < 1 || value > 100) return null
-            return GoalSettings(
-                weeklyTargetMinutes = (value * 60).roundToInt(),
-                workDaysPerWeek = if (days.checkedButtonId == R.id.days6) 6 else 5,
-                weekStart = if (start.checkedButtonId == R.id.startSunday) DayOfWeek.SUNDAY else DayOfWeek.MONDAY,
-                notifications = notifySwitch.isChecked
-            )
-        }
-        fun updatePreview() {
-            val s = read()
-            preview.text = if (s == null) getString(R.string.settings_invalid)
-            else getString(R.string.settings_preview, workDaysLabel(s), formatDuration(s.weeklyTargetMillis / s.workDaysPerWeek))
-        }
-        hours.doAfterTextChanged { updatePreview() }
-        days.addOnButtonCheckedListener { _, _, isChecked -> if (isChecked) updatePreview() }
-        start.addOnButtonCheckedListener { _, _, isChecked -> if (isChecked) updatePreview() }
-        updatePreview()
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.settings_title)
-            .setView(view)
-            .setPositiveButton(R.string.save) { _, _ ->
-                val s = read()
-                if (s == null) {
-                    snack(getString(R.string.settings_invalid))
-                } else {
-                    settingsStore.save(s)
-                    if (s.notifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !GoalNotifier.canNotify(this)) {
-                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                    refreshAll()
-                    snack(getString(R.string.settings_saved))
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     private fun refreshMonth() {
@@ -844,21 +801,37 @@ class MainActivity : AppCompatActivity() {
 
     // ---------------- PDF report ----------------
 
-    private fun exportReport(month: YearMonth) {
+    /** Download: the PDF report, or the same days and hours as an Excel or CSV file. */
+    private fun chooseReportFormat(month: YearMonth) {
+        if (store.sessionsIn(month).isEmpty()) {
+            snack(getString(R.string.no_entries_month, month.atDay(1).format(monthFmt)))
+            return
+        }
+        val formats = ReportFormat.entries
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.download_as)
+            .setItems(arrayOf(getString(R.string.format_pdf), getString(R.string.format_excel), getString(R.string.format_csv))) { _, which ->
+                exportReport(month, formats[which])
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun exportReport(month: YearMonth, format: ReportFormat = ReportFormat.PDF) {
         val list = store.sessionsIn(month)
         if (list.isEmpty()) {
             snack(getString(R.string.no_entries_month, month.atDay(1).format(monthFmt)))
             return
         }
         try {
-            val uri = ReportExporter.export(this, month, list)
-            store.markReportExported(month)
+            val uri = ReportExporter.export(this, month, list, format)
+            if (format == ReportFormat.PDF) store.markReportExported(month)
             refreshBanner()
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.report_saved_title)
-                .setMessage(getString(R.string.report_saved_msg, ReportExporter.fileName(month)))
-                .setPositiveButton(R.string.open) { _, _ -> openPdf(uri) }
-                .setNeutralButton(R.string.share) { _, _ -> sharePdf(uri) }
+                .setMessage(getString(R.string.report_saved_msg, ReportExporter.fileName(month, format)))
+                .setPositiveButton(R.string.open) { _, _ -> openFile(uri, format) }
+                .setNeutralButton(R.string.share) { _, _ -> shareFile(uri, format) }
                 .setNegativeButton(R.string.close, null)
                 .show()
         } catch (e: Exception) {
@@ -866,20 +839,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openPdf(uri: Uri) {
+    private fun openFile(uri: Uri, format: ReportFormat) {
         val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, "application/pdf")
+            .setDataAndType(uri, format.mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             startActivity(intent)
         } catch (e: ActivityNotFoundException) {
-            snack(getString(R.string.no_pdf_viewer))
+            snack(getString(if (format == ReportFormat.PDF) R.string.no_pdf_viewer else R.string.no_file_viewer))
         }
     }
 
-    private fun sharePdf(uri: Uri) {
+    private fun shareFile(uri: Uri, format: ReportFormat) {
         val intent = Intent(Intent.ACTION_SEND)
-            .setType("application/pdf")
+            .setType(format.mime)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         startActivity(Intent.createChooser(intent, getString(R.string.share_report)))
@@ -1029,8 +1002,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun snack(msg: String) =
-        Snackbar.make(root, msg, Snackbar.LENGTH_LONG).setAnchorView(pageIndicator).show()
+    private fun snack(msg: String, action: String? = null, onAction: (() -> Unit)? = null) {
+        val bar = Snackbar.make(root, msg, Snackbar.LENGTH_LONG).setAnchorView(pageIndicator)
+        if (action != null && onAction != null) bar.setAction(action) { onAction() }
+        bar.show()
+    }
 
     companion object {
         private const val KEY_MONTH = "shown_month"
@@ -1040,5 +1016,9 @@ class MainActivity : AppCompatActivity() {
         const val PAGE_WEEK = 1
         const val PAGE_MONTH = 2
         const val PAGE_ENTRIES = 3
+        const val ACTION_SHORTCUT_TOGGLE = "io.github.on404.worklog.action.SHORTCUT_TOGGLE"
+        const val ACTION_SHORTCUT_ADD = "io.github.on404.worklog.action.SHORTCUT_ADD"
+        const val ACTION_SHORTCUT_WEEK = "io.github.on404.worklog.action.SHORTCUT_WEEK"
+        const val ACTION_SHORTCUT_REPORT = "io.github.on404.worklog.action.SHORTCUT_REPORT"
     }
 }

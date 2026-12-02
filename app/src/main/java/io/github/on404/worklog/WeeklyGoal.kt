@@ -14,7 +14,11 @@ data class GoalSettings(
     val weeklyTargetMinutes: Int = 42 * 60,
     val workDaysPerWeek: Int = 5,
     val weekStart: DayOfWeek = defaultWeekStart(),
-    val notifications: Boolean = true
+    val notifications: Boolean = true,
+    /** Show a notification with a live timer while checked in. */
+    val ongoingNotification: Boolean = true,
+    /** Remind me to check out after this many hours at work (0 = never). */
+    val reminderHours: Int = 10
 ) {
     val weeklyTargetMillis: Long get() = weeklyTargetMinutes * 60_000L
 
@@ -194,7 +198,9 @@ class SettingsStore(context: Context) {
             workDaysPerWeek = prefs.getInt(KEY_DAYS, d.workDaysPerWeek).coerceIn(1, 7),
             weekStart = prefs.getString(KEY_START, null)
                 ?.let { runCatching { DayOfWeek.valueOf(it) }.getOrNull() } ?: d.weekStart,
-            notifications = prefs.getBoolean(KEY_NOTIFY, d.notifications)
+            notifications = prefs.getBoolean(KEY_NOTIFY, d.notifications),
+            ongoingNotification = prefs.getBoolean(KEY_ONGOING, d.ongoingNotification),
+            reminderHours = prefs.getInt(KEY_REMINDER, d.reminderHours).coerceIn(0, 20)
         )
     }
 
@@ -203,6 +209,21 @@ class SettingsStore(context: Context) {
         putInt(KEY_DAYS, s.workDaysPerWeek)
         putString(KEY_START, s.weekStart.name)
         putBoolean(KEY_NOTIFY, s.notifications)
+        putBoolean(KEY_ONGOING, s.ongoingNotification)
+        putInt(KEY_REMINDER, s.reminderHours)
+    }
+
+    /** App language: "" follows the phone, otherwise "en" or "he". */
+    var language: String
+        get() = prefs.getString(KEY_LANGUAGE, "") ?: ""
+        set(v) = prefs.edit { putString(KEY_LANGUAGE, v) }
+
+    /** When to remind about an open session (per session, so snoozing works). */
+    fun reminderAt(sessionId: Long): Long = prefs.getLong("reminder_at_$sessionId", 0L)
+    fun setReminderAt(sessionId: Long, at: Long) = prefs.edit {
+        // keep only the current session's value
+        prefs.all.keys.filter { it.startsWith("reminder_at_") }.forEach { remove(it) }
+        putLong("reminder_at_$sessionId", at)
     }
 
     fun wasGoalNotified(day: LocalDate) = prefs.getBoolean("notified_$day", false)
@@ -218,5 +239,8 @@ class SettingsStore(context: Context) {
         private const val KEY_START = "week_start"
         private const val KEY_NOTIFY = "notify_daily_goal"
         private const val KEY_ASKED = "notification_permission_asked"
+        private const val KEY_ONGOING = "ongoing_notification"
+        private const val KEY_REMINDER = "reminder_hours"
+        private const val KEY_LANGUAGE = "language"
     }
 }

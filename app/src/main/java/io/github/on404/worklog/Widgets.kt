@@ -3,7 +3,6 @@ package io.github.on404.worklog
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -51,21 +50,6 @@ abstract class BaseWidget : AppWidgetProvider() {
 
 }
 
-/** The CHECK IN / CHECK OUT button on the widget. Not exported: only our own PendingIntent reaches it. */
-class WidgetActionReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_TOGGLE) return
-        val store = WorkStore(context)
-        if (store.activeSession() == null) store.checkIn() else store.checkOut()
-        GoalScheduler.reschedule(context)
-        WidgetUpdater.updateAll(context)
-    }
-
-    companion object {
-        const val ACTION_TOGGLE = "io.github.on404.worklog.action.TOGGLE_CHECK_IN"
-    }
-}
-
 /** Builds and pushes the widget views. Called whenever the data changes. */
 object WidgetUpdater {
 
@@ -73,7 +57,8 @@ object WidgetUpdater {
         CheckInWidget::class.java, WeekWidget::class.java, MonthWidget::class.java, EntriesWidget::class.java
     )
 
-    fun updateAll(context: Context) {
+    fun updateAll(appContext: Context) {
+        val context = appContext.localized()
         val manager = AppWidgetManager.getInstance(context) ?: return
         for (cls in providers) {
             val ids = manager.getAppWidgetIds(ComponentName(context, cls))
@@ -81,7 +66,8 @@ object WidgetUpdater {
         }
     }
 
-    fun update(context: Context, manager: AppWidgetManager, cls: Class<*>, ids: IntArray) {
+    fun update(appContext: Context, manager: AppWidgetManager, cls: Class<*>, ids: IntArray) {
+        val context = appContext.localized()
         val now = LocalDateTime.now()
         val data = Data(context, now)
         for (id in ids) {
@@ -202,11 +188,7 @@ object WidgetUpdater {
             R.id.w_extra,
             context.getString(R.string.widget_week_line, formatDuration(d.week.workedMillis), formatDuration(d.week.targetMillis))
         )
-        val toggle = PendingIntent.getBroadcast(
-            context, 1,
-            Intent(context, WidgetActionReceiver::class.java).setAction(WidgetActionReceiver.ACTION_TOGGLE),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val toggle = Channels.action(context, WidgetActionReceiver.ACTION_TOGGLE, 1)
         v.setOnClickPendingIntent(R.id.w_button_icon, toggle)
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MAIN))
         v.setOnClickPendingIntent(R.id.w_button, toggle)
@@ -282,8 +264,9 @@ object WidgetUpdater {
         )
         if (compact) v.setViewVisibility(R.id.w_week_today, if (heightDp >= 125) View.VISIBLE else View.GONE)
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_WEEK))
+        v.setTextViewText(R.id.w_week_title, context.getString(R.string.week_title))
         val w = d.week
-        val fmt = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+        val fmt = DateTimeFormatter.ofPattern("d MMM", context.appLocale())
         v.setTextViewText(
             R.id.w_week_range,
             if (w.weekStart == w.weekEnd) w.weekStart.format(fmt) else "${w.weekStart.format(fmt)} – ${w.weekEnd.format(fmt)}"
@@ -306,7 +289,7 @@ object WidgetUpdater {
         val days = (0..6L).map { i ->
             val day = start.plusDays(i)
             WeekBarsView.Day(
-                label = day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                label = day.dayOfWeek.getDisplayName(TextStyle.NARROW, context.appLocale()),
                 millis = d.totals[day] ?: 0L,
                 isWorkDay = day.dayOfWeek in workDays,
                 isToday = day == today,
@@ -336,7 +319,7 @@ object WidgetUpdater {
         v.textSp(R.id.w_month_percent, scaled(widthDp * 0.065f, 16f, 28f))
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MONTH))
         val m = d.month
-        val locale = Locale.getDefault()
+        val locale = context.appLocale()
         v.setTextViewText(
             R.id.w_month_title,
             m.month.atDay(1).format(DateTimeFormatter.ofPattern(if (widthDp < 200) "LLL" else "LLLL yyyy", locale))
@@ -381,7 +364,7 @@ object WidgetUpdater {
         val time = DateTimeFormatter.ofPattern("HH:mm")
         val title = if (widthDp < 230) context.getString(R.string.widget_entries_title)
         else context.getString(R.string.widget_entries_title) + " · " +
-            today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))
+            today.format(DateTimeFormatter.ofPattern("EEE d MMM", context.appLocale()))
         v.setTextViewText(R.id.w_entries_title, title)
         v.setTextViewText(R.id.w_entries_total, formatDuration(d.totals[today] ?: 0L))
 

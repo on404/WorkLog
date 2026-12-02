@@ -48,6 +48,8 @@ class PageIndicatorView @JvmOverloads constructor(
         invalidate()
     }
 
+    private val isRtl get() = layoutDirection == LAYOUT_DIRECTION_RTL
+
     private fun contentWidth() = count * dot + (count - 1) * gap + (pill - dot)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -67,7 +69,8 @@ class PageIndicatorView @JvmOverloads constructor(
                 else -> 0f
             }
             val w = dot + (pill - dot) * weight
-            rect.set(x, top, x + w, top + dot)
+            // right to left (Hebrew): the first page's dot is on the right
+            if (isRtl) rect.set(width - x - w, top, width - x, top + dot) else rect.set(x, top, x + w, top + dot)
             paint.color = evaluator.evaluate(weight, idleColor, activeColor) as Int
             canvas.drawRoundRect(rect, dot / 2f, dot / 2f, paint)
             x += w + gap
@@ -78,7 +81,8 @@ class PageIndicatorView @JvmOverloads constructor(
         if (event.action == MotionEvent.ACTION_UP) {
             val start = paddingLeft + (width - paddingLeft - paddingRight - contentWidth()) / 2f
             val slot = contentWidth() / count
-            val index = ((event.x - start) / slot).toInt().coerceIn(0, count - 1)
+            val touchX = if (isRtl) width - event.x else event.x
+            val index = ((touchX - start) / slot).toInt().coerceIn(0, count - 1)
             onDotTapped?.invoke(index)
             performClick()
         }

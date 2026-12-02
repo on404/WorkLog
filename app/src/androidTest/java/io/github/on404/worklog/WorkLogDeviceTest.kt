@@ -49,6 +49,8 @@ class WorkLogDeviceTest {
     @Before fun clearData() {
         ctx.getSharedPreferences("work_log", Context.MODE_PRIVATE).edit().clear().commit()
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("auto_check_in", Context.MODE_PRIVATE).edit().clear().commit()
+        Durations.hebrew = false
         ctx.getSystemService(NotificationManager::class.java).cancelAll()
         if (Build.VERSION.SDK_INT >= 33) {
             InstrumentationRegistry.getInstrumentation().uiAutomation
@@ -266,7 +268,7 @@ class WorkLogDeviceTest {
     // ---------- home-screen widgets ----------
 
     /** Inflates a widget the way a launcher does (fails on anything not allowed in a widget) and draws it. */
-    private fun drawWidget(cls: Class<*>, widthDp: Int, heightDp: Int): android.graphics.Bitmap {
+    private fun drawWidget(cls: Class<*>, widthDp: Int, heightDp: Int, ctx: Context = this.ctx): android.graphics.Bitmap {
         val data = WidgetUpdater.Data(ctx, LocalDateTime.now())
         val views = WidgetUpdater.build(ctx, cls, data, widthDp, heightDp)
         val density = ctx.resources.displayMetrics.density
@@ -287,14 +289,14 @@ class WorkLogDeviceTest {
     }
 
     /** Draws a widget at several sizes on one sheet (with the size written above each) and saves it. */
-    private fun renderSheet(cls: Class<*>, sizes: List<Pair<Int, Int>>, name: String) {
+    private fun renderSheet(cls: Class<*>, sizes: List<Pair<Int, Int>>, name: String, ctx: Context = this.ctx) {
         val density = ctx.resources.displayMetrics.density
         val pad = (8 * density).toInt()
         val label = (12 * density).toInt()
         // Each widget is drawn full size, then shrunk to half and the original freed straight away:
         // keeps memory low on the test phone (big sheets used to exhaust the CI machine).
         val shots = sizes.map { (w, h) ->
-            val full = drawWidget(cls, w, h)
+            val full = drawWidget(cls, w, h, ctx)
             val half = android.graphics.Bitmap.createScaledBitmap(full, full.width / 2, full.height / 2, true)
             full.recycle()
             Triple(w, h, half)
@@ -397,6 +399,306 @@ class WorkLogDeviceTest {
         }
     }
 
+    // ---------- timer notification, reminder ----------
+
+    private fun nm() = ctx.getSystemService(NotificationManager::class.java)
+
+    private fun waitForNotification(id: Int, present: Boolean = true): android.app.Notification? {
+        repeat(30) {
+            val n = nm().activeNotifications.firstOrNull { it.id == id }
+            if ((n != null) == present) return n?.notification
+            Thread.sleep(100)
+        }
+        return nm().activeNotifications.firstOrNull { it.id == id }?.notification
+    }
+
+    @Test fun g1_timerNotification_whileCheckedIn_withCheckOutButton() {
+        val r = WorkActions.checkIn(ctx, System.currentTimeMillis() - hour)
+        assertTrue(r is WorkActions.Result.CheckedIn)
+        val n = waitForNotification(WorkNotifications.ONGOING_ID)
+        assertNotNull("timer notification", n)
+        assertTrue(n!!.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
+        assertEquals(android.app.Notification.VISIBILITY_PRIVATE, n.visibility)
+        assertNull(n.publicVersion.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
+        assertEquals(1, n.actions.size)
+        // the notification's "Check out" button
+        WidgetActionReceiver().onReceive(ctx, android.content.Intent(ctx, WidgetActionReceiver::class.java)
+            .setAction(WidgetActionReceiver.ACTION_CHECK_OUT))
+        assertNull(store.activeSession())
+        assertNull(waitForNotification(WorkNotifications.ONGOING_ID, present = false))
+    }
+
+    @Test fun g2_timerNotification_canBeTurnedOff() {
+        SettingsStore(ctx).save(GoalSettings(ongoingNotification = false))
+        WorkActions.checkIn(ctx)
+        Thread.sleep(500)
+        assertFalse(nm().activeNotifications.any { it.id == WorkNotifications.ONGOING_ID })
+    }
+
+    @Test fun g3_forgotToCheckOut_reminder_onceAndSnooze() {
+        SettingsStore(ctx).save(GoalSettings(notifications = false, ongoingNotification = false, reminderHours = 2))
+        val start = System.currentTimeMillis() - 3 * hour
+        store.checkIn(start)
+        assertNull(ReminderScheduler.reschedule(ctx))                       // due already: shown now
+        val n = waitForNotification(ReminderScheduler.NOTIFICATION_ID)
+        assertNotNull("reminder", n)
+        assertEquals(2, n!!.actions.size)
+        // only once per session
+        nm().cancel(ReminderScheduler.NOTIFICATION_ID)
+        assertNull(ReminderScheduler.reschedule(ctx))
+        Thread.sleep(300)
+        assertFalse(nm().activeNotifications.any { it.id == ReminderScheduler.NOTIFICATION_ID })
+        // "Still working" -> again in an hour
+        val now = System.currentTimeMillis()
+        ReminderScheduler.snooze(ctx, now)
+        assertEquals(now + hour, ReminderScheduler.dueAt(ctx, now))
+        // a new session gets its own reminder
+        store.checkOut()
+        store.checkIn(System.currentTimeMillis() - 10 * 60_000)
+        val at = ReminderScheduler.reschedule(ctx)!!
+        assertTrue(kotlin.math.abs(at - (System.currentTimeMillis() - 10 * 60_000 + 2 * hour)) < 60_000)
+    }
+
+    @Test fun g4_reminderOff_noAlarm() {
+        SettingsStore(ctx).save(GoalSettings(reminderHours = 0))
+        store.checkIn(System.currentTimeMillis() - 12 * hour)
+        assertNull(ReminderScheduler.reschedule(ctx))
+        assertNull(ReminderScheduler.dueAt(ctx))
+    }
+
+    // ---------- back up / restore ----------
+
+    @Test fun h1_backup_roundTrip_andValidation() {
+        val now = System.currentTimeMillis()
+        store.addFull(now - 30 * hour, now - 22 * hour)
+        store.addCheckOutOnly(now - 50 * hour)
+        store.checkIn(now - hour)
+        val settings = GoalSettings(40 * 60, 6, DayOfWeek.SUNDAY, false, true, 9)
+        val json = DataBackup.toJson(store.all(), settings)
+        val c = DataBackup.parse(json)
+        assertEquals(0, c.skipped)
+        assertEquals(store.all().map { it.checkIn to it.checkOut }, c.sessions.map { it.checkIn to it.checkOut })
+        assertEquals(settings, c.settings)
+
+        // hostile / broken values are skipped, never trusted
+        val bad = """{"format":"worklog-backup","version":1,"sessions":[
+            {"in":${now - 2 * hour},"out":${now - hour}},
+            {"in":"x"},{},{"in":${now},"out":${now - hour}},{"in":1,"out":2},
+            {"in":${now - 100 * hour},"out":${now}},null,{"out":${now + 9 * 24 * hour}}]}"""
+        val b = DataBackup.parse(bad)
+        assertEquals(1, b.sessions.size)
+        assertEquals(7, b.skipped)
+        for (text in listOf("not json", "{}", """{"format":"other","sessions":[]}""")) {
+            try { DataBackup.parse(text); org.junit.Assert.fail(text) } catch (e: DataBackup.BadBackup) { }
+        }
+        try {
+            DataBackup.parse("""{"format":"worklog-backup","version":99,"sessions":[]}""")
+            org.junit.Assert.fail("newer version")
+        } catch (e: DataBackup.BadBackup) {
+            assertEquals(R.string.backup_err_newer, e.reason)
+        }
+    }
+
+    @Test fun h2_restore_replace_merge_undo() {
+        val now = System.currentTimeMillis()
+        store.addFull(now - 30 * hour, now - 22 * hour)
+        val backup = DataBackup.parse(DataBackup.toJson(store.all() + WorkSession(9, now - 60 * hour, now - 52 * hour), GoalSettings()))
+        // add: only the missing one
+        assertEquals(1, DataBackup.apply(ctx, backup, replace = false))
+        assertEquals(2, store.all().size)
+        assertEquals(0, DataBackup.apply(ctx, backup, replace = false))
+        // replace + undo
+        DataBackup.apply(ctx, DataBackup.parse(DataBackup.toJson(emptyList(), GoalSettings(30 * 60))), replace = true)
+        assertTrue(store.all().isEmpty())
+        assertEquals(30 * 60, SettingsStore(ctx).load().weeklyTargetMinutes)
+        assertTrue(DataBackup.undoRestore(ctx))
+        assertEquals(2, store.all().size)
+        assertFalse(DataBackup.undoRestore(ctx))
+    }
+
+    // ---------- Excel / CSV ----------
+
+    @Test fun i1_excelAndCsv_export() {
+        val month = YearMonth.of(2026, 9)
+        val d1 = month.atDay(1)
+        val d2 = month.atDay(2)
+        val list = listOf(
+            WorkSession(1, d1.atTime(8, 0).toEpochMillis(), d1.atTime(12, 0).toEpochMillis()),
+            WorkSession(2, d1.atTime(12, 30).toEpochMillis(), d1.atTime(17, 15).toEpochMillis()),
+            WorkSession(3, d2.atTime(22, 0).toEpochMillis(), d2.atTime(23, 59).plusMinutes(361).toEpochMillis()),
+            WorkSession(4, null, month.atDay(3).atTime(17, 0).toEpochMillis())
+        )
+        // xlsx: a zip with the sheet, the right numbers and no goals
+        val bytes = java.io.ByteArrayOutputStream().also { SheetExport.writeXlsx(month, list, it) }.toByteArray()
+        val parts = mutableMapOf<String, String>()
+        java.util.zip.ZipInputStream(bytes.inputStream()).use { z ->
+            while (true) { val e = z.nextEntry ?: break; parts[e.name] = z.readBytes().toString(Charsets.UTF_8) }
+        }
+        assertTrue(parts.keys.containsAll(listOf("[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml")))
+        val sheet = parts["xl/worksheets/sheet1.xml"]!!
+        assertTrue(sheet.contains("Number of work days") && sheet.contains("Total hours worked"))
+        assertFalse(sheet.contains("goal", ignoreCase = true))
+        // csv
+        val csv = java.io.ByteArrayOutputStream().also { SheetExport.writeCsv(list, it) }.toByteArray().toString(Charsets.UTF_8)
+        val lines = csv.removePrefix("﻿").trim().lines()
+        assertEquals("Date,Check in,Check out,Hours,Hours (decimal)", lines[0])
+        assertEquals("2026-09-01,08:00,12:00,4:00,4.00", lines[1])
+        assertEquals("2026-09-02,22:00,06:00 (+1),8:00,8.00", lines[3])
+        assertEquals("2026-09-03,,17:00,,", lines[4])
+        assertEquals("Number of work days,2", lines[6])
+        assertEquals("Total hours worked,16:45,16.75", lines[7])
+        // and both through the real export (pulled by CI and checked there)
+        for (f in listOf(ReportFormat.EXCEL, ReportFormat.CSV)) {
+            val uri = ReportExporter.export(ctx, month, list, f)
+            ctx.contentResolver.openInputStream(uri)!!.use { assertTrue(it.read() >= 0) }
+        }
+    }
+
+    // ---------- auto check-in by location ----------
+
+    @Test fun j1_autoCheckIn_arriveLeave_undo_debounce() {
+        AutoCheckIn.setEnabled(ctx, true)
+        val t0 = System.currentTimeMillis() - 9 * hour
+        assertTrue(AutoCheckIn.onTransition(ctx, enter = true, now = t0))
+        assertNotNull(store.activeSession())
+        assertNotNull(waitForNotification(AutoCheckIn.NOTIFICATION_ID))
+        // arriving again while checked in: nothing
+        assertFalse(AutoCheckIn.onTransition(ctx, enter = true, now = t0 + hour))
+        // leaving a minute after an automatic check-in is GPS jitter: ignored
+        assertFalse(AutoCheckIn.onTransition(ctx, enter = false, now = t0 + 60_000))
+        val t1 = t0 + 8 * hour
+        assertTrue(AutoCheckIn.onTransition(ctx, enter = false, now = t1))
+        assertEquals(t1, store.all().single().checkOut)
+        // Undo the check-out: back at work
+        assertTrue(AutoCheckIn.undo(ctx))
+        assertNull(store.all().single().checkOut)
+        // Undo of an automatic check-in removes it
+        store.delete(store.all().single().id)
+        assertTrue(AutoCheckIn.onTransition(ctx, enter = true, now = System.currentTimeMillis() - 10 * 60_000))
+        assertTrue(AutoCheckIn.undo(ctx))
+        assertTrue(store.all().isEmpty())
+        assertFalse(AutoCheckIn.undo(ctx))
+    }
+
+    @Test fun j2_autoCheckIn_offByDefault_notReady() {
+        assertFalse(AutoCheckIn.isEnabled(ctx))
+        assertFalse(AutoCheckIn.isReady(ctx))
+        AutoCheckIn.register(ctx)                                 // nothing to do, must not crash
+    }
+
+    // ---------- app-icon shortcut ----------
+
+    @Test fun k1_shortcut_togglesOnce_evenAfterRotation() {
+        val intent = android.content.Intent(MainActivity.ACTION_SHORTCUT_TOGGLE)
+            .setClassName(ctx.packageName, MainActivity::class.java.name)
+        ActivityScenario.launch<MainActivity>(intent).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
+            sc.recreate()
+            onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
+        }
+        assertEquals(1, store.all().size)
+    }
+
+    // ---------- Hebrew ----------
+
+    private fun hebrew(): Context {
+        val config = android.content.res.Configuration(ctx.resources.configuration)
+        val he = java.util.Locale.forLanguageTag("he")
+        config.setLocale(he)
+        config.setLayoutDirection(he)
+        return ctx.createConfigurationContext(config)
+    }
+
+    @Test fun l1_hebrew_strings_rtl_pdf_durations() {
+        val he = hebrew()
+        assertEquals("כניסה", he.getString(R.string.btn_check_in))
+        assertTrue(he.isRtl())
+        Durations.useLocale(he.appLocale())
+        assertEquals("8 ש׳ 05 ד׳", formatDuration(8 * hour + 5 * 60_000))
+        // Hebrew PDF: valid, mirrored, same content rules
+        val month = YearMonth.of(2026, 10)
+        val day = month.atDay(5)
+        val list = listOf(WorkSession(1, day.atTime(8, 0).toEpochMillis(), day.atTime(16, 30).toEpochMillis()))
+        val file = File(ctx.cacheDir, "report_he.pdf")
+        file.outputStream().use { PdfReportGenerator.write(month, list, it, ReportText.from(he)) }
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            PdfRenderer(fd).use { r -> assertEquals(1, r.pageCount) }
+        }
+        Durations.hebrew = false
+    }
+
+    @Test fun l2_hebrew_widgets_render() {
+        val he = hebrew()
+        Durations.useLocale(he.appLocale())
+        seedWidgetData(activeNow = true)
+        renderSheet(CheckInWidget::class.java, listOf(170 to 170, 300 to 90), "widget_he_checkin", he)
+        renderSheet(WeekWidget::class.java, listOf(340 to 170, 170 to 250), "widget_he_week", he)
+        renderSheet(MonthWidget::class.java, listOf(340 to 250), "widget_he_month", he)
+        renderSheet(EntriesWidget::class.java, listOf(340 to 170), "widget_he_entries", he)
+        Durations.hebrew = false
+    }
+
+    @Test fun l3_inAppLanguage_hebrew_onEveryAndroid() {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        inst.runOnMainSync {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he"))
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                waitUntilDisplayed(R.id.mainButton)
+                onView(withId(R.id.mainButton)).check(matches(withText("כניסה")))
+            }
+        } finally {
+            inst.runOnMainSync {
+                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.getEmptyLocaleList())
+            }
+            Durations.hebrew = false
+        }
+    }
+
+    // ---------- Android 17: widget pictures stay inside the memory limit ----------
+
+    @Test fun m1_widgetBitmaps_withinBudget_atEverySize() {
+        seedWidgetData(activeNow = true)
+        val budget = WidgetUpdater.bitmapBudget(ctx)
+        // 4 sizes at once (portrait + landscape on Android 12+), the biggest allowed
+        val perSize = budget / 4
+        val chart = WeekBarsView(ctx)
+        val b = WidgetUpdater.render(ctx, chart, 420, 330, perSize)
+        assertTrue("${b.byteCount} > $perSize", b.byteCount <= perSize)
+        val dm = ctx.resources.displayMetrics
+        assertTrue(budget * 4 / 4 <= 6L * dm.widthPixels * dm.heightPixels)
+    }
+
+    // ---------- widget previews for launchers older than Android 12 ----------
+
+    @Test fun n1_widgetPreviews() {
+        seedWidgetData(activeNow = true)
+        val night = android.content.res.Configuration(ctx.resources.configuration).apply {
+            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        val dark = ctx.createConfigurationContext(night)
+        val light = ctx.createConfigurationContext(android.content.res.Configuration(ctx.resources.configuration).apply {
+            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                android.content.res.Configuration.UI_MODE_NIGHT_NO
+        })
+        val defaults = listOf(
+            Triple(CheckInWidget::class.java, 170 to 170, "checkin"),
+            Triple(WeekWidget::class.java, 340 to 170, "week"),
+            Triple(MonthWidget::class.java, 340 to 250, "month"),
+            Triple(EntriesWidget::class.java, 340 to 170, "entries")
+        )
+        for ((cls, size, name) in defaults) {
+            for ((c, mode) in listOf(light to "light", dark to "dark")) {
+                val b = drawWidget(cls, size.first, size.second, c)
+                saveToDownloads(b, "preview_${name}_$mode")
+                b.recycle()
+            }
+        }
+    }
+
     // ---------- demo data left on the device for screenshots (runs last) ----------
 
     @Test fun z_seedDemoDataAndExportLastMonth() {
@@ -421,5 +723,7 @@ class WorkLogDeviceTest {
         store.checkIn(now - 2 * hour)
 
         ReportExporter.export(ctx, prev, store.sessionsIn(prev))
+        // make sure everything is on disk before the test process ends (used for the screenshots)
+        ctx.getSharedPreferences("work_log", Context.MODE_PRIVATE).edit().commit()
     }
 }

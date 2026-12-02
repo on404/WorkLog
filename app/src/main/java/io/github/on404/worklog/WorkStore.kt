@@ -61,10 +61,17 @@ fun Long.toLocalDate(): LocalDate = toLocalDateTime().toLocalDate()
 fun LocalDateTime.toEpochMillis(): Long =
     atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
+/** How durations are written: "8h 05m" in English, "8 ש׳ 05 ד׳" in Hebrew. */
+object Durations {
+    @Volatile var hebrew = false
+    fun useLocale(locale: Locale) { hebrew = AppLanguage.isHebrew(locale) }
+}
+
 /** e.g. "8h 05m" */
 fun formatDuration(millis: Long): String {
     val minutes = millis.coerceAtLeast(0) / 60_000
-    return String.format(Locale.getDefault(), "%dh %02dm", minutes / 60, minutes % 60)
+    return if (Durations.hebrew) String.format(Locale.US, "%d ש׳ %02d ד׳", minutes / 60, minutes % 60)
+    else String.format(Locale.US, "%dh %02dm", minutes / 60, minutes % 60)
 }
 
 /** Like [formatDuration] but rounds up: for time still left to work. */
@@ -73,7 +80,7 @@ fun formatDurationUp(millis: Long): String = formatDuration((millis.coerceAtLeas
 /** e.g. "03:12:45" */
 fun formatStopwatch(millis: Long): String {
     val s = millis.coerceAtLeast(0) / 1000
-    return String.format(Locale.getDefault(), "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+    return String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
 }
 
 /** e.g. "8.25" */
@@ -174,6 +181,20 @@ class WorkStore(context: Context) {
         } else {
             insert(null, time); false
         }
+    }
+
+    /** Replaces every entry (restore from a backup). Ids are given again in order. */
+    fun replaceAll(list: List<WorkSession>) =
+        saveAll(list.sortedBy { it.time }.mapIndexed { i, s -> s.copy(id = i + 1L) })
+
+    /** Adds entries that are not already there (same check-in and check-out). Returns how many were added. */
+    fun merge(list: List<WorkSession>): Int {
+        val current = all()
+        val known = current.map { it.checkIn to it.checkOut }.toHashSet()
+        var id = nextId(current)
+        val added = list.filter { known.add(it.checkIn to it.checkOut) }.map { it.copy(id = id++) }
+        if (added.isNotEmpty()) saveAll(current + added)
+        return added.size
     }
 
     fun update(session: WorkSession) =
