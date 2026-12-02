@@ -29,7 +29,7 @@ Use `data-safety.md`: privacy policy URL, ads (none), app access, content rating
 **Background location** needs the permissions declaration with a short video — see `data-safety.md`. Review for this takes longer. If you'd rather publish quickly, tell me and I'll make a Play build without background location.
 
 ## 4. Privacy policy URL
-Play needs a public web address. Host `privacy-policy.html` anywhere public, for example a public GitHub Gist, Google Sites, or by sharing the privacy-policy page I published publicly. Put your email in it first.
+Play needs a public web address. Host `privacy-policy.html` anywhere public, for example a public GitHub Gist, Google Sites, or by sharing the published privacy-policy page publicly (https://claude.ai/artifact/B6rNxaCy2ZS5HBZetxZmc6). Put your email in it first.
 
 ## 5. Upload and test
 1. **Testing → Closed testing → Create track** → upload `WorkLog-3.0.aab`.
