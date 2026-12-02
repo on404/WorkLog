@@ -13,7 +13,42 @@ permissions:
   contents: write
 
 jobs:
+  android6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install check on Android 6 (oldest supported, needs the v1 signature)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 23
+          arch: x86_64
+          target: default
+          profile: "Nexus 5"
+          ram-size: 3072M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: |
+            mkdir -p check
+            adb install WorkLog.apk > check/a23_1_install.txt 2>&1 || true
+            adb shell am start -W -n io.github.on404.worklog/.MainActivity > check/a23_2_launch.txt 2>&1 || true
+            sleep 8
+            adb shell ps | grep io.github.on404.worklog > check/a23_3_pid.txt 2>&1 || true
+            adb exec-out screencap -p > check/a23_screen.png
+            adb logcat -d -b crash > check/a23_4_crash_log.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android6
+          path: check
+
   verify-and-release:
+    needs: android6
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -49,22 +84,10 @@ jobs:
             adb shell dumpsys package io.github.on404.worklog | grep -E "versionName|versionCode|pkgFlags|signatures" > check/5_package.txt 2>&1 || true
             adb shell run-as io.github.on404.worklog ls > check/6_run_as.txt 2>&1 || true
             adb logcat -d -b crash > check/7_crash_log.txt 2>&1 || true
-      - name: Install check on Android 6 (oldest supported, needs the v1 signature)
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: actions/download-artifact@v4
         with:
-          api-level: 23
-          arch: x86_64
-          target: default
-          profile: "Nexus 5"
-          ram-size: 3072M
-          disable-animations: true
-          script: |
-            adb install WorkLog.apk > check/a23_1_install.txt 2>&1 || true
-            adb shell am start -W -n io.github.on404.worklog/.MainActivity > check/a23_2_launch.txt 2>&1 || true
-            sleep 8
-            adb shell ps | grep io.github.on404.worklog > check/a23_3_pid.txt 2>&1 || true
-            adb exec-out screencap -p > check/a23_screen.png
-            adb logcat -d -b crash > check/a23_4_crash_log.txt 2>&1 || true
+          name: android6
+          path: check
       - name: Verify results
         run: |
           grep -q Success check/1_install.txt
