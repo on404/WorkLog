@@ -171,6 +171,15 @@
     <string name="lang_english" translatable="false">English</string>
     <string name="lang_hebrew" translatable="false">עברית</string>
     <string name="settings_section_data">Your data</string>
+    <string name="settings_section_battery">Battery</string>
+    <string name="battery_ok">Not restricted: reminders and widgets arrive on time ✓</string>
+    <string name="battery_optimized">Optimized (Android\'s default): reminders can arrive a few minutes late while the phone sleeps. For on-time reminders, set battery use to Unrestricted.</string>
+    <string name="battery_restricted">Restricted: reminders, the timer notification and widgets may stop. Allow background use.</string>
+    <string name="battery_open">Open battery settings</string>
+    <string name="battery_hint_list">Choose \"All apps\", find Work Log and choose \"Don\'t optimize\"</string>
+    <string name="battery_hint_app">Tap Battery (or App battery usage) and choose Unrestricted</string>
+    <string name="battery_no_settings">Your phone has no battery settings page for apps</string>
+    <string name="battery_light">The app itself uses very little battery: it never wakes the phone except for reminders you turned on, and saves power when Battery Saver is on.</string>
     <string name="undo">Undo</string>
 
     <!-- Timer notification and reminder -->

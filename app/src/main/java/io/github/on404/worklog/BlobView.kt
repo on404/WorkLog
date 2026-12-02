@@ -80,29 +80,69 @@ class BlobView @JvmOverloads constructor(
         interpolator = LinearInterpolator()
         addUpdateListener {
             phase = it.animatedValue as Float
-            invalidate()
+            // The slow wobble looks the same at 30 frames a second: draw at most that often
+            // (half the work on a 60 Hz screen, a quarter on 120 Hz).
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastFrame >= FRAME_MS) {
+                lastFrame = now
+                invalidate()
+            }
+        }
+    }
+    private var lastFrame = 0L
+
+    /** True while another page is shown: the main page stays loaded off screen, but needn't move. */
+    var offScreen: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            startIfAllowed()
+        }
+
+    private fun startIfAllowed() {
+        // Off when the user (or a test run) turned animations off, or Battery Saver is on.
+        if (animationsOn() && !offScreen && !BatteryCheck.isPowerSaveOn(context) && windowVisibility == VISIBLE) {
+            if (!animator.isStarted) animator.start()
+        } else {
+            animator.cancel()
         }
     }
 
-    private fun startIfAllowed() {
-        // Off when the user (or a test run) turned animations off: avoids an endless redraw loop.
-        if (animationsOn() && !animator.isStarted) animator.start()
+    /** Battery Saver switched on or off while the app is open. */
+    private val powerSaveReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: android.content.Intent) = startIfAllowed()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        androidx.core.content.ContextCompat.registerReceiver(
+            context, powerSaveReceiver,
+            android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         startIfAllowed()
     }
 
     override fun onDetachedFromWindow() {
         animator.cancel()
         pulseAnimator.cancel()
+        try {
+            context.unregisterReceiver(powerSaveReceiver)
+        } catch (e: IllegalArgumentException) {
+            // was not registered
+        }
         super.onDetachedFromWindow()
+    }
+
+    /** App in the background (all Android versions): no drawing at all. */
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE) startIfAllowed() else animator.cancel()
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
-        if (isVisible) startIfAllowed() else animator.cancel()
+        if (isVisible) startIfAllowed() else animator.cancel()     // e.g. swiped to another page
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -158,6 +198,7 @@ class BlobView @JvmOverloads constructor(
         const val POINTS = 8
         const val CALM_MS = 14_000L
         const val LIVELY_MS = 7_000L
+        const val FRAME_MS = 32L
     }
 
     /** "Remove animations" (accessibility) turns the blob still. Android 6-7 read the setting directly. */

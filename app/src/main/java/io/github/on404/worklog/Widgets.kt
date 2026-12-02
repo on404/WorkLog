@@ -56,9 +56,29 @@ object WidgetUpdater {
         CheckInWidget::class.java, WeekWidget::class.java, MonthWidget::class.java, EntriesWidget::class.java
     )
 
-    fun updateAll(appContext: Context) {
+    fun hasWidgets(c: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(c) ?: return false
+        return providers.any { manager.getAppWidgetIds(ComponentName(c, it)).isNotEmpty() }
+    }
+
+    @Volatile private var lastStamp = ""
+    @Volatile private var lastAt = 0L
+
+    /**
+     * Redraws every placed widget. Saves battery: the same data, language and theme within a minute
+     * (e.g. opening the app twice) is not drawn again.
+     */
+    fun updateAll(appContext: Context, force: Boolean = false) {
         val context = appContext.localized()
         val manager = AppWidgetManager.getInstance(context) ?: return
+        val stamp = listOf(
+            WorkStore(context).dataStamp(), SettingsStore(context).load().hashCode(), context.appLocale(),
+            context.resources.configuration.uiMode, java.time.LocalDate.now()
+        ).joinToString("|")
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!force && stamp == lastStamp && now - lastAt < 60_000) return
+        lastStamp = stamp
+        lastAt = now
         for (cls in providers) {
             val ids = manager.getAppWidgetIds(ComponentName(context, cls))
             if (ids.isNotEmpty()) update(context, manager, cls, ids)

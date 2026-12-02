@@ -333,7 +333,8 @@ class WidgetActionReceiver : BroadcastReceiver() {
 /** Fires when today's goal should be reached, or the check-out reminder is due. */
 class GoalAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        AppSync.onDataChanged(context)      // notifies if due, updates "done ✓" on the widgets
+        // notifies if due, updates "done ✓" on the widgets, the new day after midnight
+        AppSync.onDataChanged(context, forceWidgets = true)
     }
 }
 
@@ -341,7 +342,7 @@ class GoalAlarmReceiver : BroadcastReceiver() {
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            AppSync.onDataChanged(context)
+            AppSync.onDataChanged(context, forceWidgets = true)
             AutoCheckIn.register(context.applicationContext)
         }
     }

@@ -11,12 +11,13 @@ import java.util.Locale
  * goal alarm, "forgot to check out" reminder, the timer notification, widgets and location.
  */
 object AppSync {
-    fun onDataChanged(context: Context) {
+    fun onDataChanged(context: Context, forceWidgets: Boolean = false) {
         val c = context.applicationContext.localized()
         GoalScheduler.reschedule(c)
         ReminderScheduler.reschedule(c)
         WorkNotifications.updateOngoing(c)
-        WidgetUpdater.updateAll(c)
+        WidgetUpdater.updateAll(c, forceWidgets)
+        WidgetRefresh.reschedule(c)
     }
 }
 
