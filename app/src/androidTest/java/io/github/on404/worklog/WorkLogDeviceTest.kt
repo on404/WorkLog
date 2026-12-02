@@ -334,8 +334,8 @@ class WorkLogDeviceTest {
     }
 
     // Smallest allowed, default and largest sizes (plus in-between) for every widget
-    private val checkInSizes = listOf(110 to 40, 180 to 70, 110 to 110, 170 to 170, 250 to 110, 400 to 400, 400 to 640)
-    private val weekSizes = listOf(110 to 110, 170 to 250, 250 to 110, 340 to 170, 340 to 340, 400 to 640)
+    private val checkInSizes = listOf(110 to 40, 180 to 70, 300 to 90, 110 to 110, 170 to 170, 250 to 110, 400 to 400, 400 to 640)
+    private val weekSizes = listOf(110 to 110, 170 to 110, 170 to 250, 250 to 110, 340 to 170, 340 to 340, 400 to 640)
     private val monthSizes = listOf(110 to 90, 250 to 110, 170 to 170, 340 to 250, 400 to 400, 400 to 640)
     private val entriesSizes = listOf(160 to 80, 250 to 110, 340 to 170, 400 to 400, 400 to 640)
 

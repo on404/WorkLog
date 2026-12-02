@@ -182,6 +182,8 @@
         <item quantity="one">+ %d more</item>
         <item quantity="other">+ %d more</item>
     </plurals>
+    <string name="widget_week_line">This week %1$s of %2$s</string>
+    <string name="widget_month_short">%1$s of %2$s</string>
     <string name="widget_sample_hours" translatable="false">4h 00m</string>
     <string name="widget_sample_percent" formatted="false" translatable="false">48%</string>
 </resources>
