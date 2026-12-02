@@ -30,7 +30,9 @@
             android:id="@+id/w_month_percent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:fontFamily="sans-serif-black"
+            android:maxLines="1"
             android:text="@string/widget_sample_percent"
             android:textColor="@color/accent_text"
             android:textSize="20sp" />

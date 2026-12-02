@@ -265,8 +265,8 @@ class WorkLogDeviceTest {
 
     // ---------- home-screen widgets ----------
 
-    /** Inflates a widget the way a launcher does, draws it, and saves a PNG to Downloads for review. */
-    private fun renderWidget(cls: Class<*>, widthDp: Int, heightDp: Int, name: String) {
+    /** Inflates a widget the way a launcher does (fails on anything not allowed in a widget) and draws it. */
+    private fun drawWidget(cls: Class<*>, widthDp: Int, heightDp: Int): android.graphics.Bitmap {
         val data = WidgetUpdater.Data(ctx, LocalDateTime.now())
         val views = WidgetUpdater.build(ctx, cls, data, widthDp, heightDp)
         val density = ctx.resources.displayMetrics.density
@@ -275,18 +275,41 @@ class WorkLogDeviceTest {
         var bitmap: android.graphics.Bitmap? = null
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val host = android.widget.FrameLayout(ctx)
-            val v = views.apply(ctx, host)          // throws if the layout isn't allowed in a widget
+            val v = views.apply(ctx, host)
             v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
                 android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
             v.layout(0, 0, w, h)
-            val pad = (12 * density).toInt()
-            val b = android.graphics.Bitmap.createBitmap(w + 2 * pad, h + 2 * pad, android.graphics.Bitmap.Config.ARGB_8888)
-            val c = android.graphics.Canvas(b)
-            c.drawColor(android.graphics.Color.parseColor("#7C8DB5"))   // stand-in for a wallpaper
-            c.translate(pad.toFloat(), pad.toFloat())
-            v.draw(c)
+            val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(b))
             bitmap = b
         }
+        return bitmap!!
+    }
+
+    /** Draws a widget at several sizes on one sheet (with the size written above each) and saves it. */
+    private fun renderSheet(cls: Class<*>, sizes: List<Pair<Int, Int>>, name: String) {
+        val density = ctx.resources.displayMetrics.density
+        val pad = (14 * density).toInt()
+        val label = (16 * density).toInt()
+        val shots = sizes.map { (w, h) -> Triple(w, h, drawWidget(cls, w, h)) }
+        val sheetW = shots.sumOf { it.third.width } + pad * (shots.size + 1)
+        val sheetH = shots.maxOf { it.third.height } + label + pad * 2
+        val sheet = android.graphics.Bitmap.createBitmap(sheetW, sheetH, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(sheet)
+        c.drawColor(android.graphics.Color.parseColor("#7C8DB5"))      // stand-in for a wallpaper
+        val text = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE; textSize = 12 * density
+        }
+        var x = pad
+        for ((w, h, b) in shots) {
+            c.drawText("${w}x${h} dp", x.toFloat(), (pad + 12 * density), text)
+            c.drawBitmap(b, x.toFloat(), (pad + label).toFloat(), null)
+            x += b.width + pad
+        }
+        saveToDownloads(sheet, name)
+    }
+
+    private fun saveToDownloads(bitmap: android.graphics.Bitmap, name: String) {
         val values = android.content.ContentValues().apply {
             put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "$name.png")
             put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
@@ -296,7 +319,7 @@ class WorkLogDeviceTest {
         resolver.delete(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
             "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME}=?", arrayOf("$name.png"))
         val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
-        resolver.openOutputStream(uri)!!.use { bitmap!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        resolver.openOutputStream(uri)!!.use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun seedWidgetData(activeNow: Boolean) {
@@ -310,16 +333,27 @@ class WorkLogDeviceTest {
         if (activeNow) store.checkIn(now - 2 * hour)
     }
 
-    @Test fun f1_widgets_buildInflateAndRender() {
+    // Smallest allowed, default and largest sizes (plus in-between) for every widget
+    private val checkInSizes = listOf(110 to 40, 180 to 70, 110 to 110, 170 to 170, 250 to 110, 400 to 400, 400 to 640)
+    private val weekSizes = listOf(110 to 110, 170 to 250, 250 to 110, 340 to 170, 340 to 340, 400 to 640)
+    private val monthSizes = listOf(110 to 90, 250 to 110, 170 to 170, 340 to 250, 400 to 400, 400 to 640)
+    private val entriesSizes = listOf(160 to 80, 250 to 110, 340 to 170, 400 to 400, 400 to 640)
+
+    @Test fun f1_widgets_everySize_buildInflateAndRender() {
         seedWidgetData(activeNow = true)
-        renderWidget(CheckInWidget::class.java, 170, 170, "widget_checkin_working")
-        renderWidget(WeekWidget::class.java, 340, 170, "widget_week")
-        renderWidget(MonthWidget::class.java, 340, 250, "widget_month")
-        renderWidget(EntriesWidget::class.java, 340, 170, "widget_entries")
+        renderSheet(CheckInWidget::class.java, checkInSizes, "widget_sizes_checkin_working")
+        renderSheet(WeekWidget::class.java, weekSizes, "widget_sizes_week")
+        renderSheet(MonthWidget::class.java, monthSizes, "widget_sizes_month")
+        renderSheet(EntriesWidget::class.java, entriesSizes, "widget_sizes_entries")
         store.checkOut()
-        renderWidget(CheckInWidget::class.java, 170, 170, "widget_checkin_off")
-        // a narrow/short size must also work
-        renderWidget(WeekWidget::class.java, 250, 110, "widget_week_small")
+        renderSheet(CheckInWidget::class.java, checkInSizes, "widget_sizes_checkin_off")
+    }
+
+    @Test fun f4_widgets_manyEntries_showMoreLine() {
+        val now = System.currentTimeMillis()
+        assumeTrue(LocalDateTime.now().toLocalTime().isAfter(LocalTime.of(3, 0)))
+        repeat(7) { i -> store.addFull(now - (180 - i * 20) * 60_000L, now - (170 - i * 20) * 60_000L) }
+        renderSheet(EntriesWidget::class.java, listOf(250 to 110, 340 to 170, 400 to 400), "widget_sizes_entries_many")
     }
 
     @Test fun f2_widget_button_checksInAndOut() {

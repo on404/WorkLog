@@ -9,8 +9,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.graphics.createBitmap
@@ -82,10 +85,30 @@ object WidgetUpdater {
         val now = LocalDateTime.now()
         val data = Data(context, now)
         for (id in ids) {
-            val size = sizeDp(manager.getAppWidgetOptions(id), cls)
-            val views = build(context, cls, data, size.first, size.second)
+            val options = manager.getAppWidgetOptions(id)
+            val sizes = exactSizes(options)
+            val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && sizes.isNotEmpty()) {
+                // Android 12+: a layout for each size the widget can have (portrait and landscape);
+                // the launcher shows the right one instantly when the widget is resized or rotated.
+                RemoteViews(sizes.associateWith { build(context, cls, data, it.width.toInt(), it.height.toInt()) })
+            } else {
+                val (w, h) = sizeDp(options, cls)
+                build(context, cls, data, w, h)
+            }
             manager.updateAppWidget(id, views)
         }
+    }
+
+    /** The exact sizes (dp) the launcher reports for this widget (Android 12+). */
+    private fun exactSizes(options: Bundle?): List<SizeF> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || options == null) return emptyList()
+        val list: List<SizeF>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+        }
+        return list.orEmpty().filter { it.width > 0 && it.height > 0 }.distinct().take(4)
     }
 
     /** Everything the widgets show, computed once per update. */
@@ -100,10 +123,10 @@ object WidgetUpdater {
 
     /** Builds the views for one widget type (also used by the tests to render previews). */
     fun build(context: Context, cls: Class<*>, data: Data, widthDp: Int, heightDp: Int): RemoteViews = when (cls) {
-        CheckInWidget::class.java -> checkIn(context, data)
+        CheckInWidget::class.java -> checkIn(context, data, widthDp, heightDp)
         WeekWidget::class.java -> week(context, data, widthDp, heightDp)
         MonthWidget::class.java -> month(context, data, widthDp, heightDp)
-        else -> entries(context, data)
+        else -> entries(context, data, widthDp, heightDp)
     }
 
     private fun openApp(context: Context, page: Int): PendingIntent = PendingIntent.getActivity(
@@ -114,13 +137,32 @@ object WidgetUpdater {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
+    /** Text size (sp) that grows with the widget, within limits. */
+    private fun scaled(value: Float, min: Float, max: Float) = value.coerceIn(min, max)
+
+    private fun RemoteViews.textSp(id: Int, sp: Float) = setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
+
     private fun progress(worked: Long, target: Long) =
         if (target > 0) (worked * 1000 / target).toInt().coerceIn(0, 1000) else 0
 
     // ---------- Check in / out ----------
 
-    private fun checkIn(context: Context, d: Data): RemoteViews {
-        val v = RemoteViews(context.packageName, R.layout.widget_checkin)
+    private fun checkIn(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
+        val row = heightDp < 100                       // 1-row strip: timer and button side by side
+        val v = RemoteViews(context.packageName, if (row) R.layout.widget_checkin_row else R.layout.widget_checkin)
+        if (row) {
+            val big = scaled(heightDp * 0.36f, 16f, 30f)
+            v.textSp(R.id.w_timer, big)
+            v.textSp(R.id.w_today_big, big)
+            v.setViewVisibility(R.id.w_status, if (heightDp >= 64) View.VISIBLE else View.GONE)
+        } else {
+            // the big number grows with the widget but always leaves room for the button
+            val big = scaled(min(widthDp * 0.19f, (heightDp - 112) * 0.55f), 20f, 56f)
+            v.textSp(R.id.w_timer, big)
+            v.textSp(R.id.w_today_big, big)
+            v.textSp(R.id.w_status, scaled(widthDp * 0.075f, 11f, 15f))
+            v.textSp(R.id.w_today_label, scaled(widthDp * 0.066f, 10f, 14f))
+        }
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MAIN))
         v.setOnClickPendingIntent(
             R.id.w_button,
@@ -171,7 +213,26 @@ object WidgetUpdater {
     // ---------- This week ----------
 
     private fun week(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
-        val v = RemoteViews(context.packageName, R.layout.widget_week)
+        val compact = widthDp < 230                         // too narrow for a chart
+        val tall = !compact && heightDp >= 200              // chart goes below the numbers
+        val v = RemoteViews(
+            context.packageName,
+            when {
+                compact -> R.layout.widget_week_compact
+                tall -> R.layout.widget_week_tall
+                else -> R.layout.widget_week
+            }
+        )
+        v.setViewVisibility(R.id.w_week_range, if (widthDp >= 170) View.VISIBLE else View.GONE)
+        v.textSp(
+            R.id.w_week_worked,
+            when {
+                compact -> scaled(widthDp * 0.14f, 18f, 30f)
+                tall -> scaled(widthDp * 0.09f, 26f, 40f)
+                else -> scaled(heightDp * 0.17f, 20f, 30f)
+            }
+        )
+        if (compact) v.setViewVisibility(R.id.w_week_today, if (heightDp >= 130) View.VISIBLE else View.GONE)
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_WEEK))
         val w = d.week
         val fmt = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
@@ -205,17 +266,25 @@ object WidgetUpdater {
                 isFuture = day.isAfter(today)
             )
         }
-        val chart = WeekBarsView(context).apply { setData(days, d.settings.dailyShareMillis) }
-        val chartW = ((widthDp - 28 - 12) * 1.1f / 2.1f).toInt()
-        val chartH = heightDp - 28 - 26
-        v.setImageViewBitmap(R.id.w_week_bars, render(context, chart, chartW, chartH))
+        if (!compact) {
+            val chart = WeekBarsView(context).apply { setData(days, d.settings.dailyShareMillis) }
+            val (chartW, chartH) = if (tall) {
+                (widthDp - 32) to (heightDp - 32 - 118)       // below header, numbers, bar and today line
+            } else {
+                ((widthDp - 28 - 12) * 1.1f / 2.1f).toInt() to (heightDp - 28 - 26)
+            }
+            // a chart taller than ~260dp only looks stretched: fitCenter keeps it in the middle
+            v.setImageViewBitmap(R.id.w_week_bars, render(context, chart, chartW, min(chartH, 260)))
+        }
         return v
     }
 
     // ---------- Month ----------
 
     private fun month(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
-        val v = RemoteViews(context.packageName, R.layout.widget_month)
+        val withCalendar = heightDp >= 170 && widthDp >= 170
+        val v = RemoteViews(context.packageName, if (withCalendar) R.layout.widget_month else R.layout.widget_month_compact)
+        v.textSp(R.id.w_month_percent, scaled(widthDp * 0.065f, 16f, 28f))
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MONTH))
         val m = d.month
         val locale = Locale.getDefault()
@@ -236,32 +305,40 @@ object WidgetUpdater {
                 summary.workDays, formatDuration(summary.totalMillis), formatDuration(m.targetMillis)
             )
         )
-        val map = MonthHeatmapView(context).apply {
-            setData(
-                m.month, d.settings.weekStart, d.settings.workDays.toSet(),
-                d.totals.filterKeys { YearMonth.from(it) == m.month },
-                d.settings.dailyShareMillis, d.now.toLocalDate()
-            )
+        if (withCalendar) {
+            val map = MonthHeatmapView(context).apply {
+                setData(
+                    m.month, d.settings.weekStart, d.settings.workDays.toSet(),
+                    d.totals.filterKeys { YearMonth.from(it) == m.month },
+                    d.settings.dailyShareMillis, d.now.toLocalDate()
+                )
+            }
+            // the calendar never needs more than 7 x 48dp cells: anything bigger is just empty space
+            v.setImageViewBitmap(R.id.w_month_heatmap, render(context, map, min(widthDp - 28, 340), min(heightDp - 28 - 66, 330)))
         }
-        v.setImageViewBitmap(R.id.w_month_heatmap, render(context, map, widthDp - 28, heightDp - 28 - 62))
         return v
     }
 
     // ---------- Today's entries ----------
 
-    private fun entries(context: Context, d: Data): RemoteViews {
+    private fun entries(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
         val v = RemoteViews(context.packageName, R.layout.widget_entries)
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_ENTRIES))
         val today = d.now.toLocalDate()
         val nowMillis = d.now.toEpochMillis()
         val list = d.sessions.filter { it.time.toLocalDate() == today }.sortedBy { it.time }
         val time = DateTimeFormatter.ofPattern("HH:mm")
-        val title = context.getString(R.string.widget_entries_title) + " · " +
+        val title = if (widthDp < 230) context.getString(R.string.widget_entries_title)
+        else context.getString(R.string.widget_entries_title) + " · " +
             today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))
         v.setTextViewText(R.id.w_entries_title, title)
         v.setTextViewText(R.id.w_entries_total, formatDuration(d.totals[today] ?: 0L))
 
-        val maxLines = 4
+        // lines of ~22dp below a ~50dp header; leave one line for "+ N more" when needed
+        val fit = ((heightDp - 28 - 26) / 22).coerceIn(1, 12)
+        val maxLines = if (list.size > fit) (fit - 1).coerceAtLeast(1) else fit
+        v.setInt(R.id.w_entries_list, "setMaxLines", maxLines)
+        v.textSp(R.id.w_entries_list, if (widthDp < 220) 12f else 14f)
         val missing = context.getString(R.string.time_missing)
         val lines = list.take(maxLines).map { s ->
             val inT = s.checkIn?.toLocalDateTime()?.format(time) ?: missing
@@ -272,7 +349,8 @@ object WidgetUpdater {
             }
             val dur = if (s.isComplete || s.isActive(nowMillis)) formatDuration(s.duration(nowMillis))
             else context.getString(R.string.no_value)
-            "${context.getString(R.string.session_range, inT, outT)}   $dur"
+            if (widthDp < 200) context.getString(R.string.session_range, inT, outT)   // narrow: times only
+            else "${context.getString(R.string.session_range, inT, outT)}   $dur"
         }
         v.setTextViewText(
             R.id.w_entries_list,
@@ -304,10 +382,10 @@ object WidgetUpdater {
 
     /** Draws a chart view into a bitmap for an ImageView in the widget. */
     fun render(context: Context, view: View, widthDp: Int, heightDp: Int): Bitmap {
-        val density = context.resources.displayMetrics.density
-        // Keep bitmaps small: RemoteViews has a size budget
+        // Keep bitmaps small (widgets have a memory budget): cap the size and the pixel density
+        val density = min(context.resources.displayMetrics.density, 2.5f)
         val w = (max(60, min(widthDp, 420)) * density).toInt()
-        val h = (max(50, min(heightDp, 320)) * density).toInt()
+        val h = (max(50, min(heightDp, 330)) * density).toInt()
         view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         view.layout(0, 0, w, h)
         val bitmap = createBitmap(w, h)
