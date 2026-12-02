@@ -420,4 +420,5 @@
         <item quantity="one">On — watching %d workplace</item>
         <item quantity="other">On — watching %d workplaces</item>
     </plurals>
+    <string name="report_col_note">Note</string>
 </resources>
