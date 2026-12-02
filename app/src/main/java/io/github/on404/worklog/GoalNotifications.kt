@@ -71,6 +71,7 @@ object GoalNotifier {
     }
 
     private fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return    // Android 6-7 have no channels
         val channel = NotificationChannel(
             CHANNEL_ID, context.getString(R.string.notif_channel_name), NotificationManager.IMPORTANCE_DEFAULT
         ).apply { description = context.getString(R.string.notif_channel_desc) }

@@ -90,10 +90,12 @@ object WidgetUpdater {
             val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && sizes.isNotEmpty()) {
                 // Android 12+: a layout for each size the widget can have (portrait and landscape);
                 // the launcher shows the right one instantly when the widget is resized or rotated.
-                RemoteViews(sizes.associateWith { build(context, cls, data, it.width.toInt(), it.height.toInt()) })
+                // The chart pictures of all sizes share one memory budget.
+                val perSize = bitmapBudget(context) / sizes.size
+                RemoteViews(sizes.associateWith { build(context, cls, data, it.width.toInt(), it.height.toInt(), perSize) })
             } else {
                 val (w, h) = sizeDp(options, cls)
-                build(context, cls, data, w, h)
+                build(context, cls, data, w, h, bitmapBudget(context))
             }
             manager.updateAppWidget(id, views)
         }
@@ -122,10 +124,13 @@ object WidgetUpdater {
     }
 
     /** Builds the views for one widget type (also used by the tests to render previews). */
-    fun build(context: Context, cls: Class<*>, data: Data, widthDp: Int, heightDp: Int): RemoteViews = when (cls) {
+    fun build(
+        context: Context, cls: Class<*>, data: Data, widthDp: Int, heightDp: Int,
+        maxBitmapBytes: Long = bitmapBudget(context) / 4
+    ): RemoteViews = when (cls) {
         CheckInWidget::class.java -> checkIn(context, data, widthDp, heightDp)
-        WeekWidget::class.java -> week(context, data, widthDp, heightDp)
-        MonthWidget::class.java -> month(context, data, widthDp, heightDp)
+        WeekWidget::class.java -> week(context, data, widthDp, heightDp, maxBitmapBytes)
+        MonthWidget::class.java -> month(context, data, widthDp, heightDp, maxBitmapBytes)
         else -> entries(context, data, widthDp, heightDp)
     }
 
@@ -251,7 +256,7 @@ object WidgetUpdater {
 
     // ---------- This week ----------
 
-    private fun week(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
+    private fun week(context: Context, d: Data, widthDp: Int, heightDp: Int, maxBytes: Long): RemoteViews {
         val tall = widthDp >= 150 && heightDp >= 220        // chart below the numbers
         val compact = !tall && (widthDp < 230 || heightDp < 140)   // no room for a readable chart
         val v = RemoteViews(
@@ -317,14 +322,14 @@ object WidgetUpdater {
                 ((widthDp - 28 - 12) * 1.1f / 2.1f).toInt() to (heightDp - 28 - 26)
             }
             // a chart taller than ~260dp only looks stretched: fitCenter keeps it in the middle
-            v.setImageViewBitmap(R.id.w_week_bars, render(context, chart, chartW, min(chartH, 330)))
+            v.setImageViewBitmap(R.id.w_week_bars, render(context, chart, chartW, min(chartH, 330), maxBytes))
         }
         return v
     }
 
     // ---------- Month ----------
 
-    private fun month(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
+    private fun month(context: Context, d: Data, widthDp: Int, heightDp: Int, maxBytes: Long): RemoteViews {
         val withCalendar = heightDp >= 220 && widthDp >= 200      // otherwise the calendar would be too small to read
         val v = RemoteViews(context.packageName, if (withCalendar) R.layout.widget_month else R.layout.widget_month_compact)
         v.setInt(R.id.w_month_summary, "setMaxLines", if (heightDp < 120) 1 else 2)
@@ -360,7 +365,7 @@ object WidgetUpdater {
                 )
             }
             // the calendar never needs more than 7 x 48dp cells: anything bigger is just empty space
-            v.setImageViewBitmap(R.id.w_month_heatmap, render(context, map, min(widthDp - 28, 340), min(heightDp - 28 - 66, 330)))
+            v.setImageViewBitmap(R.id.w_month_heatmap, render(context, map, min(widthDp - 28, 340), min(heightDp - 28 - 66, 330), maxBytes))
         }
         return v
     }
@@ -433,12 +438,25 @@ object WidgetUpdater {
         return (if (w > 0) w else defaults.first) to (if (h > 0) h else defaults.second)
     }
 
-    /** Draws a chart view into a bitmap for an ImageView in the widget. */
-    fun render(context: Context, view: View, widthDp: Int, heightDp: Int): Bitmap {
+    /**
+     * Android limits the memory of a widget's pictures to 6 bytes per screen pixel, all sizes
+     * together (from Android 17 an update over the limit is rejected). Stay well under it.
+     */
+    fun bitmapBudget(context: Context): Long {
+        val dm = context.resources.displayMetrics
+        return (6L * dm.widthPixels * dm.heightPixels * 6 / 10).coerceAtLeast(400_000L)
+    }
+
+    /** Draws a chart view into a bitmap for an ImageView in the widget, within [maxBytes]. */
+    fun render(context: Context, view: View, widthDp: Int, heightDp: Int, maxBytes: Long = Long.MAX_VALUE): Bitmap {
         // Keep bitmaps small (widgets have a memory budget): cap the size and the pixel density
-        val density = min(context.resources.displayMetrics.density, 2.5f)
-        val w = (max(60, min(widthDp, 420)) * density).toInt()
-        val h = (max(50, min(heightDp, 330)) * density).toInt()
+        val wDp = max(60, min(widthDp, 420))
+        val hDp = max(50, min(heightDp, 330))
+        var density = min(context.resources.displayMetrics.density, 2.5f)
+        val bytes = wDp * density * hDp * density * 4
+        if (bytes > maxBytes) density *= kotlin.math.sqrt(maxBytes / bytes)   // a little softer, never rejected
+        val w = (wDp * density).toInt().coerceAtLeast(1)
+        val h = (hDp * density).toInt().coerceAtLeast(1)
         view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         view.layout(0, 0, w, h)
         val bitmap = createBitmap(w, h)

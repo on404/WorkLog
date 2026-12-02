@@ -319,6 +319,12 @@ class WorkLogDeviceTest {
     }
 
     private fun saveToDownloads(bitmap: android.graphics.Bitmap, name: String) {
+        if (Build.VERSION.SDK_INT < 29) {
+            // Android 6-9: the app's own folder (CI pulls it with adb)
+            val dir = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)!!.apply { mkdirs() }
+            File(dir, "$name.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            return
+        }
         val values = android.content.ContentValues().apply {
             put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "$name.png")
             put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")

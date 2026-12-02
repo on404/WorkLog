@@ -65,7 +65,7 @@ class BlobView @JvmOverloads constructor(
 
     /** A ring that ripples out from the button: played on check in / check out. */
     fun pulse() {
-        if (!ValueAnimator.areAnimatorsEnabled()) return
+        if (!animationsOn()) return
         pulseAnimator.cancel()
         pulseAnimator.start()
     }
@@ -86,7 +86,7 @@ class BlobView @JvmOverloads constructor(
 
     private fun startIfAllowed() {
         // Off when the user (or a test run) turned animations off: avoids an endless redraw loop.
-        if (ValueAnimator.areAnimatorsEnabled() && !animator.isStarted) animator.start()
+        if (animationsOn() && !animator.isStarted) animator.start()
     }
 
     override fun onAttachedToWindow() {
@@ -159,4 +159,11 @@ class BlobView @JvmOverloads constructor(
         const val CALM_MS = 14_000L
         const val LIVELY_MS = 7_000L
     }
+
+    /** "Remove animations" (accessibility) turns the blob still. Android 6-7 read the setting directly. */
+    private fun animationsOn(): Boolean =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) ValueAnimator.areAnimatorsEnabled()
+        else android.provider.Settings.Global.getFloat(
+            context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+        ) != 0f
 }

@@ -1,6 +1,6 @@
 name: CI
 # Every push to main: build the release APK (unsigned), run unit tests + lint,
-# run the device tests on Android 11 and Android 16 emulators (with screenshots),
+# run the device tests on Android 6, 11 and 17 emulators (with screenshots),
 # and publish everything to the 'ci-output' branch.
 on:
   push:
@@ -48,8 +48,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # oldest supported (Android 6.0), Android 11, newest (Android 17)
+          - { api: 23, profile: "Nexus 5", tag: api23 }
           - { api: 30, profile: pixel_6, tag: api30 }
-          - { api: 36, profile: pixel_6, tag: api36 }
+          - { api: 37, profile: pixel_6, tag: api37 }
           # small phone (360 x 640 dp): every page must still fit without scrolling
           - { api: 36, profile: "Nexus 5", tag: api36-small }
     steps:
@@ -89,7 +91,7 @@ jobs:
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_3_month.png
             adb shell input swipe 900 1000 150 1000 600; sleep 2
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/light_4_entries.png
-            adb shell cmd uimode night yes; sleep 2
+            adb shell cmd uimode night yes || adb shell settings put secure ui_night_mode 2 || true; sleep 2
             adb shell am force-stop io.github.on404.worklog
             adb shell am start -W -n io.github.on404.worklog/.MainActivity; sleep 6
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_1_main.png
@@ -100,6 +102,7 @@ jobs:
             adb shell input swipe 900 1000 150 1000 600; sleep 2
             adb exec-out screencap -p > out/device-${{ matrix.tag }}/shots/dark_4_entries.png
             adb pull /sdcard/Download/ out/device-${{ matrix.tag }}/downloads || true
+            adb pull /sdcard/Android/data/io.github.on404.worklog/files/ out/device-${{ matrix.tag }}/downloads/app-files || true
             adb logcat -d -b crash > out/device-${{ matrix.tag }}/crash_log.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
