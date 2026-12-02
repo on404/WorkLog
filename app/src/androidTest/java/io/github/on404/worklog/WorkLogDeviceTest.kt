@@ -741,8 +741,9 @@ class WorkLogDeviceTest {
     // ---------- battery ----------
 
     private fun shell(cmd: String) {
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd).close()
-        Thread.sleep(500)
+        // read the whole output before closing, or Android 6 fails while writing it
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+        ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
     }
 
     @Test fun o1_battery_state_followsTheSystem() {
@@ -769,7 +770,7 @@ class WorkLogDeviceTest {
             waitUntilDisplayed(R.id.mainButton)
             sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_WEEK, false) }
             waitUntilDisplayed(R.id.settingsButton)
-            onView(withId(R.id.settingsButton)).perform(click())
+            sc.onActivity { it.findViewById<android.view.View>(R.id.settingsButton).performClick() }
             onView(withId(R.id.batteryStatus)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
             onView(withId(R.id.batteryStatus)).check(matches(withText(containsString("Optimized"))))
             onView(withId(R.id.batteryButton)).check(matches(isDisplayed()))
