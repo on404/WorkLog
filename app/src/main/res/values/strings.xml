@@ -170,8 +170,8 @@
     <string name="widget_status_on">Checked in · %s</string>
     <string name="widget_today_short">Today %1$s of %2$s</string>
     <string name="widget_today_off">Today %s · day off</string>
-    <string name="widget_week_today">Today\'s goal %1$s · %2$s left</string>
-    <string name="widget_week_today_done">Today\'s goal %s · done ✓</string>
+    <string name="widget_week_today">Today %1$s · %2$s left</string>
+    <string name="widget_week_today_done">Today %s · done ✓</string>
     <plurals name="widget_month_summary">
         <item quantity="one">%1$d work day · %2$s · goal %3$s</item>
         <item quantity="other">%1$d work days · %2$s · goal %3$s</item>
