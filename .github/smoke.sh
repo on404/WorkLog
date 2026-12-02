@@ -26,7 +26,9 @@ ui() {
 log() { echo "      $1: $(echo "$2" | tr '\n' ' ' | cut -c1-160)" >> "$R"; }
 node() { ui | grep "resource-id=\"$PKG:id/$1\"" | head -1; }
 text_of() { node "$1" | sed -n 's/.* text="\([^"]*\)".*/\1/p'; }
-has_text() { ui | grep -qF "text=\"$1\""; }
+# Busy emulators can be slow to show a dialog: look again for a few seconds.
+has_text() { for _ in 1 2 3 4 5; do ui | grep -qF "text=\"$1\"" && return 0; sleep 1; done; return 1; }
+seen() { for _ in 1 2 3 4 5; do ui | grep -qE "$1" && return 0; sleep 1; done; return 1; }
 tap_bounds() {
   local b
   b=$(echo "$1" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
@@ -35,8 +37,8 @@ tap_bounds() {
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
   sleep 2
 }
-tap_id() { tap_bounds "$(node "$1")"; }
-tap_text() { tap_bounds "$(ui | grep -F "text=\"$1\"" | head -1)"; }
+tap_id() { for _ in 1 2 3; do tap_bounds "$(node "$1")" && return 0; sleep 1; done; return 1; }
+tap_text() { for _ in 1 2 3; do tap_bounds "$(ui | grep -F "text=\"$1\"" | head -1)" && return 0; sleep 1; done; return 1; }
 check() {
   if eval "$2"; then echo "PASS  $1" >> "$R"; else echo "FAIL  $1" >> "$R"; FAILED=1; fi
 }
@@ -130,15 +132,15 @@ swipe_next
 tap_id downloadButton
 check "download offers PDF / Excel / CSV" 'has_text "PDF report" && has_text "Excel (.xlsx)" && has_text "CSV"'
 tap_text "PDF report"
-check "PDF report saved" 'ui | grep -qF "Report saved"'
+check "PDF report saved" 'seen "Report saved"'
 tap_text "Close"
 tap_id downloadButton
 tap_text "Excel (.xlsx)"
-check "Excel file saved" 'ui | grep -qF "work_report_"'
+check "Excel file saved" 'seen "work_report_.*xlsx"'
 tap_text "Close"
 swipe_next
 tap_id addButton
-check "add entry opens the date picker" 'ui | grep -qE "android:id/button1|resource-id=\"android:id/datePicker\""'
+check "add entry opens the date picker" 'seen "android:id/button1|resource-id=\"android:id/datePicker\""'
 adb shell input keyevent 4; sleep 2
 adb shell input keyevent 4; sleep 2
 check "no crashes during the whole run" '[ "$(crashes)" = "0" ]'
