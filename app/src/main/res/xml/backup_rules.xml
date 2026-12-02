@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6-11 device backup: entries and settings yes, the workplace location never -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="auto_check_in.xml" />
+</full-backup-content>
