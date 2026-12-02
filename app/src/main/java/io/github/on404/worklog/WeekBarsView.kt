@@ -100,9 +100,12 @@ class WeekBarsView @JvmOverloads constructor(
                 barPaint.color = if (goalMillis > 0 && d.millis >= goalMillis) done else accent
                 barPaint.alpha = if (d.inThisMonth) 255 else 120
                 canvas.drawRoundRect(rect, barW / 2, barW / 2, barPaint)
-                valuePaint.color = primaryText
-                valuePaint.alpha = if (d.inThisMonth) 255 else 140
-                canvas.drawText(shortHours(d.millis), cx, bottom - h - 5f * density, valuePaint)
+                // hour labels only when there is room for them (small widgets skip them)
+                if (slot >= 30f * density && chartH >= 70f * density) {
+                    valuePaint.color = primaryText
+                    valuePaint.alpha = if (d.inThisMonth) 255 else 140
+                    canvas.drawText(shortHours(d.millis), cx, bottom - h - 5f * density, valuePaint)
+                }
             }
             // day label
             labelPaint.color = if (d.isToday) accent else secondary
