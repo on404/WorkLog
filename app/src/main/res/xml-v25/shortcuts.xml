@@ -9,7 +9,7 @@
         android:shortcutShortLabel="@string/shortcut_toggle">
         <intent
             android:action="io.github.on404.worklog.action.SHORTCUT_TOGGLE"
-            android:targetClass="io.github.on404.worklog.MainActivity"
+            android:targetClass="io.github.on404.worklog.ShortcutActivity"
             android:targetPackage="io.github.on404.worklog" />
     </shortcut>
     <shortcut

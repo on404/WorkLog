@@ -593,16 +593,36 @@ class WorkLogDeviceTest {
 
     // ---------- app-icon shortcut ----------
 
-    @Test fun k1_shortcut_togglesOnce_evenAfterRotation() {
-        val intent = android.content.Intent(MainActivity.ACTION_SHORTCUT_TOGGLE)
-            .setClassName(ctx.packageName, MainActivity::class.java.name)
-        ActivityScenario.launch<MainActivity>(intent).use { sc ->
-            waitUntilDisplayed(R.id.mainButton)
-            onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
-            sc.recreate()
-            onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
+    @Test fun k1_shortcut_togglesWithoutOpeningTheApp() {
+        val toggle = android.content.Intent(ShortcutActivity.ACTION_TOGGLE)
+            .setClassName(ctx.packageName, ShortcutActivity::class.java.name)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        fun waitFor(atWork: Boolean) {
+            repeat(50) { if ((store.activeSession() != null) == atWork) return; Thread.sleep(100) }
+            assertEquals(atWork, store.activeSession() != null)
         }
-        assertEquals(1, store.all().size)
+        ctx.startActivity(toggle)
+        waitFor(atWork = true)
+        Thread.sleep(1500)                           // the shortcut screen closes by itself
+        ctx.startActivity(toggle)
+        waitFor(atWork = false)
+        assertTrue(store.all().single().isComplete)
+    }
+
+    @Test fun k2_otherApps_cantToggleThroughTheMainScreen() {
+        // the main screen is exported (launcher); the toggle action sent to it must do nothing
+        val intent = android.content.Intent(ShortcutActivity.ACTION_TOGGLE)
+            .setClassName(ctx.packageName, MainActivity::class.java.name)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            waitUntilDisplayed(R.id.mainButton)
+            onView(withId(R.id.mainButton)).check(matches(withText("CHECK IN")))
+        }
+        assertTrue(store.all().isEmpty())
+        // ShortcutActivity is not reachable from outside the app
+        val info = ctx.packageManager.getActivityInfo(
+            android.content.ComponentName(ctx, ShortcutActivity::class.java), 0
+        )
+        assertFalse(info.exported)
     }
 
     // ---------- Hebrew ----------

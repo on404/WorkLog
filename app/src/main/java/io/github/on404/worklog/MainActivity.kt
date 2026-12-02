@@ -365,11 +365,6 @@ class MainActivity : AppCompatActivity() {
         // reopened from Recents: the original shortcut intent comes again, don't repeat it
         if ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         when (action) {
-            ACTION_SHORTCUT_TOGGLE -> {
-                pager.setCurrentItem(PAGE_MAIN, false)
-                onMainButton()
-                ShortcutManagerCompat.reportShortcutUsed(this, "toggle")
-            }
             ACTION_SHORTCUT_ADD -> {
                 pager.setCurrentItem(PAGE_ENTRIES, false)
                 addManualEntry()
@@ -1016,7 +1011,6 @@ class MainActivity : AppCompatActivity() {
         const val PAGE_WEEK = 1
         const val PAGE_MONTH = 2
         const val PAGE_ENTRIES = 3
-        const val ACTION_SHORTCUT_TOGGLE = "io.github.on404.worklog.action.SHORTCUT_TOGGLE"
         const val ACTION_SHORTCUT_ADD = "io.github.on404.worklog.action.SHORTCUT_ADD"
         const val ACTION_SHORTCUT_WEEK = "io.github.on404.worklog.action.SHORTCUT_WEEK"
         const val ACTION_SHORTCUT_REPORT = "io.github.on404.worklog.action.SHORTCUT_REPORT"

@@ -37,6 +37,15 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- "Check in / out" app-icon shortcut: not exported, only the launcher's shortcut can start it -->
+        <activity
+            android:name=".ShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Quick Settings tile (Android 7+) -->
         <service
             android:name=".CheckInTileService"
