@@ -42,6 +42,9 @@ import java.time.YearMonth
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class WorkLogDeviceTest {
 
+    /** A stuck test fails after 3 minutes instead of holding up the whole run. */
+    @get:org.junit.Rule val timeout: org.junit.rules.Timeout = org.junit.rules.Timeout.seconds(180)
+
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val store get() = WorkStore(ctx)
     private val hour = 3_600_000L
