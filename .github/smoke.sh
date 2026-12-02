@@ -42,7 +42,10 @@ check() {
 }
 # Checked in or out? While checked in the app shows its "At work" notification (id 43).
 # (The screen dump can't be used on the main page then: the live timer changes it every second.)
-state() { if adb shell dumpsys notification 2>/dev/null | grep -qF "|$PKG|43|"; then echo in; else echo out; fi; }
+# (Only active notifications: the dump also lists recently removed ones, which don't count.)
+state() {
+  if adb shell dumpsys notification 2>/dev/null | grep "NotificationRecord(" | grep -qF "|$PKG|43|"; then echo in; else echo out; fi
+}
 # Taps a view found through the activity's view list (works while the timer ticks).
 tap_view() {
   local xy
@@ -50,16 +53,7 @@ tap_view() {
   adb shell input tap $xy
   sleep 3
 }
-# A slow emulator can turn a tap into a long-press (which opens "check in at…"): close it, tap again.
-toggle_main() {
-  local before
-  before=$(state)
-  tap_view mainButton
-  if [ "$(state)" = "$before" ]; then
-    adb shell input keyevent 4; sleep 2
-    tap_view mainButton
-  fi
-}
+toggle_main() { tap_view mainButton; }
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$PKG"; }
 swipe_next() { adb shell input swipe 900 1000 150 1000 500; sleep 2; }
 
