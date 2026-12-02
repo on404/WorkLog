@@ -445,4 +445,5 @@
         <item quantity="many">פועל — %d מקומות עבודה</item>
         <item quantity="other">פועל — %d מקומות עבודה</item>
     </plurals>
+    <string name="report_col_note">הערה</string>
 </resources>

@@ -40,11 +40,12 @@ object SheetExport {
                     p.employer.takeIf { it.isNotBlank() }?.let { c.getString(R.string.report_employer, it) },
                     job?.let { c.getString(R.string.report_job, it) }
                 )
-                return Labels(note = c.getString(R.string.entry_note), about = about,
+                return Labels(
                     c.getString(R.string.report_col_date), c.getString(R.string.report_col_in),
                     c.getString(R.string.report_col_out), c.getString(R.string.report_col_hours),
                     c.getString(R.string.report_col_decimal), c.getString(R.string.report_work_days),
-                    c.getString(R.string.report_total_hours), c.isRtl()
+                    c.getString(R.string.report_total_hours), c.isRtl(),
+                    note = c.getString(R.string.report_col_note), about = about
                 )
             }
         }
