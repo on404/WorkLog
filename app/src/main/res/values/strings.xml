@@ -156,4 +156,32 @@
     <string name="notif_channel_desc">Tells you when you have worked today\'s goal</string>
     <string name="notif_goal_title">Today\'s goal reached 🎉</string>
     <string name="notif_goal_text">You worked %1$s today (goal %2$s). This week: %3$s of %4$s. You can check out whenever you\'re ready.</string>
+
+    <!-- Home-screen widgets -->
+    <string name="widget_checkin_name">Check in / out</string>
+    <string name="widget_checkin_desc">Check in or out from the home screen, with a live timer and today\'s progress</string>
+    <string name="widget_week_name">This week</string>
+    <string name="widget_week_desc">Weekly goal, today\'s goal and hours per day</string>
+    <string name="widget_month_name">Month</string>
+    <string name="widget_month_desc">Monthly goal and a calendar of the hours you worked</string>
+    <string name="widget_entries_name">Today\'s entries</string>
+    <string name="widget_entries_desc">Today\'s check-ins and check-outs with the day total</string>
+    <string name="widget_status_off">Not checked in</string>
+    <string name="widget_status_on">Checked in · %s</string>
+    <string name="widget_today_short">Today %1$s of %2$s</string>
+    <string name="widget_today_off">Today %s · day off</string>
+    <string name="widget_week_today">Today\'s goal %1$s · %2$s left</string>
+    <string name="widget_week_today_done">Today\'s goal %s · done ✓</string>
+    <plurals name="widget_month_summary">
+        <item quantity="one">%1$d work day · %2$s · goal %3$s</item>
+        <item quantity="other">%1$d work days · %2$s · goal %3$s</item>
+    </plurals>
+    <string name="widget_entries_title">Today</string>
+    <string name="widget_entries_empty">No entries yet today</string>
+    <plurals name="widget_entries_more">
+        <item quantity="one">+ %d more</item>
+        <item quantity="other">+ %d more</item>
+    </plurals>
+    <string name="widget_sample_hours" translatable="false">4h 00m</string>
+    <string name="widget_sample_percent" formatted="false" translatable="false">48%</string>
 </resources>

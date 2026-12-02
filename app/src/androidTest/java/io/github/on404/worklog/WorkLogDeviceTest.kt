@@ -263,6 +263,91 @@ class WorkLogDeviceTest {
         }
     }
 
+    // ---------- home-screen widgets ----------
+
+    /** Inflates a widget the way a launcher does, draws it, and saves a PNG to Downloads for review. */
+    private fun renderWidget(cls: Class<*>, widthDp: Int, heightDp: Int, name: String) {
+        val data = WidgetUpdater.Data(ctx, LocalDateTime.now())
+        val views = WidgetUpdater.build(ctx, cls, data, widthDp, heightDp)
+        val density = ctx.resources.displayMetrics.density
+        val w = (widthDp * density).toInt()
+        val h = (heightDp * density).toInt()
+        var bitmap: android.graphics.Bitmap? = null
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val host = android.widget.FrameLayout(ctx)
+            val v = views.apply(ctx, host)          // throws if the layout isn't allowed in a widget
+            v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+            v.layout(0, 0, w, h)
+            val pad = (12 * density).toInt()
+            val b = android.graphics.Bitmap.createBitmap(w + 2 * pad, h + 2 * pad, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(b)
+            c.drawColor(android.graphics.Color.parseColor("#7C8DB5"))   // stand-in for a wallpaper
+            c.translate(pad.toFloat(), pad.toFloat())
+            v.draw(c)
+            bitmap = b
+        }
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "$name.png")
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+        }
+        val resolver = ctx.contentResolver
+        resolver.delete(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME}=?", arrayOf("$name.png"))
+        val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+        resolver.openOutputStream(uri)!!.use { bitmap!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun seedWidgetData(activeNow: Boolean) {
+        val now = System.currentTimeMillis()
+        val today = LocalDateTime.now().toLocalDate()
+        val yesterday = today.minusDays(1)
+        if (YearMonth.from(yesterday) == YearMonth.from(today)) {
+            store.addFull(yesterday.atTime(8, 5).toEpochMillis(), yesterday.atTime(16, 50).toEpochMillis())
+        }
+        store.addFull(now - 5 * hour, now - 3 * hour)
+        if (activeNow) store.checkIn(now - 2 * hour)
+    }
+
+    @Test fun f1_widgets_buildInflateAndRender() {
+        seedWidgetData(activeNow = true)
+        renderWidget(CheckInWidget::class.java, 170, 170, "widget_checkin_working")
+        renderWidget(WeekWidget::class.java, 340, 170, "widget_week")
+        renderWidget(MonthWidget::class.java, 340, 250, "widget_month")
+        renderWidget(EntriesWidget::class.java, 340, 170, "widget_entries")
+        store.checkOut()
+        renderWidget(CheckInWidget::class.java, 170, 170, "widget_checkin_off")
+        // a narrow/short size must also work
+        renderWidget(WeekWidget::class.java, 250, 110, "widget_week_small")
+    }
+
+    @Test fun f2_widget_button_checksInAndOut() {
+        val receiver = WidgetActionReceiver()
+        val toggle = android.content.Intent(ctx, WidgetActionReceiver::class.java)
+            .setAction(WidgetActionReceiver.ACTION_TOGGLE)
+        receiver.onReceive(ctx, toggle)
+        assertNotNull(store.activeSession())
+        receiver.onReceive(ctx, toggle)
+        assertNull(store.activeSession())
+        assertTrue(store.all().single().isComplete)
+        // anything else is ignored
+        receiver.onReceive(ctx, android.content.Intent("something.else"))
+        assertEquals(1, store.all().size)
+    }
+
+    @Test fun f3_widget_opensRequestedPage() {
+        val intent = android.content.Intent(ctx, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_PAGE, MainActivity.PAGE_MONTH)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            waitUntilDisplayed(R.id.downloadButton)
+        }
+        val bad = android.content.Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_PAGE, 99)
+        ActivityScenario.launch<MainActivity>(bad).use {
+            waitUntilDisplayed(R.id.mainButton)              // out-of-range page is ignored
+        }
+    }
+
     // ---------- demo data left on the device for screenshots (runs last) ----------
 
     @Test fun z_seedDemoDataAndExportLastMonth() {

@@ -149,6 +149,7 @@ class MainActivity : AppCompatActivity() {
         pager = findViewById(R.id.pager)
         pageIndicator = findViewById(R.id.pageIndicator)
         setUpPages()
+        openRequestedPage(intent)
 
         greetingText = view(R.id.greetingText)
         dateText = view(R.id.dateText)
@@ -359,6 +360,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openRequestedPage(intent)
+    }
+
+    /** A widget asked for a specific page: show it (anything out of range is ignored). */
+    private fun openRequestedPage(intent: Intent?) {
+        val page = intent?.getIntExtra(EXTRA_PAGE, -1) ?: -1
+        if (page in pages.indices) pager.setCurrentItem(page, false)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_MONTH, shownMonth.toString())
@@ -440,6 +453,7 @@ class MainActivity : AppCompatActivity() {
         refreshBanner()
         tick()
         GoalScheduler.reschedule(this)
+        WidgetUpdater.updateAll(this)
     }
 
     private fun refreshStatus() {
@@ -1020,5 +1034,11 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_MONTH = "shown_month"
+        /** Opens the app on a page (used by the home-screen widgets). */
+        const val EXTRA_PAGE = "io.github.on404.worklog.extra.PAGE"
+        const val PAGE_MAIN = 0
+        const val PAGE_WEEK = 1
+        const val PAGE_MONTH = 2
+        const val PAGE_ENTRIES = 3
     }
 }
