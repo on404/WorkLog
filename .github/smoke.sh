@@ -40,6 +40,16 @@ tap_text() { tap_bounds "$(ui | grep -F "text=\"$1\"" | head -1)"; }
 check() {
   if eval "$2"; then echo "PASS  $1" >> "$R"; else echo "FAIL  $1" >> "$R"; FAILED=1; fi
 }
+# Checked in or out? While checked in the app shows its "At work" notification (id 43).
+# (The screen dump can't be used on the main page then: the live timer changes it every second.)
+state() { if adb shell dumpsys notification 2>/dev/null | grep -qF "|$PKG|43|"; then echo in; else echo out; fi; }
+# Taps a view found through the activity's view list (works while the timer ticks).
+tap_view() {
+  local xy
+  xy=$(adb shell dumpsys activity top 2>/dev/null | python3 "$(dirname "$0")/viewpos.py" "$1") || return 1
+  adb shell input tap $xy
+  sleep 3
+}
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$PKG"; }
 swipe_next() { adb shell input swipe 900 1000 150 1000 500; sleep 2; }
 
@@ -49,27 +59,32 @@ adb shell am start -W -n $PKG/.MainActivity > /dev/null
 sleep 6
 
 echo "== QA (shrunk release build) ==" >> "$R"
-S1=$(text_of mainButton)
-check "app opens, main button shows '$S1'" '[ -n "$S1" ]'
-tap_id mainButton
-S2=$(text_of mainButton)
-check "tap: '$S1' -> '$S2'" '[ -n "$S2" ] && [ "$S2" != "$S1" ]'
-tap_id mainButton
-S3=$(text_of mainButton)
-check "tap again: back to '$S1'" '[ "$S3" = "$S1" ]'
+check "app opens (main button found)" 'adb shell dumpsys activity top | python3 "$(dirname "$0")/viewpos.py" mainButton > /dev/null'
+S1=$(state)
+tap_view mainButton
+S2=$(state)
+check "tap the big button: checked $S1 -> $S2" '[ "$S2" != "$S1" ]'
+tap_view mainButton
+S3=$(state)
+check "tap again: back to checked $S1" '[ "$S3" = "$S1" ]'
 
+ROOT=$(adb shell id 2>/dev/null | grep -c "uid=0")
+if [ "$ROOT" != "0" ]; then
+  echo "== Security: SKIPPED here (adb runs as root on this test image, so it can open anything;" >> "$R"
+  echo "   the same checks run on the Android 11, 16 and 17 images where adb is a normal user) ==" >> "$R"
+else
 echo "== Security: other apps can't check you in or out ==" >> "$R"
 OUTP=$(adb shell am start -n $PKG/.ShortcutActivity -a $PKG.action.SHORTCUT_TOGGLE 2>&1)
 check "private shortcut screen refuses outside callers" 'echo "$OUTP" | grep -qiE "not exported|Permission Denial|SecurityException"'
 log "am start ShortcutActivity" "$OUTP"
 adb shell am start -n $PKG/.MainActivity -a $PKG.action.SHORTCUT_TOGGLE > /dev/null 2>&1; sleep 3
-check "toggle action sent to the main screen does nothing" '[ "$(text_of mainButton)" = "$S1" ]'
+check "toggle action sent to the main screen does nothing" '[ "$(state)" = "$S1" ]'
 adb shell am broadcast -n $PKG/.WidgetActionReceiver -a $PKG.action.TOGGLE_CHECK_IN > /dev/null 2>&1
 adb shell am broadcast -n $PKG/.WidgetActionReceiver -a $PKG.action.CHECK_OUT > /dev/null 2>&1
 adb shell am broadcast -n $PKG/.WidgetActionReceiver -a $PKG.action.UNDO_AUTO > /dev/null 2>&1
 sleep 3
 adb shell am start -n $PKG/.MainActivity > /dev/null 2>&1; sleep 3
-check "widget/notification buttons can't be pressed from outside" '[ "$(text_of mainButton)" = "$S1" ]'
+check "widget/notification buttons can't be pressed from outside" '[ "$(state)" = "$S1" ]'
 OUTB=$(adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $PKG/.RescheduleReceiver 2>&1)
 # Apps can never send this system message. Older Android lets adb (more rights than apps) send it;
 # then it must at least be harmless: it only sets the reminders again.
@@ -99,6 +114,7 @@ FLAGS=$(adb shell dumpsys package $PKG | grep -E "pkgFlags|flags=" | head -3)
 check "no DEBUGGABLE flag" '! echo "$FLAGS" | grep -q DEBUGGABLE'
 PERMS=$(adb shell dumpsys package $PKG | grep -E "android.permission.INTERNET" | head -1)
 check "no internet permission" '[ -z "$PERMS" ]'
+fi
 
 echo "== QA: pages, settings, downloads ==" >> "$R"
 swipe_next
