@@ -13,7 +13,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
-import java.util.Locale
 import kotlin.math.min
 
 /**
@@ -99,11 +98,16 @@ class MonthHeatmapView @JvmOverloads constructor(
         val radius = cell * 0.28f
         dayPaint.textSize = min(13f * density, cell * 0.36f)
 
+        // Hebrew: the calendar runs right to left
+        val rtl = context.isRtl()
+        fun col(c: Int) = if (rtl) 6 - c else c
+
         // weekday letters
+        val locale = context.appLocale()
         for (c in 0 until 7) {
             val dow = weekStart.plus(c.toLong())
-            val label = dow.getDisplayName(TextStyle.NARROW, Locale.getDefault())
-            canvas.drawText(label, left + cell * c + cell / 2, headerH - 6f * density, headPaint)
+            val label = dow.getDisplayName(TextStyle.NARROW, locale)
+            canvas.drawText(label, left + cell * col(c) + cell / 2, headerH - 6f * density, headPaint)
         }
 
         val lead = (month.atDay(1).dayOfWeek.value - weekStart.value + 7) % 7
@@ -112,7 +116,7 @@ class MonthHeatmapView @JvmOverloads constructor(
             val r = index / 7
             val c = index % 7
             val date = month.atDay(d)
-            val x = left + c * cell
+            val x = left + col(c) * cell
             val y = top + r * cell
             rect.set(x + gap, y + gap, x + cell - gap, y + cell - gap)
 

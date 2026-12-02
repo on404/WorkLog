@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hebrew (values-iw is the folder Android uses for Hebrew on every version) -->
+<resources>
+    <string name="app_name">יומן עבודה</string>
+
+    <!-- Layout labels -->
+    <string name="work_days">ימי עבודה</string>
+    <string name="total_hours">סך השעות</string>
+    <string name="download_pdf">הורדת דוח PDF</string>
+    <string name="entries">רשומות</string>
+    <string name="add">הוספה</string>
+    <string name="download">הורדה</string>
+    <string name="no_entries">אין עדיין רשומות בחודש הזה</string>
+    <string name="prev_month">החודש הקודם</string>
+    <string name="next_month">החודש הבא</string>
+    <string name="long_press_hint">לחיצה ארוכה על הכפתור לבחירת שעה אחרת</string>
+
+    <!-- Header -->
+    <string name="greeting_morning">בוקר טוב 👋</string>
+    <string name="greeting_afternoon">צהריים טובים 👋</string>
+    <string name="greeting_evening">ערב טוב 👋</string>
+
+    <!-- Main button and status -->
+    <string name="btn_check_in">כניסה</string>
+    <string name="btn_check_out">יציאה</string>
+    <string name="status_not_checked_in">לא נרשמה כניסה</string>
+    <string name="hint_start">לחצו על הכפתור כשאתם מתחילים לעבוד</string>
+    <plurals name="status_checked_out_sessions">
+        <item quantity="one">נרשמה יציאה · משמרת אחת היום</item>
+        <item quantity="two">נרשמה יציאה · %d משמרות היום</item>
+        <item quantity="many">נרשמה יציאה · %d משמרות היום</item>
+        <item quantity="other">נרשמה יציאה · %d משמרות היום</item>
+    </plurals>
+    <string name="hint_break">בהפסקה? לחצו כדי להיכנס שוב</string>
+    <string name="status_checked_in_at">כניסה ב־%s</string>
+
+    <!-- Entries list -->
+    <plurals name="day_sessions">
+        <item quantity="one">משמרת אחת</item>
+        <item quantity="two">%d משמרות</item>
+        <item quantity="many">%d משמרות</item>
+        <item quantity="other">%d משמרות</item>
+    </plurals>
+    <string name="day_break">הפסקה %s</string>
+    <string name="session_range">%1$s  ←  %2$s</string>
+    <string name="session_next_day">%s (+1)</string>
+    <string name="session_now">עכשיו</string>
+    <string name="in_progress">בעבודה</string>
+    <string name="only_check_in">כניסה בלבד · לחצו להוספת יציאה</string>
+    <string name="only_check_out">יציאה בלבד · לחצו להוספת כניסה</string>
+
+    <!-- Report -->
+    <string name="banner_ready">הדוח של %s מוכן</string>
+    <string name="no_entries_month">אין עדיין רשומות ב%s</string>
+    <string name="report_saved_title">הדוח נשמר ✅</string>
+    <string name="report_saved_msg">%s נשמר בתיקיית ההורדות.</string>
+    <string name="open">פתיחה</string>
+    <string name="share">שיתוף</string>
+    <string name="close">סגירה</string>
+    <string name="share_report">שיתוף הדוח</string>
+    <string name="no_pdf_viewer">לא נמצאה אפליקציה לפתיחת PDF — נסו לשתף</string>
+    <string name="report_error">לא ניתן ליצור את הדוח: %s</string>
+
+    <!-- Edit / add / delete -->
+    <string name="change_check_in">שינוי שעת כניסה</string>
+    <string name="add_check_in">הוספת שעת כניסה</string>
+    <string name="change_check_out">שינוי שעת יציאה</string>
+    <string name="add_check_out">הוספת שעת יציאה</string>
+    <string name="delete_entry">מחיקת הרשומה</string>
+    <string name="delete_title">למחוק את הרשומה?</string>
+    <string name="delete_msg">אי אפשר לבטל את זה.</string>
+    <string name="delete">מחיקה</string>
+    <string name="cancel">ביטול</string>
+    <string name="entry_deleted">הרשומה נמחקה</string>
+    <string name="add_both">כניסה ויציאה</string>
+    <string name="add_in_only">כניסה בלבד</string>
+    <string name="add_out_only">יציאה בלבד</string>
+    <string name="add_to_date">הוספה ל־%s</string>
+    <string name="pick_check_in">שעת כניסה</string>
+    <string name="pick_check_out">שעת יציאה</string>
+    <string name="pick_check_in_at">כניסה בשעה…</string>
+    <string name="pick_check_out_at">יציאה בשעה…</string>
+
+    <!-- Messages -->
+    <string name="err_in_future">הכניסה לא יכולה להיות בעתיד</string>
+    <string name="err_out_future">היציאה לא יכולה להיות בעתיד</string>
+    <string name="err_in_before_out">הכניסה צריכה להיות לפני היציאה</string>
+    <string name="err_out_after_in">היציאה צריכה להיות אחרי הכניסה (%s)</string>
+    <string name="snack_checked_in">נכנסת ב־%s — יום מוצלח! ☀️</string>
+    <string name="snack_checked_out">יצאת ב־%1$s — עבדת %2$s 👏</string>
+    <string name="snack_in_joined_today">הכניסה %s נוספה ליציאה של היום</string>
+    <string name="snack_checked_in_plain">נכנסת ב־%s</string>
+    <string name="entry_added">נוספה רשומה ל־%s</string>
+    <string name="in_joined">הכניסה נוספה ליציאה הקיימת</string>
+    <string name="in_added">כניסה %1$s נוספה ל־%2$s</string>
+    <string name="out_joined">היציאה נוספה לכניסה הפתוחה</string>
+    <string name="out_added">יציאה %1$s נוספה ל־%2$s</string>
+
+    <!-- Weekly goal card -->
+    <string name="week_title">השבוע</string>
+    <string name="week_subtitle">%1$s · %2$s</string>
+    <plurals name="week_subtitle_partial">
+        <item quantity="one">%1$s · %2$d מתוך יום עבודה %3$d בחודש הזה</item>
+        <item quantity="two">%1$s · %2$d מתוך %3$d ימי עבודה בחודש הזה</item>
+        <item quantity="many">%1$s · %2$d מתוך %3$d ימי עבודה בחודש הזה</item>
+        <item quantity="other">%1$s · %2$d מתוך %3$d ימי עבודה בחודש הזה</item>
+    </plurals>
+    <string name="week_of_target">מתוך %s</string>
+    <string name="today_goal">היעד להיום</string>
+    <string name="left_today">נשאר היום</string>
+    <string name="day_off">יום חופש</string>
+    <string name="goal_done">הושלם ✓</string>
+    <string name="settings">הגדרות</string>
+    <plurals name="forecast_days">
+        <item quantity="one">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום העבודה האחרון.</item>
+        <item quantity="two">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>
+        <item quantity="many">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>
+        <item quantity="other">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>
+    </plurals>
+    <string name="forecast_last_day">אם תפסיקו עכשיו, יחסרו לכם %1$s מתוך %2$s השבוע.</string>
+    <string name="forecast_reached">היעד השבועי הושג 🎉</string>
+    <string name="forecast_no_workdays">אין ימי עבודה בחלק הזה של השבוע. הספירה של החודש החדש מתחילה ביום העבודה הבא.</string>
+    <string name="forecast_reached_extra">היעד השבועי הושג 🎉 %s נוספות השבוע.</string>
+    <string name="today_of_goal">היום: %1$s מתוך %2$s</string>
+    <string name="today_day_off">היום: %s · יום חופש</string>
+
+    <!-- Pages -->
+    <string name="page_of">עמוד %1$d מתוך %2$d</string>
+    <string name="today_left_line">נשארו %s עד היעד של היום</string>
+    <string name="today_goal_reached_line">היעד של היום הושג ✓</string>
+    <string name="percent">%d%%</string>
+    <string name="month_progress_value">%1$s מתוך יעד של %2$s החודש</string>
+
+    <!-- Monthly goal (app only) -->
+    <plurals name="month_forecast">
+        <item quantity="one">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום העבודה האחרון.</item>
+        <item quantity="two">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>
+        <item quantity="many">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>
+        <item quantity="other">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>
+    </plurals>
+    <string name="month_forecast_last_day">אם תפסיקו עכשיו, יחסרו לכם %s החודש.</string>
+    <string name="month_reached">היעד החודשי הושג 🎉</string>
+    <string name="month_reached_extra">היעד החודשי הושג 🎉 %s נוספות.</string>
+    <string name="month_past_short">החודש הסתיים %s מתחת ליעד.</string>
+    <string name="month_no_workdays">אין ימי עבודה בחודש הזה.</string>
+
+    <!-- Settings dialog -->
+    <string name="settings_title">הגדרות</string>
+    <string name="settings_weekly_hours">שעות בשבוע</string>
+    <string name="settings_work_days">ימי עבודה בשבוע</string>
+    <string name="settings_week_starts">השבוע מתחיל ביום</string>
+    <string name="settings_notify">התראה כשאני מגיע ליעד של היום</string>
+    <string name="settings_preview">ימי עבודה: %1$s · יעד יומי: %2$s</string>
+    <string name="settings_invalid_all">יש להזין שעות שבועיות בין 1 ל־100, ושעות לתזכורת בין 1 ל־20</string>
+    <string name="days_5">5 ימים</string>
+    <string name="days_6">6 ימים</string>
+    <string name="save">שמירה</string>
+    <string name="settings_saved">נשמר</string>
+    <string name="notif_denied">ההתראות כבויות. אפשר להפעיל אותן בהגדרות הטלפון.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">יעד יומי</string>
+    <string name="notif_channel_desc">מודיע כשעבדתם את היעד של היום</string>
+    <string name="notif_goal_title">היעד של היום הושג 🎉</string>
+    <string name="notif_goal_text">עבדתם היום %1$s (יעד %2$s). השבוע: %3$s מתוך %4$s. אפשר לצאת מתי שנוח לכם.</string>
+
+    <!-- Settings sections -->
+    <string name="settings_section_week">שבוע העבודה</string>
+    <string name="settings_section_notifications">התראות</string>
+    <string name="settings_ongoing">התראה עם טיימר כשאני בעבודה</string>
+    <string name="settings_reminder">תזכורת אם שכחתי לצאת</string>
+    <string name="settings_reminder_hours">תזכורת אחרי (שעות בעבודה)</string>
+    <string name="settings_section_auto">אוטומטי</string>
+    <string name="settings_add_tile">הוספת אריח כניסה להגדרות המהירות</string>
+    <string name="tile_added">האריח נוסף להגדרות המהירות</string>
+    <string name="settings_section_language">שפה</string>
+    <string name="lang_system">שפת הטלפון</string>
+    <string name="settings_section_data">הנתונים שלך</string>
+    <string name="undo">ביטול</string>
+
+    <!-- Timer notification and reminder -->
+    <string name="channel_at_work">בעבודה</string>
+    <string name="channel_at_work_desc">התראה שקטה עם טיימר בזמן שאתם בעבודה</string>
+    <string name="channel_reminder">תזכורת יציאה</string>
+    <string name="channel_reminder_desc">מזכיר אם אתם עדיין רשומים בעבודה אחרי שעות רבות</string>
+    <string name="channel_auto">כניסה אוטומטית</string>
+    <string name="channel_auto_desc">מודיע כשנרשמה כניסה או יציאה לפי מיקום</string>
+    <string name="notif_at_work_title">בעבודה</string>
+    <string name="notif_at_work_since">מ־%s</string>
+    <string name="notif_at_work_goal_at">היעד של היום ב־%s</string>
+    <string name="action_check_out">יציאה</string>
+    <string name="action_check_out_now">יציאה עכשיו</string>
+    <string name="action_still_working">עדיין עובד</string>
+    <string name="notif_forgot_title">עדיין בעבודה?</string>
+    <string name="notif_forgot_text">נכנסת ב־%1$s, לפני %2$s. שכחת לצאת? לחצו לתיקון השעה.</string>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_check_in">כניסה</string>
+    <string name="tile_at_work">בעבודה</string>
+    <string name="tile_since">מ־%s</string>
+    <string name="tile_not_at_work">לא בעבודה</string>
+    <string name="tile_desc_in">כניסה לעבודה</string>
+    <string name="tile_desc_out">בעבודה, %s. לחצו ליציאה</string>
+
+    <!-- App-icon shortcuts -->
+    <string name="shortcut_toggle">כניסה / יציאה</string>
+    <string name="shortcut_toggle_long">כניסה או יציאה עכשיו</string>
+    <string name="shortcut_add">הוספת רשומה</string>
+    <string name="shortcut_add_long">הוספת כניסה או יציאה</string>
+    <string name="shortcut_week_long">השעות של השבוע</string>
+    <string name="shortcut_report">דוח</string>
+    <string name="shortcut_report_long">דוח חודשי</string>
+
+    <!-- Download formats -->
+    <string name="download_as">הורדה בתור</string>
+    <string name="format_pdf">דוח PDF</string>
+    <string name="format_excel">Excel (‎.xlsx)</string>
+    <string name="format_csv">CSV</string>
+    <string name="no_file_viewer">לא נמצאה אפליקציה לפתיחת הקובץ — נסו לשתף</string>
+
+    <!-- Report file (PDF / Excel / CSV): days and hours only -->
+    <string name="report_title">דוח שעות עבודה</string>
+    <string name="report_generated">הופק %s</string>
+    <string name="report_col_date">תאריך</string>
+    <string name="report_col_in">כניסה</string>
+    <string name="report_col_out">יציאה</string>
+    <string name="report_col_hours">שעות</string>
+    <string name="report_col_decimal">שעות (עשרוני)</string>
+    <string name="report_no_entries">אין רשומות בחודש הזה.</string>
+    <string name="report_day_total">סך היום · %d משמרות</string>
+    <string name="report_missing">— חסר</string>
+    <string name="report_summary">סיכום</string>
+    <string name="report_work_days">מספר ימי עבודה</string>
+    <string name="report_total_hours">סך שעות העבודה</string>
+    <string name="report_hours_unit">ש׳</string>
+    <plurals name="report_incomplete">
+        <item quantity="one">רשומה אחת לא שלמה (חסרה כניסה או יציאה) לא נספרה</item>
+        <item quantity="two">%d רשומות לא שלמות (חסרה כניסה או יציאה) לא נספרו</item>
+        <item quantity="many">%d רשומות לא שלמות (חסרה כניסה או יציאה) לא נספרו</item>
+        <item quantity="other">%d רשומות לא שלמות (חסרה כניסה או יציאה) לא נספרו</item>
+    </plurals>
+    <string name="report_page">עמוד %d</string>
+
+    <!-- Back up / restore -->
+    <string name="backup">גיבוי</string>
+    <string name="restore">שחזור</string>
+    <string name="backup_saved">הגיבוי נשמר (%d רשומות)</string>
+    <string name="backup_failed">לא ניתן לשמור את הגיבוי: %s</string>
+    <string name="backup_err_not_backup">הקובץ הזה אינו גיבוי של יומן עבודה</string>
+    <string name="backup_err_newer">הגיבוי הזה מגרסה חדשה יותר של האפליקציה. עדכנו אותה קודם.</string>
+    <string name="backup_err_too_big">הקובץ גדול מדי בשביל גיבוי של יומן עבודה</string>
+    <string name="restore_title">לשחזר את הגיבוי?</string>
+    <plurals name="restore_question">
+        <item quantity="one">בגיבוי יש רשומה אחת. כרגע יש לכם %2$d.\n\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>
+        <item quantity="two">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\n\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>
+        <item quantity="many">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\n\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>
+        <item quantity="other">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\n\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>
+    </plurals>
+    <plurals name="restore_skipped">
+        <item quantity="one">רשומה אחת בקובץ אינה תקינה ותדולג.</item>
+        <item quantity="two">%d רשומות בקובץ אינן תקינות וידולגו.</item>
+        <item quantity="many">%d רשומות בקובץ אינן תקינות וידולגו.</item>
+        <item quantity="other">%d רשומות בקובץ אינן תקינות וידולגו.</item>
+    </plurals>
+    <string name="restore_replace">החלפה</string>
+    <string name="restore_merge">הוספה</string>
+    <plurals name="restore_done_replace">
+        <item quantity="one">שוחזרה רשומה אחת</item>
+        <item quantity="two">שוחזרו %d רשומות</item>
+        <item quantity="many">שוחזרו %d רשומות</item>
+        <item quantity="other">שוחזרו %d רשומות</item>
+    </plurals>
+    <plurals name="restore_done_merge">
+        <item quantity="one">נוספה רשומה אחת</item>
+        <item quantity="two">נוספו %d רשומות</item>
+        <item quantity="many">נוספו %d רשומות</item>
+        <item quantity="other">נוספו %d רשומות</item>
+    </plurals>
+    <string name="restore_undone">השחזור בוטל</string>
+
+    <!-- Auto check-in by location -->
+    <string name="auto_title">כניסה אוטומטית לפי מיקום</string>
+    <string name="auto_explain">כניסה אוטומטית כשאתם מגיעים לעבודה ויציאה כשאתם עוזבים. בכל פעם תקבלו התראה עם אפשרות ביטול.</string>
+    <string name="auto_switch">רישום כניסה ויציאה אוטומטי</string>
+    <string name="auto_set_place">המיקום הנוכחי שלי הוא מקום העבודה</string>
+    <string name="auto_radius">אזור סביב מקום העבודה</string>
+    <string name="radius_100">100 מ׳</string>
+    <string name="radius_200">200 מ׳</string>
+    <string name="radius_400">400 מ׳</string>
+    <string name="auto_privacy">רק המיקום של מקום העבודה נשמר, בטלפון הזה. המיקום שלכם אף פעם לא נשמר, לא משותף ולא נשלח לשום מקום. נדרשים שירותי Google Play.</string>
+    <string name="auto_state_off">כבוי</string>
+    <string name="auto_state_no_place">פועל · הגדירו את מקום העבודה: היו בעבודה ולחצו על הכפתור</string>
+    <string name="auto_state_need_permission">פועל · נדרשת הרשאת מיקום</string>
+    <string name="auto_state_need_always">פועל · נדרשת הרשאת מיקום \"כל הזמן\"</string>
+    <string name="auto_state_on">פועל · מקום העבודה נשמר</string>
+    <string name="auto_no_play_services">כניסה אוטומטית דורשת את שירותי Google Play, שאינם בטלפון הזה</string>
+    <string name="auto_need_precise">כניסה אוטומטית דורשת מיקום מדויק</string>
+    <string name="auto_disclosure_title">להשתמש במיקום שלך?</string>
+    <string name="auto_disclosure">יומן עבודה משתמש במיקום שלך ברקע, גם כשהאפליקציה סגורה או לא בשימוש, רק כדי לזהות מתי הגעת למקום העבודה או עזבת אותו, כדי לרשום כניסה ויציאה.\n\nהמיקום שלך לא נשמר ולא משותף ולעולם לא יוצא מהטלפון. רק המיקום של מקום העבודה נשמר. אפשר לכבות את זה בכל רגע.</string>
+    <string name="auto_disclosure_ok">המשך</string>
+    <string name="auto_disclosure_no">לא, תודה</string>
+    <string name="auto_finding">מאתר את המיקום שלך…</string>
+    <string name="auto_no_location">לא ניתן למצוא את המיקום. הפעילו מיקום ונסו שוב.</string>
+    <string name="auto_place_saved">מקום העבודה נשמר</string>
+    <string name="auto_allow_all_time">לאפשר כל הזמן</string>
+    <string name="auto_always_title">עוד צעד אחד</string>
+    <string name="auto_always_msg">כדי לזהות הגעה ויציאה כשהאפליקציה סגורה, בחרו \"%s\" למיקום במסך הבא.</string>
+    <string name="auto_always_ok">פתיחה</string>
+    <string name="auto_open_settings">נדרשת הרשאת מיקום \"כל הזמן\". פתחו את הגדרות האפליקציה ואז הרשאות ← מיקום.</string>
+    <string name="auto_open_settings_btn">הגדרות האפליקציה</string>
+    <string name="auto_checked_in_title">נרשמה כניסה אוטומטית</string>
+    <string name="auto_checked_out_title">נרשמה יציאה אוטומטית</string>
+    <string name="auto_checked_in_text">הגעת לעבודה ב־%s</string>
+    <string name="auto_checked_out_text">יצאת מהעבודה ב־%1$s · עבדת %2$s</string>
+
+    <!-- Home-screen widgets -->
+    <string name="widget_checkin_name">כניסה / יציאה</string>
+    <string name="widget_checkin_desc">כניסה ויציאה ממסך הבית, עם טיימר והתקדמות היום</string>
+    <string name="widget_week_name">השבוע</string>
+    <string name="widget_week_desc">יעד שבועי, יעד יומי ושעות לכל יום</string>
+    <string name="widget_month_name">חודש</string>
+    <string name="widget_month_desc">יעד חודשי ולוח שנה של השעות שעבדתם</string>
+    <string name="widget_entries_name">הרשומות של היום</string>
+    <string name="widget_entries_desc">הכניסות והיציאות של היום עם סך היום</string>
+    <string name="widget_status_off">לא בעבודה</string>
+    <string name="widget_status_on">בעבודה · %s</string>
+    <string name="widget_today_short">היום %1$s מתוך %2$s</string>
+    <string name="widget_today_off">היום %s · יום חופש</string>
+    <string name="widget_week_today">היום %1$s · נשארו %2$s</string>
+    <string name="widget_week_today_done">היום %s · הושלם ✓</string>
+    <plurals name="widget_month_summary">
+        <item quantity="one">יום עבודה אחד · %2$s · יעד %3$s</item>
+        <item quantity="two">%1$d ימי עבודה · %2$s · יעד %3$s</item>
+        <item quantity="many">%1$d ימי עבודה · %2$s · יעד %3$s</item>
+        <item quantity="other">%1$d ימי עבודה · %2$s · יעד %3$s</item>
+    </plurals>
+    <string name="widget_entries_title">היום</string>
+    <string name="widget_entries_empty">אין עדיין רשומות היום</string>
+    <plurals name="widget_entries_more">
+        <item quantity="one">ועוד %d</item>
+        <item quantity="two">ועוד %d</item>
+        <item quantity="many">ועוד %d</item>
+        <item quantity="other">ועוד %d</item>
+    </plurals>
+    <string name="widget_week_line">השבוע %1$s מתוך %2$s</string>
+    <string name="widget_month_short">%1$s מתוך %2$s</string>
+</resources>

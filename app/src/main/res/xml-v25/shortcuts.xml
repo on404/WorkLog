@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon (Android 7.1+) -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_toggle"
+        android:shortcutId="toggle"
+        android:shortcutLongLabel="@string/shortcut_toggle_long"
+        android:shortcutShortLabel="@string/shortcut_toggle">
+        <intent
+            android:action="io.github.on404.worklog.action.SHORTCUT_TOGGLE"
+            android:targetClass="io.github.on404.worklog.MainActivity"
+            android:targetPackage="io.github.on404.worklog" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutId="add"
+        android:shortcutLongLabel="@string/shortcut_add_long"
+        android:shortcutShortLabel="@string/shortcut_add">
+        <intent
+            android:action="io.github.on404.worklog.action.SHORTCUT_ADD"
+            android:targetClass="io.github.on404.worklog.MainActivity"
+            android:targetPackage="io.github.on404.worklog" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_week"
+        android:shortcutId="week"
+        android:shortcutLongLabel="@string/shortcut_week_long"
+        android:shortcutShortLabel="@string/week_title">
+        <intent
+            android:action="io.github.on404.worklog.action.SHORTCUT_WEEK"
+            android:targetClass="io.github.on404.worklog.MainActivity"
+            android:targetPackage="io.github.on404.worklog" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_month"
+        android:shortcutId="report"
+        android:shortcutLongLabel="@string/shortcut_report_long"
+        android:shortcutShortLabel="@string/shortcut_report">
+        <intent
+            android:action="io.github.on404.worklog.action.SHORTCUT_REPORT"
+            android:targetClass="io.github.on404.worklog.MainActivity"
+            android:targetPackage="io.github.on404.worklog" />
+    </shortcut>
+</shortcuts>

@@ -1,5 +1,6 @@
 package io.github.on404.worklog
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -13,10 +14,60 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** The words on the report, in the app's language. Only days and hours: no goals. */
+data class ReportText(
+    val locale: Locale = Locale.ENGLISH,
+    val rtl: Boolean = false,
+    val title: String = "Work Hours Report",
+    val generated: String = "Generated %s",
+    val date: String = "Date",
+    val checkIn: String = "Check in",
+    val checkOut: String = "Check out",
+    val hours: String = "Hours",
+    val noEntries: String = "No entries for this month.",
+    val dayTotal: String = "Day total · %d sessions",
+    val missing: String = "— missing",
+    val inProgress: String = "In progress",
+    val summary: String = "Summary",
+    val workDays: String = "Number of work days",
+    val totalHours: String = "Total hours worked",
+    val hoursUnit: String = "h",
+    val incomplete: (Int) -> String = { n -> "$n incomplete entr${if (n == 1) "y" else "ies"} (missing check-in or check-out) not counted" },
+    val page: String = "Page %d"
+) {
+    companion object {
+        fun from(context: Context): ReportText {
+            val c = context.localized()
+            val r = c.resources
+            return ReportText(
+                locale = c.appLocale(),
+                rtl = c.isRtl(),
+                title = c.getString(R.string.report_title),
+                generated = c.getString(R.string.report_generated),
+                date = c.getString(R.string.report_col_date),
+                checkIn = c.getString(R.string.report_col_in),
+                checkOut = c.getString(R.string.report_col_out),
+                hours = c.getString(R.string.report_col_hours),
+                noEntries = c.getString(R.string.report_no_entries),
+                dayTotal = c.getString(R.string.report_day_total),
+                missing = c.getString(R.string.report_missing),
+                inProgress = c.getString(R.string.in_progress),
+                summary = c.getString(R.string.report_summary),
+                workDays = c.getString(R.string.report_work_days),
+                totalHours = c.getString(R.string.report_total_hours),
+                hoursUnit = c.getString(R.string.report_hours_unit),
+                incomplete = { n -> r.getQuantityString(R.plurals.report_incomplete, n, n) },
+                page = c.getString(R.string.report_page)
+            )
+        }
+    }
+}
+
 /**
  * Draws the monthly report on A4 pages:
  * one line per entry (date, check in, check out, hours) and a summary
  * with the number of work days and the total hours at the end.
+ * Right-to-left languages get a mirrored page.
  */
 object PdfReportGenerator {
 
@@ -32,23 +83,26 @@ object PdfReportGenerator {
     private val STRIPE = "#F4F6FB".toColorInt()
     private val HEAD_BG = "#EEF2FF".toColorInt()
 
-    // Column x positions
+    // Column x positions (left-to-right page; mirrored for right-to-left)
     private const val COL_DATE = MARGIN + 12
     private const val COL_IN = 270f
     private const val COL_OUT = 370f
-    private const val COL_HOURS_RIGHT = PAGE_W - MARGIN - 12
+    private const val COL_HOURS_END = PAGE_W - MARGIN - 12
 
-    fun write(month: YearMonth, sessions: List<WorkSession>, out: OutputStream) {
+    fun write(month: YearMonth, sessions: List<WorkSession>, out: OutputStream, text: ReportText = ReportText()) {
         val doc = PdfDocument()
-        Writer(doc, month).run {
+        Writer(doc, month, text).run {
             render(sessions.sortedBy { it.time })
         }
         doc.writeTo(out)
         doc.close()
     }
 
-    private class Writer(val doc: PdfDocument, val month: YearMonth) {
-        private val locale = Locale.getDefault()
+    fun write(context: Context, month: YearMonth, sessions: List<WorkSession>, out: OutputStream) =
+        write(month, sessions, out, ReportText.from(context))
+
+    private class Writer(val doc: PdfDocument, val month: YearMonth, val t: ReportText) {
+        private val locale = t.locale
         private val dateFmt = DateTimeFormatter.ofPattern("EEE, dd MMM yyyy", locale)
         private val timeFmt = DateTimeFormatter.ofPattern("HH:mm", locale)
         private val monthFmt = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
@@ -62,13 +116,27 @@ object PdfReportGenerator {
         private lateinit var c: Canvas
         private var y = 0f
 
+        // ---- drawing that follows the reading direction ----
+        private fun x(v: Float) = if (t.rtl) PAGE_W - v else v
+
+        /** Text that starts at [at] (left edge in English, right edge in Hebrew). */
+        private fun start(s: String, at: Float, base: Float, p: Paint) =
+            c.drawText(s, x(at), base, Paint(p).apply { textAlign = if (t.rtl) Paint.Align.RIGHT else Paint.Align.LEFT })
+
+        /** Text that ends at [at] (numbers in the last column). */
+        private fun end(s: String, at: Float, base: Float, p: Paint) =
+            c.drawText(s, x(at), base, Paint(p).apply { textAlign = if (t.rtl) Paint.Align.LEFT else Paint.Align.RIGHT })
+
+        private fun rect(l: Float, top: Float, r: Float, bottom: Float) =
+            if (t.rtl) RectF(PAGE_W - r, top, PAGE_W - l, bottom) else RectF(l, top, r, bottom)
+
         fun render(sessions: List<WorkSession>) {
             newPage(first = true)
             tableHeader()
 
             if (sessions.isEmpty()) {
                 y += 20f
-                c.drawText("No entries for this month.", COL_DATE, y, text.muted())
+                start(t.noEntries, COL_DATE, y, text.muted())
             }
 
             // Group by day: one line per check-in/out session, the date on the first line,
@@ -87,17 +155,17 @@ object PdfReportGenerator {
             val p = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNo).create())
             page = p
             c = p.canvas
-
             if (first) {
                 fill.color = PRIMARY
                 c.drawRect(0f, 0f, PAGE_W.toFloat(), 96f, fill)
-                c.drawText("Work Hours Report", MARGIN, 50f, bold.sized(24f, Color.WHITE))
-                c.drawText(month.atDay(1).format(monthFmt).replaceFirstChar { it.titlecase(locale) },
+                start(t.title, MARGIN, 50f, bold.sized(24f, Color.WHITE))
+                start(month.atDay(1).format(monthFmt).replaceFirstChar { it.titlecase(locale) },
                     MARGIN, 76f, text.sized(15f, Color.WHITE))
-                val generated = "Generated " + LocalDateTime.now()
-                    .format(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", locale))
-                val gp = text.sized(9f, Color.WHITE).apply { textAlign = Paint.Align.RIGHT }
-                c.drawText(generated, PAGE_W - MARGIN, 76f, gp)
+                val generated = String.format(
+                    locale, t.generated,
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", locale))
+                )
+                end(generated, PAGE_W - MARGIN, 76f, text.sized(9f, Color.WHITE))
                 y = 124f
             } else {
                 y = MARGIN + 10f
@@ -107,20 +175,20 @@ object PdfReportGenerator {
         private fun finishPage() {
             val p = page ?: return
             val footer = text.sized(9f, MUTED).apply { textAlign = Paint.Align.CENTER }
-            c.drawText("Page $pageNo", PAGE_W / 2f, PAGE_H - 24f, footer)
+            c.drawText(String.format(locale, t.page, pageNo), PAGE_W / 2f, PAGE_H - 24f, footer)
             doc.finishPage(p)
             page = null
         }
 
         private fun tableHeader() {
             fill.color = HEAD_BG
-            c.drawRoundRect(RectF(MARGIN, y, PAGE_W - MARGIN, y + 28f), 6f, 6f, fill)
+            c.drawRoundRect(rect(MARGIN, y, PAGE_W - MARGIN, y + 28f), 6f, 6f, fill)
             val h = bold.sized(11f, PRIMARY)
             val base = y + 18f
-            c.drawText("Date", COL_DATE, base, h)
-            c.drawText("Check in", COL_IN, base, h)
-            c.drawText("Check out", COL_OUT, base, h)
-            c.drawText("Hours", COL_HOURS_RIGHT, base, h.right())
+            start(t.date, COL_DATE, base, h)
+            start(t.checkIn, COL_IN, base, h)
+            start(t.checkOut, COL_OUT, base, h)
+            end(t.hours, COL_HOURS_END, base, h)
             y += 32f
         }
 
@@ -135,7 +203,7 @@ object PdfReportGenerator {
             }
             if (dayIndex % 2 == 1) {
                 fill.color = STRIPE
-                c.drawRect(MARGIN, y, PAGE_W - MARGIN, y + ROW_H, fill)
+                c.drawRect(rect(MARGIN, y, PAGE_W - MARGIN, y + ROW_H), fill)
             }
             return brokePage
         }
@@ -144,35 +212,34 @@ object PdfReportGenerator {
             startRow(dayIndex)
             val base = y + 15f
             val total = day.filter { it.isComplete }.sumOf { it.duration() }
-            val label = text.sized(10f, MUTED)
-            c.drawText("Day total · ${day.size} sessions", COL_IN, base, label)
-            c.drawText(formatDuration(total), COL_HOURS_RIGHT, base, bold.sized(11f, PRIMARY).right())
+            start(String.format(locale, t.dayTotal, day.size), COL_IN, base, text.sized(10f, MUTED))
+            end(formatDuration(total), COL_HOURS_END, base, bold.sized(11f, PRIMARY))
             y += ROW_H
         }
 
         private fun row(dayIndex: Int, s: WorkSession, showDate: Boolean) {
             val pageBroke = startRow(dayIndex)
             val base = y + 15f
-            if (showDate || pageBroke) c.drawText(s.time.toLocalDateTime().format(dateFmt), COL_DATE, base, text)
+            if (showDate || pageBroke) start(s.time.toLocalDateTime().format(dateFmt), COL_DATE, base, text)
 
             val inTime = s.checkIn?.toLocalDateTime()
             val outTime = s.checkOut?.toLocalDateTime()
 
-            if (inTime != null) c.drawText(inTime.format(timeFmt), COL_IN, base, text)
-            else c.drawText("— missing", COL_IN, base, text.muted())
+            if (inTime != null) start(inTime.format(timeFmt), COL_IN, base, text)
+            else start(t.missing, COL_IN, base, text.muted())
 
             when {
                 outTime != null -> {
                     var outLabel = outTime.format(timeFmt)
                     if (inTime != null && outTime.toLocalDate() != inTime.toLocalDate()) outLabel += " (+1)"
-                    c.drawText(outLabel, COL_OUT, base, text)
+                    start(outLabel, COL_OUT, base, text)
                 }
-                s.isActive() -> c.drawText("In progress", COL_OUT, base, text.muted())
-                else -> c.drawText("— missing", COL_OUT, base, text.muted())
+                s.isActive() -> start(t.inProgress, COL_OUT, base, text.muted())
+                else -> start(t.missing, COL_OUT, base, text.muted())
             }
 
-            if (s.isComplete) c.drawText(formatDuration(s.duration()), COL_HOURS_RIGHT, base, bold.right())
-            else c.drawText("—", COL_HOURS_RIGHT, base, text.muted().right())
+            if (s.isComplete) end(formatDuration(s.duration()), COL_HOURS_END, base, bold)
+            else end("—", COL_HOURS_END, base, text.muted())
             y += ROW_H
         }
 
@@ -183,38 +250,30 @@ object PdfReportGenerator {
                 newPage(first = false)
             }
             y += 20f
-            val box = RectF(MARGIN, y, PAGE_W - MARGIN, y + boxH)
             fill.color = HEAD_BG
-            c.drawRoundRect(box, 10f, 10f, fill)
+            c.drawRoundRect(rect(MARGIN, y, PAGE_W - MARGIN, y + boxH), 10f, 10f, fill)
             fill.color = PRIMARY
-            c.drawRoundRect(RectF(MARGIN, y, MARGIN + 6f, y + boxH), 3f, 3f, fill)
+            c.drawRoundRect(rect(MARGIN, y, MARGIN + 6f, y + boxH), 3f, 3f, fill)
 
             val label = text.sized(12f, TEXT)
-            val value = bold.sized(13f, PRIMARY).right()
+            val value = bold.sized(13f, PRIMARY)
             val left = MARGIN + 22f
             val right = PAGE_W - MARGIN - 18f
 
-            c.drawText("Summary", left, y + 24f, bold.sized(14f, TEXT))
-            c.drawText("Number of work days", left, y + 50f, label)
-            c.drawText(sum.workDays.toString(), right, y + 50f, value)
-            c.drawText("Total hours worked", left, y + 76f, label)
-            c.drawText(
-                "${formatDuration(sum.totalMillis)}  (${formatDecimalHours(sum.totalMillis)} h)",
+            start(t.summary, left, y + 24f, bold.sized(14f, TEXT))
+            start(t.workDays, left, y + 50f, label)
+            end(sum.workDays.toString(), right, y + 50f, value)
+            start(t.totalHours, left, y + 76f, label)
+            end(
+                "${formatDuration(sum.totalMillis)}  (${formatDecimalHours(sum.totalMillis)} ${t.hoursUnit})",
                 right, y + 76f, value
             )
-            if (sum.incomplete > 0) {
-                c.drawText(
-                    "${sum.incomplete} incomplete entr${if (sum.incomplete == 1) "y" else "ies"} " +
-                        "(missing check-in or check-out) not counted",
-                    left, y + 102f, text.sized(10f, MUTED)
-                )
-            }
+            if (sum.incomplete > 0) start(t.incomplete(sum.incomplete), left, y + 102f, text.sized(10f, MUTED))
             y += boxH
         }
 
         // Small helpers to derive paints
         private fun Paint.sized(size: Float, col: Int) = Paint(this).apply { textSize = size; color = col }
         private fun Paint.muted() = Paint(this).apply { color = MUTED }
-        private fun Paint.right() = Paint(this).apply { textAlign = Paint.Align.RIGHT }
     }
 }

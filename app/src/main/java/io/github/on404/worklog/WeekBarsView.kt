@@ -86,8 +86,9 @@ class WeekBarsView @JvmOverloads constructor(
         val barW = min(slot * 0.52f, 30f * density)
         val maxMillis = max(days.maxOf { it.millis }, (goalMillis * 1.15).toLong()).coerceAtLeast(1)
 
+        val rtl = context.isRtl()            // Hebrew: the week runs right to left
         days.forEachIndexed { i, d ->
-            val cx = slot * i + slot / 2f
+            val cx = if (rtl) width - (slot * i + slot / 2f) else slot * i + slot / 2f
             // background track
             rect.set(cx - barW / 2, top, cx + barW / 2, bottom)
             barPaint.color = track

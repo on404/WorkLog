@@ -144,7 +144,7 @@
     <string name="settings_week_starts">Week starts on</string>
     <string name="settings_notify">Notify me when I reach today\'s goal</string>
     <string name="settings_preview">Work days: %1$s · Daily goal: %2$s</string>
-    <string name="settings_invalid">Enter weekly hours between 1 and 100</string>
+    <string name="settings_invalid_all">Enter weekly hours between 1 and 100, and reminder hours between 1 and 20</string>
     <string name="days_5">5 days</string>
     <string name="days_6">6 days</string>
     <string name="save">Save</string>
@@ -156,6 +156,147 @@
     <string name="notif_channel_desc">Tells you when you have worked today\'s goal</string>
     <string name="notif_goal_title">Today\'s goal reached 🎉</string>
     <string name="notif_goal_text">You worked %1$s today (goal %2$s). This week: %3$s of %4$s. You can check out whenever you\'re ready.</string>
+
+    <!-- Settings sections -->
+    <string name="settings_section_week">Work week</string>
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_ongoing">Show a timer notification while I\'m at work</string>
+    <string name="settings_reminder">Remind me if I forget to check out</string>
+    <string name="settings_reminder_hours">Remind me after (hours at work)</string>
+    <string name="settings_section_auto">Automatic</string>
+    <string name="settings_add_tile">Add a check-in tile to Quick Settings</string>
+    <string name="tile_added">Tile added to Quick Settings</string>
+    <string name="settings_section_language">Language</string>
+    <string name="lang_system">Phone</string>
+    <string name="lang_english" translatable="false">English</string>
+    <string name="lang_hebrew" translatable="false">עברית</string>
+    <string name="settings_section_data">Your data</string>
+    <string name="undo">Undo</string>
+
+    <!-- Timer notification and reminder -->
+    <string name="channel_at_work">At work</string>
+    <string name="channel_at_work_desc">A quiet notification with a live timer while you are checked in</string>
+    <string name="channel_reminder">Check-out reminder</string>
+    <string name="channel_reminder_desc">Reminds you if you are still checked in after many hours</string>
+    <string name="channel_auto">Automatic check-in</string>
+    <string name="channel_auto_desc">Tells you when you were checked in or out by location</string>
+    <string name="notif_at_work_title">At work</string>
+    <string name="notif_at_work_since">Since %s</string>
+    <string name="notif_at_work_goal_at">today\'s goal at %s</string>
+    <string name="action_check_out">Check out</string>
+    <string name="action_check_out_now">Check out now</string>
+    <string name="action_still_working">Still working</string>
+    <string name="notif_forgot_title">Still at work?</string>
+    <string name="notif_forgot_text">You checked in at %1$s, %2$s ago. Forgot to check out? Tap to fix the time.</string>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_check_in">Check in</string>
+    <string name="tile_at_work">At work</string>
+    <string name="tile_since">Since %s</string>
+    <string name="tile_not_at_work">Not checked in</string>
+    <string name="tile_desc_in">Check in to work</string>
+    <string name="tile_desc_out">At work, %s. Tap to check out</string>
+
+    <!-- App-icon shortcuts -->
+    <string name="shortcut_toggle">Check in / out</string>
+    <string name="shortcut_toggle_long">Check in or check out now</string>
+    <string name="shortcut_add">Add entry</string>
+    <string name="shortcut_add_long">Add a check-in or check-out</string>
+    <string name="shortcut_week_long">This week\'s hours</string>
+    <string name="shortcut_report">Report</string>
+    <string name="shortcut_report_long">Monthly report</string>
+
+    <!-- Download formats -->
+    <string name="download_as">Download as</string>
+    <string name="format_pdf">PDF report</string>
+    <string name="format_excel">Excel (.xlsx)</string>
+    <string name="format_csv">CSV</string>
+    <string name="no_file_viewer">No app found to open this file — try Share instead</string>
+
+    <!-- Report file (PDF / Excel / CSV): days and hours only -->
+    <string name="report_title">Work Hours Report</string>
+    <string name="report_generated">Generated %s</string>
+    <string name="report_col_date">Date</string>
+    <string name="report_col_in">Check in</string>
+    <string name="report_col_out">Check out</string>
+    <string name="report_col_hours">Hours</string>
+    <string name="report_col_decimal">Hours (decimal)</string>
+    <string name="report_no_entries">No entries for this month.</string>
+    <string name="report_day_total">Day total · %d sessions</string>
+    <string name="report_missing">— missing</string>
+    <string name="report_summary">Summary</string>
+    <string name="report_work_days">Number of work days</string>
+    <string name="report_total_hours">Total hours worked</string>
+    <string name="report_hours_unit">h</string>
+    <plurals name="report_incomplete">
+        <item quantity="one">%d incomplete entry (missing check-in or check-out) not counted</item>
+        <item quantity="other">%d incomplete entries (missing check-in or check-out) not counted</item>
+    </plurals>
+    <string name="report_page">Page %d</string>
+
+    <!-- Back up / restore -->
+    <string name="backup">Back up</string>
+    <string name="restore">Restore</string>
+    <string name="backup_saved">Backup saved (%d entries)</string>
+    <string name="backup_failed">Could not save the backup: %s</string>
+    <string name="backup_err_not_backup">This file is not a Work Log backup</string>
+    <string name="backup_err_newer">This backup is from a newer version of Work Log. Update the app first.</string>
+    <string name="backup_err_too_big">This file is too big to be a Work Log backup</string>
+    <string name="restore_title">Restore backup?</string>
+    <plurals name="restore_question">
+        <item quantity="one">The backup has %1$d entry. You have %2$d now.\n\nReplace: use the backup instead of your current entries and settings.\nAdd: keep yours and add the ones that are missing.</item>
+        <item quantity="other">The backup has %1$d entries. You have %2$d now.\n\nReplace: use the backup instead of your current entries and settings.\nAdd: keep yours and add the ones that are missing.</item>
+    </plurals>
+    <plurals name="restore_skipped">
+        <item quantity="one">%d entry in the file is not valid and will be skipped.</item>
+        <item quantity="other">%d entries in the file are not valid and will be skipped.</item>
+    </plurals>
+    <string name="restore_replace">Replace</string>
+    <string name="restore_merge">Add</string>
+    <plurals name="restore_done_replace">
+        <item quantity="one">Restored %d entry</item>
+        <item quantity="other">Restored %d entries</item>
+    </plurals>
+    <plurals name="restore_done_merge">
+        <item quantity="one">Added %d entry</item>
+        <item quantity="other">Added %d entries</item>
+    </plurals>
+    <string name="restore_undone">Restore undone</string>
+
+    <!-- Auto check-in by location -->
+    <string name="auto_title">Auto check-in by location</string>
+    <string name="auto_explain">Check in automatically when you arrive at work and check out when you leave. You get a notification each time, with Undo.</string>
+    <string name="auto_switch">Check me in and out automatically</string>
+    <string name="auto_set_place">Use my current location as my workplace</string>
+    <string name="auto_radius">Area around the workplace</string>
+    <string name="radius_100">100 m</string>
+    <string name="radius_200">200 m</string>
+    <string name="radius_400">400 m</string>
+    <string name="auto_privacy">Only your workplace position is saved, on this phone. Your location is never stored, shared or sent anywhere. Needs Google Play services.</string>
+    <string name="auto_state_off">Off</string>
+    <string name="auto_state_no_place">On · set your workplace: be at work and tap the button</string>
+    <string name="auto_state_need_permission">On · needs location permission</string>
+    <string name="auto_state_need_always">On · needs location \"Allow all the time\"</string>
+    <string name="auto_state_on">On · workplace saved</string>
+    <string name="auto_no_play_services">Auto check-in needs Google Play services, which this phone doesn\'t have</string>
+    <string name="auto_need_precise">Auto check-in needs precise location</string>
+    <string name="auto_disclosure_title">Use your location?</string>
+    <string name="auto_disclosure">Work Log uses your location in the background, even when the app is closed or not in use, only to notice when you arrive at or leave your workplace, so it can check you in and out.\n\nYour location is not stored or shared and never leaves your phone. Only your workplace position is saved. You can turn this off at any time.</string>
+    <string name="auto_disclosure_ok">Continue</string>
+    <string name="auto_disclosure_no">No thanks</string>
+    <string name="auto_finding">Finding your location…</string>
+    <string name="auto_no_location">Couldn\'t find your location. Turn on location and try again.</string>
+    <string name="auto_place_saved">Workplace saved</string>
+    <string name="auto_allow_all_time">Allow all the time</string>
+    <string name="auto_always_title">One more step</string>
+    <string name="auto_always_msg">To notice when you arrive or leave while the app is closed, choose \"%s\" for location on the next screen.</string>
+    <string name="auto_always_ok">Open</string>
+    <string name="auto_open_settings">Location \"Allow all the time\" is needed. Open the app\'s settings, then Permissions → Location.</string>
+    <string name="auto_open_settings_btn">App settings</string>
+    <string name="auto_checked_in_title">Checked in automatically</string>
+    <string name="auto_checked_out_title">Checked out automatically</string>
+    <string name="auto_checked_in_text">You arrived at work at %s</string>
+    <string name="auto_checked_out_text">You left work at %1$s · worked %2$s</string>
 
     <!-- Home-screen widgets -->
     <string name="widget_checkin_name">Check in / out</string>
