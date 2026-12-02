@@ -289,24 +289,33 @@ class WorkLogDeviceTest {
     /** Draws a widget at several sizes on one sheet (with the size written above each) and saves it. */
     private fun renderSheet(cls: Class<*>, sizes: List<Pair<Int, Int>>, name: String) {
         val density = ctx.resources.displayMetrics.density
-        val pad = (14 * density).toInt()
-        val label = (16 * density).toInt()
-        val shots = sizes.map { (w, h) -> Triple(w, h, drawWidget(cls, w, h)) }
+        val pad = (8 * density).toInt()
+        val label = (12 * density).toInt()
+        // Each widget is drawn full size, then shrunk to half and the original freed straight away:
+        // keeps memory low on the test phone (big sheets used to exhaust the CI machine).
+        val shots = sizes.map { (w, h) ->
+            val full = drawWidget(cls, w, h)
+            val half = android.graphics.Bitmap.createScaledBitmap(full, full.width / 2, full.height / 2, true)
+            full.recycle()
+            Triple(w, h, half)
+        }
         val sheetW = shots.sumOf { it.third.width } + pad * (shots.size + 1)
         val sheetH = shots.maxOf { it.third.height } + label + pad * 2
         val sheet = android.graphics.Bitmap.createBitmap(sheetW, sheetH, android.graphics.Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(sheet)
         c.drawColor(android.graphics.Color.parseColor("#7C8DB5"))      // stand-in for a wallpaper
         val text = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE; textSize = 12 * density
+            color = android.graphics.Color.WHITE; textSize = 9 * density
         }
         var x = pad
         for ((w, h, b) in shots) {
-            c.drawText("${w}x${h} dp", x.toFloat(), (pad + 12 * density), text)
+            c.drawText("${w}x${h} dp", x.toFloat(), (pad + 9 * density), text)
             c.drawBitmap(b, x.toFloat(), (pad + label).toFloat(), null)
             x += b.width + pad
         }
+        shots.forEach { it.third.recycle() }
         saveToDownloads(sheet, name)
+        sheet.recycle()
     }
 
     private fun saveToDownloads(bitmap: android.graphics.Bitmap, name: String) {

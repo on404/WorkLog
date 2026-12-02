@@ -70,7 +70,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: ${{ matrix.profile }}
-          ram-size: 4096M
+          ram-size: 3072M
           emulator-boot-timeout: 900
           disable-animations: true
           script: |
