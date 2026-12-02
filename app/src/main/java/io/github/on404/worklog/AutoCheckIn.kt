@@ -100,7 +100,8 @@ object AutoCheckIn {
             .setCircularRegion(p.lat, p.lng, p.radius.toFloat())
             .setExpirationDuration(Geofence.NEVER_EXPIRE)
             .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
-            .setNotificationResponsiveness(60_000)
+            // up to 3 minutes' delay lets Android batch location work: much less battery
+            .setNotificationResponsiveness(3 * 60_000)
             .build()
         val request = GeofencingRequest.Builder()
             .setInitialTrigger(0)       // no check-in just because you are there when you turn it on

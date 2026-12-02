@@ -67,11 +67,22 @@ class MainActivity : AppCompatActivity() {
     private val shortDateFmt get() = DateTimeFormatter.ofPattern("d MMMM", locale)
 
     private val handler = Handler(Looper.getMainLooper())
+    /**
+     * Saves battery: the screen updates every second only while the live timer is on screen
+     * (checked in, main page); otherwise once a minute.
+     */
     private val ticker = object : Runnable {
         override fun run() {
             tick()
-            handler.postDelayed(this, 1000)
+            val seconds = active != null && pager.currentItem == PAGE_MAIN
+            handler.removeCallbacks(this)          // tick() may have restarted it: keep one chain
+            handler.postDelayed(this, Ticks.nextDelay(System.currentTimeMillis(), seconds))
         }
+    }
+
+    private fun restartTicker() {
+        handler.removeCallbacks(ticker)
+        if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) handler.post(ticker)
     }
 
     // Views
@@ -176,6 +187,7 @@ class MainActivity : AppCompatActivity() {
         monthPercent = view(R.id.monthPercent)
         monthForecast = view(R.id.monthForecast)
         blobView = view(R.id.blobView)
+        blobView.offScreen = pager.currentItem != PAGE_MAIN
         todayLeftLine = view(R.id.todayLeftLine)
         entriesMonthTitle = view(R.id.entriesMonthTitle)
         entriesPrev = view(R.id.entriesPrev)
@@ -331,6 +343,8 @@ class MainActivity : AppCompatActivity() {
                 backToMain.isEnabled = position != 0
                 updateSystemBarIcons(position)
                 pageIndicator.contentDescription = getString(R.string.page_of, position + 1, pages.size)
+                if (::elapsedText.isInitialized) restartTicker()      // the live timer is only on the main page
+                if (::blobView.isInitialized) blobView.offScreen = position != PAGE_MAIN
             }
         })
     }
@@ -414,6 +428,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshAll()
+        handler.removeCallbacks(ticker)
         handler.post(ticker)
         settingsUi.onResume()
         // Location may have been allowed in the system settings meanwhile
@@ -491,6 +506,7 @@ class MainActivity : AppCompatActivity() {
         refreshBanner()
         tick()
         AppSync.onDataChanged(this)
+        restartTicker()            // checked in: every second; checked out: once a minute
     }
 
     private fun refreshStatus() {

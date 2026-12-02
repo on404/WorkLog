@@ -176,6 +176,15 @@
     <string name="settings_section_language">שפה</string>
     <string name="lang_system">שפת הטלפון</string>
     <string name="settings_section_data">הנתונים שלך</string>
+    <string name="settings_section_battery">סוללה</string>
+    <string name="battery_ok">ללא הגבלה: תזכורות ווידג\'טים מגיעים בזמן ✓</string>
+    <string name="battery_optimized">מותאם (ברירת המחדל של אנדרואיד): תזכורות עלולות להגיע באיחור של כמה דקות כשהטלפון במנוחה. לתזכורות בזמן, הגדירו את השימוש בסוללה ל״ללא הגבלה״.</string>
+    <string name="battery_restricted">מוגבל: תזכורות, התראת הטיימר והווידג\'טים עלולים להפסיק לעבוד. אפשרו שימוש ברקע.</string>
+    <string name="battery_open">פתיחת הגדרות הסוללה</string>
+    <string name="battery_hint_list">בחרו ״כל האפליקציות״, מצאו את יומן עבודה ובחרו ״ללא אופטימיזציה״</string>
+    <string name="battery_hint_app">לחצו על סוללה (או שימוש בסוללה) ובחרו ״ללא הגבלה״</string>
+    <string name="battery_no_settings">בטלפון שלכם אין דף הגדרות סוללה לאפליקציות</string>
+    <string name="battery_light">האפליקציה עצמה צורכת מעט מאוד סוללה: היא לא מעירה את הטלפון מלבד תזכורות שהפעלתם, וחוסכת עוד כשחיסכון בסוללה פועל.</string>
     <string name="undo">ביטול</string>
 
     <!-- Timer notification and reminder -->

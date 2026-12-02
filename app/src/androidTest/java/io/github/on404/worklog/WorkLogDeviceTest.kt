@@ -738,6 +738,51 @@ class WorkLogDeviceTest {
         }
     }
 
+    // ---------- battery ----------
+
+    private fun shell(cmd: String) {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd).close()
+        Thread.sleep(500)
+    }
+
+    @Test fun o1_battery_state_followsTheSystem() {
+        val pkg = ctx.packageName
+        shell("dumpsys deviceidle whitelist +$pkg")
+        try {
+            assertEquals(BatteryCheck.State.UNRESTRICTED, BatteryCheck.state(ctx))
+        } finally {
+            shell("dumpsys deviceidle whitelist -$pkg")
+        }
+        assertEquals(BatteryCheck.State.OPTIMIZED, BatteryCheck.state(ctx))
+        if (Build.VERSION.SDK_INT >= 28) {
+            shell("cmd appops set $pkg RUN_ANY_IN_BACKGROUND ignore")
+            try {
+                assertEquals(BatteryCheck.State.RESTRICTED, BatteryCheck.state(ctx))
+            } finally {
+                shell("cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow")
+            }
+        }
+    }
+
+    @Test fun o2_noWidgets_noWakeUps() {
+        // no widgets on the test phone: no refresh alarm at all
+        assertNull(WidgetRefresh.reschedule(ctx))
+        WorkActions.checkIn(ctx)
+        assertNull(WidgetRefresh.reschedule(ctx))
+    }
+
+    @Test fun o3_settings_showBatteryState() {
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_WEEK, false) }
+            waitUntilDisplayed(R.id.settingsButton)
+            onView(withId(R.id.settingsButton)).perform(click())
+            onView(withId(R.id.batteryStatus)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
+            onView(withId(R.id.batteryStatus)).check(matches(withText(containsString("Optimized"))))
+            onView(withId(R.id.batteryButton)).check(matches(isDisplayed()))
+        }
+    }
+
     // ---------- demo data left on the device for screenshots (runs last) ----------
 
     @Test fun z_seedDemoDataAndExportLastMonth() {

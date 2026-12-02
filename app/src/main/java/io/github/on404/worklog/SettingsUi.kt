@@ -82,9 +82,28 @@ class SettingsUi(
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    /** Back from the system settings (e.g. "Allow all the time"): show the new state. */
+    /** Back from the system settings (e.g. "Allow all the time", battery): show the new state. */
     fun onResume() {
         refreshLocationDialog?.invoke()
+        refreshBattery?.invoke()
+    }
+
+    private var refreshBattery: (() -> Unit)? = null
+
+    private fun showBattery(v: TextView) {
+        val state = BatteryCheck.state(activity)
+        v.setText(
+            when (state) {
+                BatteryCheck.State.UNRESTRICTED -> R.string.battery_ok
+                BatteryCheck.State.OPTIMIZED -> R.string.battery_optimized
+                BatteryCheck.State.RESTRICTED -> R.string.battery_restricted
+            }
+        )
+        v.setTextColor(
+            androidx.core.content.ContextCompat.getColor(
+                activity, if (state == BatteryCheck.State.RESTRICTED) R.color.warning else R.color.text_primary
+            )
+        )
     }
 
     // ---------------- the settings dialog ----------------
@@ -124,6 +143,17 @@ class SettingsUi(
             }
         )
         autoStatus.text = autoSummary()
+        val batteryStatus = view.findViewById<TextView>(R.id.batteryStatus)
+        refreshBattery = { showBattery(batteryStatus) }
+        showBattery(batteryStatus)
+        view.findViewById<View>(R.id.batteryButton).setOnClickListener {
+            try {
+                val hint = BatteryCheck.openSettings(activity)
+                android.widget.Toast.makeText(activity, hint, android.widget.Toast.LENGTH_LONG).show()
+            } catch (e: android.content.ActivityNotFoundException) {
+                snack(activity.getString(R.string.battery_no_settings), null, null)
+            }
+        }
 
         fun read(): GoalSettings? {
             val value = hours.text?.toString()?.replace(',', '.')?.toDoubleOrNull() ?: return null
@@ -175,6 +205,7 @@ class SettingsUi(
                 }
             }
             .setNegativeButton(R.string.cancel, null)
+            .setOnDismissListener { refreshBattery = null }
             .create()
 
         view.findViewById<View>(R.id.autoButton).setOnClickListener {

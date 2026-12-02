@@ -138,6 +138,9 @@ class WorkStore(context: Context) {
 
     fun activeSession(): WorkSession? = all().activeSession()
 
+    /** Changes whenever any entry changes (to skip redrawing widgets when nothing changed). */
+    fun dataStamp(): Int = (prefs.getString(KEY_SESSIONS, "") ?: "").hashCode()
+
     /** Main button: check in now. */
     fun checkIn(now: Long = System.currentTimeMillis()): WorkSession = insert(now, null)
 
