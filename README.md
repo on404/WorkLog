@@ -42,6 +42,11 @@ Long-press the home screen → **Widgets** → **Work Log**:
 | **Month** | 4×3 | Monthly goal %, work days and hours, heat-map calendar |
 | **Today's entries** | 4×2 | Today's check-ins and check-outs with the day total |
 
+Every widget can be resized from its smallest to full-screen size and changes its layout to fit:
+the check-in widget becomes just a button at its smallest, a one-row strip when short, and a big
+centred timer when large; the week and month widgets only show their charts where they are readable;
+today's entries shows as many lines as fit, then "+ N more".
+
 Tapping a widget opens the app on that page. Widgets refresh whenever your data changes (and every 30 minutes);
 the check-in timer ticks live.
 
