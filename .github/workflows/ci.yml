@@ -39,7 +39,7 @@ jobs:
           ls -la out/*.apk out/*.aab || true
           cp app/build/reports/lint-results-debug.* out/build/
           cp app/build/test-results/testDebugUnitTest/*.xml out/build/unit/
-          grep -E "^e: |^w: .*(error|Unresolved)|What went wrong|^> |FAILED" out/build/build.log | head -80 || true
+          grep -E "^e: |What went wrong|FAILED|tests completed" -A6 out/build/build.log | grep -v "^> Task.*[^D]$" | head -80 || true
           tail -15 out/build/build.log
           exit 0
       - uses: actions/upload-artifact@v4
@@ -49,7 +49,7 @@ jobs:
 
   device-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -87,7 +87,7 @@ jobs:
             mkdir -p out/device-${{ matrix.tag }}/shots
             adb shell settings put global hide_error_dialogs 1 || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
-            timeout 1500 ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-${{ matrix.tag }}/device.log 2>&1 || timeout 1200 ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true >> out/device-${{ matrix.tag }}/device.log 2>&1 || echo failed > out/device-${{ matrix.tag }}/FAILED
+            timeout 1500 ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > out/device-${{ matrix.tag }}/device.log 2>&1 || timeout 900 ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true >> out/device-${{ matrix.tag }}/device.log 2>&1 || echo failed > out/device-${{ matrix.tag }}/FAILED
             find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} out/device-${{ matrix.tag }}/ \; || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             ./gradlew :app:assembleReleaseSmoke > out/device-${{ matrix.tag }}/release_smoke_build.log 2>&1 || true

@@ -32,6 +32,28 @@ The week page shows a bar per day with the daily-goal line; the month page shows
   whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
+### New in 3.3
+- **Automatic check-in for big sites**: a workplace can have up to 10 spots (one per building or gate),
+  each with an area from 50 m to 1 km. Arriving at any spot checks you in; you're checked out only
+  after leaving all of them, and coming back within 10 minutes continues the same entry.
+  Add a spot where you stand, or paste coordinates from a map app.
+- **Several workplaces and jobs**: up to 10 workplaces, each linked to a job. Tap the status line to
+  switch job; reports can be for one job or all of them.
+- **One entry sheet** to add or change an entry (day, check-in, check-out, job, note), with a warning
+  when times overlap and **Undo** after deleting.
+- **Take a break** button while at work; the big button then says **END BREAK**.
+- **Days off**: tap a day in the month calendar to mark vacation, sick day or holiday. Israeli holidays
+  can be days off automatically. The week's hours are shared by the other days.
+- **Pay**: optional hourly rate (per job) shows the month's earnings and overtime — in the app only.
+- **Report extras** (optional): your name, employer, a total line after each week and a signature line.
+  The report still shows only days, times and hours.
+- **Battery saver mode**: no animations, and widgets and location checks update less often. It also
+  turns on by itself with the phone's Battery Saver.
+- **Weekly automatic backup** to a folder you choose (only while charging; keeps the last 4).
+- **Settings page** that saves every change at once; landscape and tablet layouts; colours from your
+  wallpaper (Android 12+); a few tips on first start; a reminder about a check-in left open.
+- **Wear OS tile** (`WorkLog-wear.apk`): status, today's hours and a check-in / check-out button.
+
 ## Home-screen widgets
 Long-press the home screen → **Widgets** → **Work Log**:
 
@@ -52,7 +74,7 @@ the check-in timer ticks live.
 
 ## Install
 Download `WorkLog.apk` from the repository's **Releases** page and open it on your phone
-(Android 8.0 or newer). Allow installing from that source when Android asks.
+(Android 6.0 or newer). Allow installing from that source when Android asks.
 
 ## Rules the app follows
 - A shift that ends after midnight counts toward the day it started (shown as "+1").
@@ -71,15 +93,18 @@ Download `WorkLog.apk` from the repository's **Releases** page and open it on yo
 ## Project layout
 | Path | What it is |
 |---|---|
-| `app/src/main/java/.../MainActivity.kt` | The screen: button, list, add/edit, export |
-| `app/src/main/java/.../WorkStore.kt` | Data model, storage (JSON in SharedPreferences), monthly totals |
-| `app/src/main/java/.../PdfReportGenerator.kt` | Draws the A4 PDF report |
-| `app/src/main/java/.../ReportExporter.kt` | Saves the PDF to Downloads |
-| `app/src/main/java/.../WeeklyGoal.kt` | Weekly goal settings and the today / week calculation |
-| `app/src/main/java/.../GoalNotifications.kt` | Goal alarm, notification, reboot/update rescheduling |
+| `app/src/main/java/.../MainActivity.kt` | The four pages: button, week, month, entries |
+| `app/src/main/java/.../EntryEditor.kt` / `EntriesList.kt` / `ReportUi.kt` | Entry sheet, entries list, report download |
+| `app/src/main/java/.../SettingsActivity.kt` / `SettingsUi.kt` | Settings page, workplaces, jobs, backup / restore |
+| `app/src/main/java/.../WorkStore.kt` / `SessionCodec.kt` | Data model and compact storage (`entries.wlog`) |
+| `app/src/main/java/.../WeeklyGoal.kt` / `Extras.kt` | Week and month calculation, days off, Israeli holidays, jobs, pay |
+| `app/src/main/java/.../AutoCheckIn.kt` | Workplaces, spots and arriving / leaving |
+| `app/src/main/java/.../PdfReportGenerator.kt` / `SheetExport.kt` | PDF, Excel and CSV reports |
+| `app/src/main/java/.../AutoBackup.kt` / `WearSync.kt` | Weekly folder backup; Wear OS tile updates |
+| `wear/` | The Wear OS tile app |
 | `app/src/test/` | Unit tests (run on the computer) |
-| `app/src/androidTest/` | Device tests (run on an emulator): storage, PDF, export, UI |
-| `.github/workflows/ci.yml` | CI: build, unit tests, lint, device tests on Android 11 and 16 |
+| `app/src/androidTest/` | Device tests (run on an emulator) |
+| `.github/workflows/ci.yml`, `.github/smoke.sh` | CI: build, tests, lint, device tests on Android 6, 11, 16, 17, QA + security tap-through |
 
 ## Build and test
 Open the folder in Android Studio and press **Run**, or from a terminal:
@@ -91,12 +116,13 @@ Open the folder in Android Studio and press **Run**, or from a terminal:
 ./gradlew lintDebug                   # lint
 ```
 
-Toolchain: Android Gradle Plugin 8.13, Gradle 8.14, Kotlin 2.2, JDK 17, compileSdk/targetSdk 36, minSdk 26.
+Toolchain: Android Gradle Plugin 9.4 (built-in Kotlin), Gradle 9.9, JDK 17, compileSdk/targetSdk 37, minSdk 23 (watch: 30).
 
 ### CI
 Every push to `main` runs `.github/workflows/ci.yml`. It builds an **unsigned** release APK, runs the
-unit tests, lint, and the device tests on Android 11 and Android 16 emulators (with light/dark
-screenshots), and publishes all results to the `ci-output` branch.
+unit tests, lint, the device tests on Android 6, 11, 16 (small screen) and 17 emulators, taps through
+the shrunk release build with QA and security checks, takes light / dark / Hebrew / large-text
+screenshots, and publishes all results to the `ci-output` branch.
 
 ## Signing and releases
 The release APK must always be signed with the **same key**, or Android will refuse to install
