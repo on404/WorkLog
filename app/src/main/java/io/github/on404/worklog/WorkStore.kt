@@ -19,7 +19,15 @@ const val ACTIVE_WINDOW_MS = 24L * 60 * 60 * 1000
  * One work entry. Normally it has both times, but either one may be missing
  * (check-in only / check-out only). At least one of them is always set.
  */
-data class WorkSession(val id: Long, val checkIn: Long?, val checkOut: Long?) {
+data class WorkSession(
+    val id: Long,
+    val checkIn: Long?,
+    val checkOut: Long?,
+    /** Optional note, e.g. "client visit" (shown in the app and in Excel/CSV, never in the PDF). */
+    val note: String? = null,
+    /** Which job this time belongs to (0 = the main job). */
+    val job: Int = 0
+) {
     /** The moment that places this entry on a day: check-in, or check-out if there is no check-in. */
     val time: Long get() = checkIn ?: checkOut ?: 0L
     val isComplete: Boolean get() = checkIn != null && checkOut != null
@@ -245,6 +253,17 @@ class WorkStore(context: Context) {
         if (added.isNotEmpty()) saveAll(current + added)
         return added.size
     }
+
+    /** Saves an entry: new (id 0) gets the next id; an existing id is replaced, or put back (undo delete). */
+    fun put(s: WorkSession): WorkSession = synchronized(LOCK) {
+        val list = all()
+        val saved = if (s.id == 0L) s.copy(id = nextId(list)) else s
+        write(list.filterNot { it.id == saved.id } + saved)
+        saved
+    }
+
+    /** Check in now, for a job. */
+    fun checkIn(now: Long, job: Int): WorkSession = put(WorkSession(0, now, null, job = job))
 
     fun update(session: WorkSession) =
         saveAll(all().map { if (it.id == session.id) session else it })

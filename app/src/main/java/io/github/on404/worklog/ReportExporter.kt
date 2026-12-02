@@ -22,18 +22,21 @@ enum class ReportFormat(val extension: String, val mime: String) {
 /** Saves a report. Android 10+: public Downloads folder. Older: the app's documents folder. */
 object ReportExporter {
 
-    fun fileName(month: YearMonth, format: ReportFormat = ReportFormat.PDF) =
-        "work_report_$month.${format.extension}" // e.g. work_report_2026-11.pdf
+    fun fileName(month: YearMonth, format: ReportFormat = ReportFormat.PDF, job: String? = null): String {
+        // e.g. work_report_2026-11.pdf, or work_report_2026-11_Night_shift.pdf for one job
+        val suffix = job?.let { "_" + it.replace(Regex("[^\\p{L}\\p{N}]+"), "_").trim('_').take(30) }?.takeIf { it.length > 1 } ?: ""
+        return "work_report_$month$suffix.${format.extension}"
+    }
 
     fun export(context: Context, month: YearMonth, sessions: List<WorkSession>): Uri =
         export(context, month, sessions, ReportFormat.PDF)
 
-    fun export(context: Context, month: YearMonth, sessions: List<WorkSession>, format: ReportFormat): Uri =
-        save(context, fileName(month, format), format.mime) { out ->
+    fun export(context: Context, month: YearMonth, sessions: List<WorkSession>, format: ReportFormat, job: String? = null): Uri =
+        save(context, fileName(month, format, job), format.mime) { out ->
             when (format) {
-                ReportFormat.PDF -> PdfReportGenerator.write(context, month, sessions, out)
-                ReportFormat.EXCEL -> SheetExport.writeXlsx(context, month, sessions, out)
-                ReportFormat.CSV -> SheetExport.writeCsv(context, month, sessions, out)
+                ReportFormat.PDF -> PdfReportGenerator.write(context, month, sessions, out, job)
+                ReportFormat.EXCEL -> SheetExport.writeXlsx(context, month, sessions, out, job)
+                ReportFormat.CSV -> SheetExport.writeCsv(context, month, sessions, out, job)
             }
         }
 

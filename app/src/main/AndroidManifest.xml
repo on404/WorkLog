@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- No internet: everything stays on the phone (also if a library asks for it) -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <!-- Not needed: works without these location hardware features (e.g. tablets) -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -38,6 +40,13 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Settings (opened from the ⚙ button only) -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="@string/settings"
+            android:parentActivityName=".MainActivity" />
 
         <!-- "Check in / out" app-icon shortcut: not exported, only the launcher's shortcut can start it -->
         <activity
@@ -69,6 +78,25 @@
         <receiver
             android:name=".GeofenceReceiver"
             android:exported="false" />
+
+        <!-- Weekly backup to a folder the user picked (runs only while charging) -->
+        <service
+            android:name=".BackupJob"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Wear OS: the watch's tile asks to check in / out. Only the same app (same signature) on a paired watch can send these. -->
+        <service
+            android:name=".WearListener"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/worklog"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
 
         <!-- Android 6-12: remember the language chosen in the app -->
         <service

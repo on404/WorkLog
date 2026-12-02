@@ -65,7 +65,7 @@ class BlobView @JvmOverloads constructor(
 
     /** A ring that ripples out from the button: played on check in / check out. */
     fun pulse() {
-        if (!animationsOn()) return
+        if (!animationsOn() || Eco.isOn(context)) return
         pulseAnimator.cancel()
         pulseAnimator.start()
     }
@@ -99,9 +99,9 @@ class BlobView @JvmOverloads constructor(
             startIfAllowed()
         }
 
-    private fun startIfAllowed() {
-        // Off when the user (or a test run) turned animations off, or Battery Saver is on.
-        if (animationsOn() && !offScreen && !BatteryCheck.isPowerSaveOn(context) && windowVisibility == VISIBLE) {
+    fun startIfAllowed() {
+        // Off when the user (or a test run) turned animations off, or in battery saver mode.
+        if (animationsOn() && !offScreen && !Eco.isOn(context) && windowVisibility == VISIBLE) {
             if (!animator.isStarted) animator.start()
         } else {
             animator.cancel()

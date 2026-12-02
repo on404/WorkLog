@@ -33,13 +33,27 @@ data class ReportText(
     val totalHours: String = "Total hours worked",
     val hoursUnit: String = "h",
     val incomplete: (Int) -> String = { n -> "$n incomplete entr${if (n == 1) "y" else "ies"} (missing check-in or check-out) not counted" },
-    val page: String = "Page %d"
+    val page: String = "Page %d",
+    /** Optional header lines: "Name: …", "Employer: …", "Job: …" (empty = not shown). */
+    val header: List<String> = emptyList(),
+    /** Optional "Week total" lines (hours only). */
+    val weekTotal: String? = null,
+    val signature: String? = null
 ) {
     companion object {
-        fun from(context: Context): ReportText {
+        fun from(context: Context, job: String? = null): ReportText {
             val c = context.localized()
             val r = c.resources
+            val p = SettingsStore(c).profile
+            val header = listOfNotNull(
+                p.name.takeIf { it.isNotBlank() }?.let { c.getString(R.string.report_name, it) },
+                p.employer.takeIf { it.isNotBlank() }?.let { c.getString(R.string.report_employer, it) },
+                job?.let { c.getString(R.string.report_job, it) }
+            )
             return ReportText(
+                header = header,
+                weekTotal = if (p.weeklyTotals) c.getString(R.string.report_week_total) else null,
+                signature = if (p.name.isNotBlank() || p.employer.isNotBlank()) c.getString(R.string.report_signature) else null,
                 locale = c.appLocale(),
                 rtl = c.isRtl(),
                 title = c.getString(R.string.report_title),
@@ -98,8 +112,8 @@ object PdfReportGenerator {
         doc.close()
     }
 
-    fun write(context: Context, month: YearMonth, sessions: List<WorkSession>, out: OutputStream) =
-        write(month, sessions, out, ReportText.from(context))
+    fun write(context: Context, month: YearMonth, sessions: List<WorkSession>, out: OutputStream, job: String? = null) =
+        write(month, sessions, out, ReportText.from(context, job))
 
     private class Writer(val doc: PdfDocument, val month: YearMonth, val t: ReportText) {
         private val locale = t.locale
@@ -141,12 +155,21 @@ object PdfReportGenerator {
 
             // Group by day: one line per check-in/out session, the date on the first line,
             // and a "Day total" line when the day has more than one session.
-            sessions.groupBy { it.time.toLocalDate() }.values.forEachIndexed { dayIndex, day ->
+            val days = sessions.groupBy { it.time.toLocalDate() }
+            val weekOf = { d: java.time.LocalDate -> d.with(java.time.temporal.WeekFields.of(locale).dayOfWeek(), 1) }
+            days.values.forEachIndexed { dayIndex, day ->
                 day.forEachIndexed { i, s -> row(dayIndex, s, showDate = i == 0) }
                 if (day.size > 1) dayTotalRow(dayIndex, day)
+                // optional: hours of each calendar week, after its last day in the report
+                val date = day.first().time.toLocalDate()
+                val next = days.keys.elementAtOrNull(dayIndex + 1)
+                if (t.weekTotal != null && (next == null || weekOf(next) != weekOf(date))) {
+                    weekTotalRow(sessions.filter { weekOf(it.time.toLocalDate()) == weekOf(date) })
+                }
             }
 
             summary(sessions.summarize())
+            signature()
             finishPage()
         }
 
@@ -167,6 +190,11 @@ object PdfReportGenerator {
                 )
                 end(generated, PAGE_W - MARGIN, 76f, text.sized(9f, Color.WHITE))
                 y = 124f
+                for (line in t.header) {
+                    start(line, MARGIN, y, bold.sized(11f, TEXT))
+                    y += 16f
+                }
+                if (t.header.isNotEmpty()) y += 6f
             } else {
                 y = MARGIN + 10f
             }
@@ -215,6 +243,34 @@ object PdfReportGenerator {
             start(String.format(locale, t.dayTotal, day.size), COL_IN, base, text.sized(10f, MUTED))
             end(formatDuration(total), COL_HOURS_END, base, bold.sized(11f, PRIMARY))
             y += ROW_H
+        }
+
+        private fun weekTotalRow(week: List<WorkSession>) {
+            if (y + ROW_H > BOTTOM_LIMIT) {
+                finishPage()
+                newPage(first = false)
+                tableHeader()
+            }
+            fill.color = HEAD_BG
+            c.drawRect(rect(MARGIN, y, PAGE_W - MARGIN, y + ROW_H), fill)
+            val base = y + 15f
+            start(t.weekTotal ?: "", COL_IN, base, bold.sized(10f, PRIMARY))
+            end(formatDuration(week.filter { it.isComplete }.sumOf { it.duration() }), COL_HOURS_END, base, bold.sized(11f, PRIMARY))
+            y += ROW_H
+        }
+
+        /** A line to sign, when the report carries a name or employer. */
+        private fun signature() {
+            val sig = t.signature ?: return
+            if (y + 60f > BOTTOM_LIMIT) {
+                finishPage()
+                newPage(first = false)
+            }
+            y += 44f
+            val p = Paint(text).apply { color = MUTED; strokeWidth = 0.8f }
+            start(sig, MARGIN, y, text.sized(11f, TEXT))
+            val from = MARGIN + 90f
+            c.drawLine(x(from), y + 2f, x(from + 200f), y + 2f, p)
         }
 
         private fun row(dayIndex: Int, s: WorkSession, showDate: Boolean) {

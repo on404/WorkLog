@@ -1,13 +1,10 @@
 package io.github.on404.worklog
 
 import android.annotation.SuppressLint
-import android.app.DatePickerDialog
 import android.app.TimePickerDialog
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,7 +12,6 @@ import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
@@ -23,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
+import androidx.core.content.edit
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -64,7 +61,6 @@ class MainActivity : AppCompatActivity() {
     private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
     private val dateFmt get() = DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)
     private val monthFmt get() = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
-    private val shortDateFmt get() = DateTimeFormatter.ofPattern("d MMMM", locale)
 
     private val handler = Handler(Looper.getMainLooper())
     /**
@@ -137,10 +133,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var todayProgress: LinearProgressIndicator
     private lateinit var monthPercent: TextView
     private lateinit var monthForecast: TextView
+    private lateinit var earningsText: TextView
+    private lateinit var breakButton: MaterialButton
+    private var profile = Profile()
 
-    private val settingsUi = SettingsUi(this, { msg, action, onAction -> snack(msg, action, onAction) }) { refreshAll() }
+    private val settingsUi = SettingsUi(this, { msg, action, onAction -> snack(msg, action, onAction = onAction) }) { refreshAll() }
+    private val editor = EntryEditor(this) { msg, undo ->
+        refreshAll()
+        if (undo == null) snack(msg) else snack(msg, getString(R.string.undo)) { undo(); refreshAll() }
+    }
+    private val entriesList = EntriesList(this) { editor.edit(it) }
+    private val reportUi = ReportUi(this, { snack(it) }) { refreshBanner() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Look.apply(this)
         super.onCreate(savedInstanceState)
         Durations.useLocale(appLocale())
         setContentView(R.layout.activity_main)
@@ -190,6 +196,8 @@ class MainActivity : AppCompatActivity() {
         todayProgress = view(R.id.todayProgress)
         monthPercent = view(R.id.monthPercent)
         monthForecast = view(R.id.monthForecast)
+        earningsText = view(R.id.earningsText)
+        breakButton = view(R.id.breakButton)
         blobView = view(R.id.blobView)
         blobView.offScreen = pager.currentItem != PAGE_MAIN
         todayLeftLine = view(R.id.todayLeftLine)
@@ -206,41 +214,63 @@ class MainActivity : AppCompatActivity() {
         entriesPrev.setOnClickListener { showPreviousMonth() }
         entriesNext.setOnClickListener { showNextMonth() }
         mainButton.post { blobView.coreRadius = mainButton.width / 2f }
-        downloadButton.setOnClickListener { chooseReportFormat(shownMonth) }
-        bannerButton.setOnClickListener { exportReport(YearMonth.now().minusMonths(1)) }
-        addButton.setOnClickListener { addManualEntry() }
-        settingsButton.setOnClickListener { settingsUi.open() }
+        downloadButton.setOnClickListener { reportUi.choose(shownMonth) }
+        bannerButton.setOnClickListener { reportUi.export(YearMonth.now().minusMonths(1)) }
+        addButton.setOnClickListener { addEntry() }
+        settingsButton.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        breakButton.setOnClickListener { takeBreak() }
+        statusText.setOnClickListener { chooseJob() }
+        monthHeatmap.onDayTapped = { dayActions(it) }
         setUpMotion()
+        setUpWideScreens()
         if (savedInstanceState == null) pendingAction = intent?.action
     }
 
     // ---------------- Motion & sizing ----------------
 
+    /** Battery saver mode (or the phone's Battery Saver): no extra animations. */
+    private var ecoApplied: Boolean? = null
+
     @SuppressLint("ClickableViewAccessibility") // only animates; the click is still handled by the button
-    private fun setUpMotion() {
-        // The big button gently shrinks while pressed
-        mainButton.setOnTouchListener { v, e ->
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(120).start()
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(220).start()
+    private fun applyMotion() {
+        val eco = Eco.isOn(this)
+        if (ecoApplied == eco) return
+        ecoApplied = eco
+        if (eco) {
+            mainButton.setOnTouchListener(null)
+            pager.setPageTransformer(null)
+            pages.forEach { it.alpha = 1f; it.scaleX = 1f; it.scaleY = 1f }
+        } else {
+            // The big button gently shrinks while pressed
+            mainButton.setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(120).start()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(220).start()
+                }
+                false
             }
-            false
+            // Pages slide with a little depth
+            pager.setPageTransformer { page, position ->
+                val p = abs(position).coerceAtMost(1f)
+                page.alpha = 1f - 0.35f * p
+                page.scaleX = 1f - 0.06f * p
+                page.scaleY = 1f - 0.06f * p
+            }
         }
-        // Pages slide with a little depth
-        pager.setPageTransformer { page, position ->
-            val p = abs(position).coerceAtMost(1f)
-            page.alpha = 1f - 0.35f * p
-            page.scaleX = 1f - 0.06f * p
-            page.scaleY = 1f - 0.06f * p
-        }
+        blobView.startIfAllowed()
+    }
+
+    private fun setUpMotion() {
+        applyMotion()
         val dp = resources.displayMetrics.density
         // The big button (and its blob) fits the space left on the page: full size on most
         // phones, smaller on short screens, so the page never needs scrolling.
         val buttonBox = view<View>(R.id.buttonBox)
         val fullSize = 184 * dp
         buttonBox.addOnLayoutChangeListener { box, _, _, _, _, _, _, _, _ ->
-            val size = (min(box.width, box.height) * 0.74f).toInt()   // the blob around it needs room too.coerceIn((96 * dp).toInt(), fullSize.toInt())
+            // the blob around it needs room too
+            val size = (min(box.width, box.height) * 0.74f).toInt().coerceIn((96 * dp).toInt(), fullSize.toInt())
             if (mainButton.layoutParams.width != size) box.post { sizeMainButton(size, size / fullSize) }
         }
         // Short screens: drop the long-press hint to make room
@@ -316,6 +346,19 @@ class MainActivity : AppCompatActivity() {
             pageIndicator.layoutParams = dotsLp
             root.updatePadding(left = bars.left, right = bars.right)
             insets
+        }
+    }
+
+    /** Tablets and landscape: the pages keep a comfortable width in the middle of the screen. */
+    private fun setUpWideScreens() {
+        val maxWidth = (640 * resources.displayMetrics.density).toInt()
+        val base = pages.map { it.paddingStart to it.paddingEnd }
+        pager.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val side = ((v.width - maxWidth) / 2).coerceAtLeast(0)
+            pages.forEachIndexed { i, page ->
+                val (start, end) = base[i]
+                if (page.paddingStart != start + side) v.post { page.setPaddingRelative(start + side, page.paddingTop, end + side, page.paddingBottom) }
+            }
         }
     }
 
@@ -404,7 +447,7 @@ class MainActivity : AppCompatActivity() {
         when (action) {
             ACTION_SHORTCUT_ADD -> {
                 pager.setCurrentItem(PAGE_ENTRIES, false)
-                addManualEntry()
+                addEntry()
                 ShortcutManagerCompat.reportShortcutUsed(this, "add")
             }
             ACTION_SHORTCUT_WEEK -> {
@@ -435,9 +478,11 @@ class MainActivity : AppCompatActivity() {
         handler.removeCallbacks(ticker)
         handler.post(ticker)
         settingsUi.onResume()
+        applyMotion()
         // Location may have been allowed in the system settings meanwhile
         if (AutoCheckIn.isEnabled(this)) AutoCheckIn.register(applicationContext)
         runShortcut()
+        if (!showTipsOnce()) askAboutStaleCheckIn()
     }
 
     override fun onPause() {
@@ -452,11 +497,12 @@ class MainActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
         val time = now.toLocalDateTime().format(timeFmt)
         if (active == null) {
-            store.checkIn(now)
+            val wasOnBreak = profile.onBreak
+            WorkActions.checkIn(this, now)
             settingsUi.askNotificationPermissionIfNeeded()
-            snack(getString(R.string.snack_checked_in, time))
+            snack(getString(if (wasOnBreak) R.string.snack_break_over else R.string.snack_checked_in, time))
         } else {
-            val done = store.checkOut(now)
+            val done = (WorkActions.checkOut(this, now) as? WorkActions.Result.CheckedOut)?.session
             snack(getString(R.string.snack_checked_out, time, formatDuration(done?.duration() ?: 0)))
         }
         shownMonth = YearMonth.now()
@@ -505,6 +551,15 @@ class MainActivity : AppCompatActivity() {
         settings = settingsStore.load()
         sessions = store.all()
         active = sessions.activeSession()
+        profile = settingsStore.profile
+        // A break that was never ended (checked in another way, or a new day): forget it
+        if (profile.onBreak) {
+            val lastOut = sessions.mapNotNull { it.checkOut }.maxOrNull()
+            if (active != null || lastOut == null || lastOut.toLocalDate() != LocalDate.now()) {
+                profile = profile.copy(onBreak = false)
+                settingsStore.saveProfile(profile)
+            }
+        }
         refreshStatus()
         refreshMonth()
         refreshBanner()
@@ -517,14 +572,25 @@ class MainActivity : AppCompatActivity() {
         val open = active
         val start = open?.checkIn
         val color: Int
-        if (open == null || start == null) {
+        val onBreak = open == null && profile.onBreak
+        breakButton.visibility = if (open != null) View.VISIBLE else View.GONE
+        if (onBreak) {
+            color = ContextCompat.getColor(this, R.color.check_in)
+            val since = sessions.mapNotNull { it.checkOut }.maxOrNull()?.toLocalDateTime()?.format(timeFmt) ?: ""
+            statusText.text = withJob(getString(R.string.status_on_break, since))
+            elapsedText.setText(R.string.hint_end_break)
+            mainButton.setText(R.string.btn_end_break)
+            fitButtonText()
+            mainButton.setIconResource(R.drawable.ic_login)
+            statusDot.background.mutate().setTint(ContextCompat.getColor(this, R.color.warning))
+        } else if (open == null || start == null) {
             color = ContextCompat.getColor(this, R.color.check_in)
             val todayDone = sessions.count { it.isComplete && it.time.toLocalDate() == LocalDate.now() }
             if (todayDone == 0) {
-                statusText.setText(R.string.status_not_checked_in)
+                statusText.text = withJob(getString(R.string.status_not_checked_in))
                 elapsedText.setText(R.string.hint_start)
             } else {
-                statusText.text = resources.getQuantityString(R.plurals.status_checked_out_sessions, todayDone, todayDone)
+                statusText.text = withJob(resources.getQuantityString(R.plurals.status_checked_out_sessions, todayDone, todayDone))
                 elapsedText.setText(R.string.hint_break)
             }
             mainButton.setText(R.string.btn_check_in)
@@ -536,7 +602,7 @@ class MainActivity : AppCompatActivity() {
             val since = start.toLocalDateTime()
             val sinceLabel = if (since.toLocalDate() == LocalDate.now()) since.format(timeFmt)
             else since.format(DateTimeFormatter.ofPattern("EEE HH:mm", locale))
-            statusText.text = getString(R.string.status_checked_in_at, sinceLabel)
+            statusText.text = withJob(getString(R.string.status_checked_in_at, sinceLabel), open.job)
             mainButton.setText(R.string.btn_check_out)
             fitButtonText()
             mainButton.setIconResource(R.drawable.ic_logout)
@@ -694,33 +760,23 @@ class MainActivity : AppCompatActivity() {
         totalHoursValue.text = formatDuration(sum.totalMillis)
         val now = LocalDateTime.now()
         bindMonthGoal(computeMonth(sessions, settings, shownMonth, now))
+        val off = (1..shownMonth.lengthOfMonth()).mapNotNull { d ->
+            val date = shownMonth.atDay(d)
+            settings.offKind(date)?.let { date to it }
+        }.toMap()
         monthHeatmap.setData(
             shownMonth, settings.weekStart, settings.workDays.toSet(),
             dailyTotals(sessions, now).filterKeys { YearMonth.from(it) == shownMonth },
-            settings.dailyShareMillis, now.toLocalDate()
+            settings.dailyShareMillis, now.toLocalDate(), off
         )
+        bindEarnings(list)
         val canGoNext = shownMonth < YearMonth.now()
         for (next in listOf(nextMonth, entriesNext)) {
             next.isEnabled = canGoNext
             next.alpha = if (canGoNext) 1f else 0.25f
         }
 
-        entriesContainer.removeAllViews()
-        emptyText.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-        val inflater = LayoutInflater.from(this)
-
-        // One block per day (newest day first). Inside a day, sessions run in time order,
-        // so several check-ins / check-outs on the same day are shown together.
-        list.groupBy { it.time.toLocalDate() }
-            .toSortedMap(compareByDescending<LocalDate> { it })
-            .forEach { (date, daySessions) ->
-                val dayView = inflater.inflate(R.layout.item_day, entriesContainer, false)
-                val ordered = daySessions.sortedBy { it.time }
-                bindDayHeader(dayView, date, ordered)
-                val container = dayView.findViewById<LinearLayout>(R.id.sessionsContainer)
-                ordered.forEach { s -> container.addView(sessionRow(inflater, container, s)) }
-                entriesContainer.addView(dayView)
-            }
+        entriesList.render(entriesContainer, emptyText, list, profile)
     }
 
     /** Monthly goal in the app. The PDF report deliberately shows only days and hours. */
@@ -743,87 +799,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun bindDayHeader(view: View, date: LocalDate, day: List<WorkSession>) {
-        view.findViewById<TextView>(R.id.dayNum).text = getString(R.string.number, date.dayOfMonth)
-        view.findViewById<TextView>(R.id.dayName).text =
-            date.format(DateTimeFormatter.ofPattern("EEE", locale))
-        view.findViewById<TextView>(R.id.dayTitle).text =
-            date.format(DateTimeFormatter.ofPattern("EEEE", locale)).replaceFirstChar { it.titlecase(locale) }
-
-        val counted = day.filter { it.isComplete || it.isActive() }
-        view.findViewById<TextView>(R.id.dayTotal).text = formatDuration(counted.sumOf { it.duration() })
-
-        val parts = mutableListOf(resources.getQuantityString(R.plurals.day_sessions, day.size, day.size))
-        val breakMillis = breakTime(day)
-        if (breakMillis >= 60_000) parts += getString(R.string.day_break, formatDuration(breakMillis))
-        view.findViewById<TextView>(R.id.daySub).text = parts.joinToString(getString(R.string.day_sub_separator))
-    }
-
-    /** Time between one check-out and the next check-in on the same day. */
-    private fun breakTime(day: List<WorkSession>): Long =
-        day.zipWithNext().sumOf { (a, b) ->
-            val out = a.checkOut
-            val next = b.checkIn
-            if (out != null && next != null && next > out) next - out else 0L
-        }
-
-    private fun sessionRow(inflater: LayoutInflater, parent: LinearLayout, s: WorkSession): View {
-        val row = inflater.inflate(R.layout.item_session, parent, false)
-        val times = row.findViewById<TextView>(R.id.timesText)
-        val sub = row.findViewById<TextView>(R.id.subText)
-        val dur = row.findViewById<TextView>(R.id.durationText)
-        row.findViewById<View>(R.id.sessionDot).background.mutate().setTint(
-            ContextCompat.getColor(
-                this, when {
-                    s.isComplete -> R.color.accent_text
-                    s.isActive() -> R.color.check_in
-                    else -> R.color.warning
-                }
-            )
-        )
-        val green = ContextCompat.getColor(this, R.color.check_in)
-        val warning = ContextCompat.getColor(this, R.color.warning)
-        val missing = getString(R.string.time_missing)
-
-        val inLabel = s.checkIn?.toLocalDateTime()?.format(timeFmt) ?: missing
-        val outLdt = s.checkOut?.toLocalDateTime()
-        var outLabel = outLdt?.format(timeFmt) ?: missing
-        if (s.checkIn != null && outLdt != null && outLdt.toLocalDate() != s.checkIn.toLocalDate()) {
-            outLabel = getString(R.string.session_next_day, outLabel)
-        }
-
-        fun note(@StringRes text: Int, color: Int) {
-            sub.setText(text)
-            sub.setTextColor(color)
-            sub.visibility = View.VISIBLE
-        }
-
-        when {
-            s.isComplete -> {
-                times.text = getString(R.string.session_range, inLabel, outLabel)
-                dur.text = formatDuration(s.duration())
-            }
-            s.isActive() -> {
-                times.text = getString(R.string.session_range, inLabel, getString(R.string.session_now))
-                note(R.string.in_progress, green)
-                dur.text = formatDuration(s.duration())
-                dur.setTextColor(green)
-            }
-            s.hasOnlyCheckIn -> {
-                times.text = getString(R.string.session_range, inLabel, missing)
-                note(R.string.only_check_in, warning)
-                dur.setText(R.string.no_value)
-            }
-            else -> {
-                times.text = getString(R.string.session_range, missing, outLabel)
-                note(R.string.only_check_out, warning)
-                dur.setText(R.string.no_value)
-            }
-        }
-        row.setOnClickListener { editEntry(s) }
-        return row
-    }
-
     /** New month: offer last month's report until it has been downloaded once. */
     private fun refreshBanner() {
         val prev = YearMonth.now().minusMonths(1)
@@ -838,199 +813,117 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ---------------- PDF report ----------------
+    // ---------------- Entries, days off, jobs, breaks ----------------
 
-    /** Download: the PDF report, or the same days and hours as an Excel or CSV file. */
-    private fun chooseReportFormat(month: YearMonth) {
-        if (store.sessionsIn(month).isEmpty()) {
-            snack(getString(R.string.no_entries_month, month.atDay(1).format(monthFmt)))
+    private fun addEntry(day: LocalDate = if (shownMonth == YearMonth.now()) LocalDate.now() else shownMonth.atDay(1)) =
+        editor.add(day, profile.currentJob)
+
+    /** Pay and overtime for the month (only when an hourly rate is set). Never in the report. */
+    private fun bindEarnings(list: List<WorkSession>) {
+        val hasRate = profile.hourlyRate > 0 || profile.jobs.any { it.hourlyRate > 0 }
+        if (!hasRate) {
+            earningsText.visibility = View.GONE
             return
         }
-        val formats = ReportFormat.entries
+        val m = computeMonth(sessions, settings, shownMonth, LocalDateTime.now())
+        val pay = Money.format(earnings(list, profile), locale)
+        earningsText.text = if (m.extraMillis >= 60_000) getString(R.string.earnings_overtime, pay, formatDuration(m.extraMillis))
+        else getString(R.string.earnings, pay)
+        earningsText.visibility = View.VISIBLE
+    }
+
+    /** Tap a calendar day: add an entry, or mark it as vacation, sick or a holiday. */
+    private fun dayActions(date: LocalDate) {
+        val kind = settingsStore.load().daysOff[date]
+        val items = mutableListOf<Pair<String, () -> Unit>>()
+        if (!date.isAfter(LocalDate.now())) items += getString(R.string.day_add_entry) to { addEntry(date) }
+        if (kind != DayOff.VACATION) items += getString(R.string.day_mark_vacation) to { markDay(date, DayOff.VACATION) }
+        if (kind != DayOff.SICK) items += getString(R.string.day_mark_sick) to { markDay(date, DayOff.SICK) }
+        if (kind != DayOff.HOLIDAY) items += getString(R.string.day_mark_holiday) to { markDay(date, DayOff.HOLIDAY) }
+        if (kind != null) items += getString(R.string.day_clear) to { markDay(date, null) }
+        val title = date.format(dateFmt).replaceFirstChar { it.titlecase(locale) }
+        val current = settings.offKind(date)?.let { "\n" + getString(dayOffName(it)) } ?: ""
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.download_as)
-            .setItems(arrayOf(getString(R.string.format_pdf), getString(R.string.format_excel), getString(R.string.format_csv))) { _, which ->
-                exportReport(month, formats[which])
-            }
+            .setTitle(title + current)
+            .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun exportReport(month: YearMonth, format: ReportFormat = ReportFormat.PDF) {
-        val list = store.sessionsIn(month)
-        if (list.isEmpty()) {
-            snack(getString(R.string.no_entries_month, month.atDay(1).format(monthFmt)))
-            return
-        }
-        try {
-            val uri = ReportExporter.export(this, month, list, format)
-            if (format == ReportFormat.PDF) store.markReportExported(month)
-            refreshBanner()
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.report_saved_title)
-                .setMessage(getString(R.string.report_saved_msg, ReportExporter.fileName(month, format)))
-                .setPositiveButton(R.string.open) { _, _ -> openFile(uri, format) }
-                .setNeutralButton(R.string.share) { _, _ -> shareFile(uri, format) }
-                .setNegativeButton(R.string.close, null)
-                .show()
-        } catch (e: Exception) {
-            snack(getString(R.string.report_error, e.message ?: e.javaClass.simpleName))
-        }
+    private fun dayOffName(k: DayOff) = when (k) {
+        DayOff.VACATION -> R.string.day_vacation
+        DayOff.SICK -> R.string.day_sick
+        DayOff.HOLIDAY -> R.string.day_holiday
     }
 
-    private fun openFile(uri: Uri, format: ReportFormat) {
-        val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, format.mime)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        try {
-            startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-            snack(getString(if (format == ReportFormat.PDF) R.string.no_pdf_viewer else R.string.no_file_viewer))
-        }
-    }
-
-    private fun shareFile(uri: Uri, format: ReportFormat) {
-        val intent = Intent(Intent.ACTION_SEND)
-            .setType(format.mime)
-            .putExtra(Intent.EXTRA_STREAM, uri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        startActivity(Intent.createChooser(intent, getString(R.string.share_report)))
-    }
-
-    // ---------------- Edit / add / delete ----------------
-
-    private fun editEntry(s: WorkSession) {
-        val options = arrayOf(
-            getString(if (s.checkIn != null) R.string.change_check_in else R.string.add_check_in),
-            getString(if (s.checkOut != null) R.string.change_check_out else R.string.add_check_out),
-            getString(R.string.delete_entry)
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(s.time.toLocalDateTime().format(dateFmt))
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> setCheckIn(s)
-                    1 -> setCheckOut(s)
-                    else -> confirmDelete(s)
-                }
-            }
-            .show()
-    }
-
-    private fun setCheckIn(s: WorkSession) {
-        val day = s.time.toLocalDate()
-        val initial = s.checkIn?.toLocalDateTime()?.toLocalTime() ?: LocalTime.of(9, 0)
-        pickTime(R.string.pick_check_in, initial) { t ->
-            val newIn = day.atTime(t).toEpochMillis()
-            val out = s.checkOut
-            when {
-                newIn > System.currentTimeMillis() -> snack(getString(R.string.err_in_future))
-                out != null && newIn >= out -> snack(getString(R.string.err_in_before_out))
-                else -> { store.update(s.copy(checkIn = newIn)); refreshAll() }
-            }
-        }
-    }
-
-    private fun setCheckOut(s: WorkSession) {
-        val start = s.checkIn
-        val initial = s.checkOut?.toLocalDateTime()?.toLocalTime() ?: LocalTime.of(17, 0)
-        pickTime(R.string.pick_check_out, initial) { t ->
-            val newOut = if (start != null) checkOutAfter(start.toLocalDateTime(), t)
-            else s.time.toLocalDate().atTime(t).toEpochMillis()
-            if (newOut > System.currentTimeMillis()) snack(getString(R.string.err_out_future))
-            else { store.update(s.copy(checkOut = newOut)); refreshAll() }
-        }
-    }
-
-    private fun confirmDelete(s: WorkSession) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.delete_title)
-            .setMessage(R.string.delete_msg)
-            .setPositiveButton(R.string.delete) { _, _ ->
-                store.delete(s.id)
-                refreshAll()
-                snack(getString(R.string.entry_deleted))
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    /** "+ Add": pick a date, then add check-in and check-out, check-in only, or check-out only. */
-    private fun addManualEntry() {
-        val initial = if (shownMonth == YearMonth.now()) LocalDate.now() else shownMonth.atDay(1)
-        val dialog = DatePickerDialog(this, { _, y, m, d ->
-            val date = LocalDate.of(y, m + 1, d)
-            val options = arrayOf(
-                getString(R.string.add_both), getString(R.string.add_in_only), getString(R.string.add_out_only)
-            )
-            MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.add_to_date, date.format(shortDateFmt)))
-                .setItems(options) { _, which ->
-                    when (which) {
-                        0 -> addFull(date)
-                        1 -> addInOnly(date)
-                        else -> addOutOnly(date)
-                    }
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
-        }, initial.year, initial.monthValue - 1, initial.dayOfMonth)
-        dialog.datePicker.maxDate = System.currentTimeMillis()
-        dialog.show()
-    }
-
-    private fun addFull(date: LocalDate) {
-        pickTime(R.string.pick_check_in, LocalTime.of(9, 0)) { inTime ->
-            pickTime(R.string.pick_check_out, LocalTime.of(17, 0)) { outTime ->
-                val start = date.atTime(inTime)
-                val end = checkOutAfter(start, outTime)
-                if (end > System.currentTimeMillis()) {
-                    snack(getString(R.string.err_out_future))
-                } else {
-                    store.addFull(start.toEpochMillis(), end)
-                    afterAdd(date, getString(R.string.entry_added, date.format(shortDateFmt)))
-                }
-            }
-        }
-    }
-
-    private fun addInOnly(date: LocalDate) {
-        pickTime(R.string.pick_check_in, LocalTime.of(9, 0)) { t ->
-            val time = date.atTime(t).toEpochMillis()
-            if (time > System.currentTimeMillis()) return@pickTime snack(getString(R.string.err_in_future))
-            val joined = store.addCheckInOnly(time)
-            afterAdd(
-                date,
-                if (joined) getString(R.string.in_joined)
-                else getString(R.string.in_added, t.format(timeFmt), date.format(shortDateFmt))
-            )
-        }
-    }
-
-    private fun addOutOnly(date: LocalDate) {
-        pickTime(R.string.pick_check_out, LocalTime.of(17, 0)) { t ->
-            val time = date.atTime(t).toEpochMillis()
-            if (time > System.currentTimeMillis()) return@pickTime snack(getString(R.string.err_out_future))
-            val joined = store.addCheckOutOnly(time)
-            afterAdd(
-                date,
-                if (joined) getString(R.string.out_joined)
-                else getString(R.string.out_added, t.format(timeFmt), date.format(shortDateFmt))
-            )
-        }
-    }
-
-    private fun afterAdd(date: LocalDate, message: String) {
-        shownMonth = YearMonth.from(date)
+    private fun markDay(date: LocalDate, kind: DayOff?) {
+        val before = settingsStore.load().daysOff[date]
+        settingsStore.setDayOff(date, kind)
         refreshAll()
-        snack(message)
+        val msg = if (kind == null) getString(R.string.day_cleared) else getString(R.string.day_marked, getString(dayOffName(kind)))
+        snack(msg, getString(R.string.undo)) {
+            settingsStore.setDayOff(date, before)
+            refreshAll()
+        }
     }
 
-    /** Check-out on the same day, or the next day if the time is not after check-in (night shift). */
-    private fun checkOutAfter(start: LocalDateTime, time: LocalTime): Long {
-        var end = start.toLocalDate().atTime(time)
-        if (!end.isAfter(start)) end = end.plusDays(1)
-        return end.toEpochMillis()
+    /** Several jobs: tap the status line to choose which one the next check-in is for. */
+    private fun chooseJob() {
+        if (!profile.hasJobs) return
+        val jobs = listOf(Job(0, getString(R.string.job_main))) + profile.jobs
+        val open = active
+        val current = open?.job ?: profile.currentJob
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.choose_job)
+            .setSingleChoiceItems(jobs.map { it.name }.toTypedArray(), jobs.indexOfFirst { it.id == current }.coerceAtLeast(0)) { d, i ->
+                val id = jobs[i].id
+                settingsStore.saveProfile(settingsStore.profile.copy(currentJob = id))
+                if (open != null && open.job != id) store.update(open.copy(job = id))   // the running entry too
+                d.dismiss()
+                refreshAll()
+            }
+            .show()
+    }
+
+    private fun withJob(text: String, job: Int = profile.currentJob): String =
+        if (!profile.hasJobs) text
+        else text + getString(R.string.day_sub_separator) + profile.jobName(job, getString(R.string.job_main)) + " ▾"
+
+    /** Checks out and remembers it's a break: the big button then says "End break". */
+    private fun takeBreak() {
+        val now = System.currentTimeMillis()
+        if (WorkActions.checkOut(this, now) !is WorkActions.Result.CheckedOut) return
+        settingsStore.saveProfile(settingsStore.profile.copy(onBreak = true))
+        refreshAll()
+        snack(getString(R.string.snack_break_started, now.toLocalDateTime().format(timeFmt)))
+    }
+
+    // ---------------- First run and forgotten check-outs ----------------
+
+    /** A few friendly tips, once. True if they were shown. */
+    private fun showTipsOnce(): Boolean {
+        if (profile.tipsSeen) return false
+        settingsStore.saveProfile(settingsStore.profile.copy(tipsSeen = true))
+        profile = settingsStore.profile
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.tips_title)
+            .setMessage(R.string.tips_body)
+            .setPositiveButton(R.string.tips_ok, null)
+            .show()
+        return true
+    }
+
+    /** A check-in left open for more than a day: remind once to add the check-out time. */
+    private fun askAboutStaleCheckIn() {
+        val now = System.currentTimeMillis()
+        val stale = sessions.filter { it.hasOnlyCheckIn && !it.isActive(now) && now - (it.checkIn ?: 0) < 14L * 86_400_000 }
+            .maxByOrNull { it.checkIn ?: 0 } ?: return
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        if (prefs.getLong("stale_asked", 0) == stale.id) return
+        prefs.edit { putLong("stale_asked", stale.id) }
+        val at = stale.checkIn!!.toLocalDateTime()
+        // a gentle reminder, not a dialog in the way
+        snack(getString(R.string.stale_msg, at.format(dateFmt), at.format(timeFmt)), getString(R.string.stale_fix), 10_000) { editor.edit(stale) }
     }
 
     private fun pickTime(@StringRes title: Int, initial: LocalTime, onPicked: (LocalTime) -> Unit) {
@@ -1041,8 +934,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun snack(msg: String, action: String? = null, onAction: (() -> Unit)? = null) {
-        val bar = Snackbar.make(root, msg, Snackbar.LENGTH_LONG).setAnchorView(pageIndicator)
+    private fun snack(msg: String, action: String? = null, duration: Int = Snackbar.LENGTH_LONG, onAction: (() -> Unit)? = null) {
+        val bar = Snackbar.make(root, msg, duration).setAnchorView(pageIndicator)
         if (action != null && onAction != null) bar.setAction(action) { onAction() }
         bar.show()
     }

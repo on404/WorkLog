@@ -343,7 +343,8 @@ class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             AppSync.onDataChanged(context, forceWidgets = true)
-            AutoCheckIn.register(context.applicationContext)
+            AutoCheckIn.register(context.applicationContext, force = true)     // Android forgets zones on restart / update
+            AutoBackup.schedule(context.applicationContext)
         }
     }
 }

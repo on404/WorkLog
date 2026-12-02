@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="at_work_since">בעבודה מ-%s</string>
+    <string name="not_at_work">לא בעבודה</string>
+    <string name="today">היום %s</string>
+    <string name="week">השבוע %1$s מתוך %2$s</string>
+    <string name="btn_in">כניסה</string>
+    <string name="btn_out">יציאה</string>
+    <string name="check_in">כניסה</string>
+    <string name="check_out">יציאה</string>
+    <string name="open_phone">פתחו את WorkLog בטלפון פעם אחת</string>
+    <string name="no_phone">הטלפון לא מחובר</string>
+    <string name="sent">נשלח לטלפון</string>
+</resources>

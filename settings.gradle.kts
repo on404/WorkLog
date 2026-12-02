@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "WorkLog"
 include(":app")
+include(":wear")

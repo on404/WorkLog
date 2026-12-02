@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.on404.worklog"
         minSdk = 23        // Android 6.0
         targetSdk = 37      // Android 17
-        versionCode = 13
-        versionName = "3.2"
+        versionCode = 14
+        versionName = "3.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -96,6 +96,8 @@ dependencies {
     implementation("androidx.viewpager2:viewpager2:1.1.0")
     // Only for the optional auto check-in (geofencing)
     implementation("com.google.android.gms:play-services-location:21.4.0")
+    // Only for the optional Wear OS tile (idle until a watch with WorkLog says hello)
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
 
     testImplementation("junit:junit:4.13.2")
 

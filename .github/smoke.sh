@@ -59,10 +59,14 @@ toggle_main() { tap_view mainButton; }
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$PKG"; }
 swipe_next() { adb shell input swipe 900 1000 150 1000 500; sleep 2; }
 
+# First start shows a few tips once: close them
+close_tips() { local n; n=$(ui | grep -E 'text="Let.s go"' | head -1); [ -n "$n" ] && tap_bounds "$n"; true; }
+
 adb logcat -c -b crash 2>/dev/null || true
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity > /dev/null
 sleep 6
+close_tips
 
 echo "== QA (shrunk release build) ==" >> "$R"
 check "app opens (main button found)" 'adb shell dumpsys activity top | python3 "$(dirname "$0")/viewpos.py" mainButton > /dev/null'
@@ -123,10 +127,22 @@ PERMS=$(adb shell dumpsys package $PKG | grep -E "android.permission.INTERNET" |
 check "no internet permission" '[ -z "$PERMS" ]'
 fi
 
+echo "== QA: break ==" >> "$R"
+if [ "$(state)" = "out" ]; then
+  toggle_main
+  tap_view breakButton
+  check "take a break: checked out" '[ "$(state)" = "out" ]'
+  check "button says END BREAK" 'has_text "END BREAK"'
+  toggle_main
+  check "end the break: checked in again" '[ "$(state)" = "in" ]'
+  toggle_main
+fi
+
 echo "== QA: pages, settings, downloads ==" >> "$R"
 swipe_next
 tap_id settingsButton
-check "settings open" 'has_text "Save"'
+check "settings page opens" 'seen "id/settingsToolbar"'
+check "battery saver mode is offered" 'seen "id/ecoSwitch"'
 adb shell input keyevent 4; sleep 2
 swipe_next
 tap_id downloadButton
@@ -138,9 +154,12 @@ tap_id downloadButton
 tap_text "Excel (.xlsx)"
 check "Excel file saved" 'seen "work_report_.*xlsx"'
 tap_text "Close"
+tap_id monthHeatmap
+check "tap a calendar day: day actions" 'has_text "Mark as vacation"'
+adb shell input keyevent 4; sleep 2
 swipe_next
 tap_id addButton
-check "add entry opens the date picker" 'seen "android:id/button1|resource-id=\"android:id/datePicker\""'
+check "add entry opens the entry sheet" 'seen "id/sheetSave"'
 adb shell input keyevent 4; sleep 2
 adb shell input keyevent 4; sleep 2
 check "no crashes during the whole run" '[ "$(crashes)" = "0" ]'

@@ -18,8 +18,19 @@ data class GoalSettings(
     /** Show a notification with a live timer while checked in. */
     val ongoingNotification: Boolean = true,
     /** Remind me to check out after this many hours at work (0 = never). */
-    val reminderHours: Int = 10
+    val reminderHours: Int = 10,
+    /** Days marked as vacation, sick or holiday: not counted as work days. */
+    val daysOff: Map<LocalDate, DayOff> = emptyMap(),
+    /** Israel's holidays (Rosh Hashana, Yom Kippur, Sukkot, Pesach, Shavuot, Independence Day) are days off. */
+    val israeliHolidays: Boolean = false
 ) {
+    /** A work day that is marked off (or a holiday) needs no work and lowers the goal by its share. */
+    fun isOff(date: LocalDate): Boolean =
+        date in daysOff || (israeliHolidays && IsraeliHolidays.isHoliday(date))
+
+    fun offKind(date: LocalDate): DayOff? =
+        daysOff[date] ?: if (israeliHolidays && IsraeliHolidays.isHoliday(date)) DayOff.HOLIDAY else null
+
     val weeklyTargetMillis: Long get() = weeklyTargetMinutes * 60_000L
 
     /** e.g. Sunday + 5 days -> Sun..Thu, Monday + 6 days -> Mon..Sat */
@@ -89,7 +100,7 @@ fun computeWeek(sessions: List<WorkSession>, settings: GoalSettings, now: LocalD
     val end = if (calendarEnd.isAfter(monthEnd)) monthEnd else calendarEnd
     val workDates = settings.workDays
         .map { d -> calendarStart.with(TemporalAdjusters.nextOrSame(d)) }
-        .filter { !it.isBefore(start) && !it.isAfter(end) }
+        .filter { !it.isBefore(start) && !it.isAfter(end) && !settings.isOff(it) }
         .sorted()
 
     val counted = sessions.filter {
@@ -151,7 +162,8 @@ fun computeMonth(sessions: List<WorkSession>, settings: GoalSettings, month: Yea
     val nowMillis = now.toEpochMillis()
     val today = now.toLocalDate()
     val workDays = settings.workDays.toSet()
-    val dates = (1..month.lengthOfMonth()).map { month.atDay(it) }.filter { it.dayOfWeek in workDays }
+    val dates = (1..month.lengthOfMonth()).map { month.atDay(it) }
+        .filter { it.dayOfWeek in workDays && !settings.isOff(it) }
     val target = settings.weeklyTargetMillis * dates.size / settings.workDaysPerWeek
     val worked = sessions
         .filter { YearMonth.from(it.time.toLocalDate()) == month && (it.isComplete || it.isActive(nowMillis)) }
@@ -200,9 +212,29 @@ class SettingsStore(context: Context) {
                 ?.let { runCatching { DayOfWeek.valueOf(it) }.getOrNull() } ?: d.weekStart,
             notifications = prefs.getBoolean(KEY_NOTIFY, d.notifications),
             ongoingNotification = prefs.getBoolean(KEY_ONGOING, d.ongoingNotification),
-            reminderHours = prefs.getInt(KEY_REMINDER, d.reminderHours).coerceIn(0, 20)
+            reminderHours = prefs.getInt(KEY_REMINDER, d.reminderHours).coerceIn(0, 20),
+            daysOff = DayOff.decode(prefs.getString(KEY_DAYS_OFF, "") ?: ""),
+            israeliHolidays = prefs.getBoolean(KEY_HOLIDAYS, defaultHolidays())
         )
     }
+
+    /** Hebrew / Israel phones get Israel's holidays by default. */
+    private fun defaultHolidays(): Boolean {
+        val l = java.util.Locale.getDefault()
+        return l.country == "IL" || l.language == "he" || l.language == "iw"
+    }
+
+    fun setDayOff(date: LocalDate, kind: DayOff?) {
+        val map = load().daysOff.toMutableMap()
+        if (kind == null) map.remove(date) else map[date] = kind
+        // keep two years back: older marks no longer change anything shown
+        val oldest = LocalDate.now().minusYears(2)
+        prefs.edit { putString(KEY_DAYS_OFF, DayOff.encode(map.filterKeys { !it.isBefore(oldest) })) }
+    }
+
+    /** Everything that isn't part of the work-week goal. */
+    val profile: Profile get() = Profile.load(prefs)
+    fun saveProfile(p: Profile) = p.save(prefs)
 
     fun save(s: GoalSettings) = prefs.edit {
         putInt(KEY_MINUTES, s.weeklyTargetMinutes)
@@ -211,6 +243,8 @@ class SettingsStore(context: Context) {
         putBoolean(KEY_NOTIFY, s.notifications)
         putBoolean(KEY_ONGOING, s.ongoingNotification)
         putInt(KEY_REMINDER, s.reminderHours)
+        putString(KEY_DAYS_OFF, DayOff.encode(s.daysOff))
+        putBoolean(KEY_HOLIDAYS, s.israeliHolidays)
     }
 
     /** App language: "" follows the phone, otherwise "en" or "he". */
@@ -246,5 +280,7 @@ class SettingsStore(context: Context) {
         private const val KEY_ONGOING = "ongoing_notification"
         private const val KEY_REMINDER = "reminder_hours"
         private const val KEY_LANGUAGE = "language"
+        private const val KEY_DAYS_OFF = "days_off"
+        private const val KEY_HOLIDAYS = "israeli_holidays"
     }
 }

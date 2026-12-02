@@ -62,20 +62,9 @@
     <string name="report_error">לא ניתן ליצור את הדוח: %s</string>
 
     <!-- Edit / add / delete -->
-    <string name="change_check_in">שינוי שעת כניסה</string>
-    <string name="add_check_in">הוספת שעת כניסה</string>
-    <string name="change_check_out">שינוי שעת יציאה</string>
-    <string name="add_check_out">הוספת שעת יציאה</string>
-    <string name="delete_entry">מחיקת הרשומה</string>
-    <string name="delete_title">למחוק את הרשומה?</string>
-    <string name="delete_msg">אי אפשר לבטל את זה.</string>
     <string name="delete">מחיקה</string>
     <string name="cancel">ביטול</string>
     <string name="entry_deleted">הרשומה נמחקה</string>
-    <string name="add_both">כניסה ויציאה</string>
-    <string name="add_in_only">כניסה בלבד</string>
-    <string name="add_out_only">יציאה בלבד</string>
-    <string name="add_to_date">הוספה ל־%s</string>
     <string name="pick_check_in">שעת כניסה</string>
     <string name="pick_check_out">שעת יציאה</string>
     <string name="pick_check_in_at">כניסה בשעה…</string>
@@ -84,17 +73,11 @@
     <!-- Messages -->
     <string name="err_in_future">הכניסה לא יכולה להיות בעתיד</string>
     <string name="err_out_future">היציאה לא יכולה להיות בעתיד</string>
-    <string name="err_in_before_out">הכניסה צריכה להיות לפני היציאה</string>
     <string name="err_out_after_in">היציאה צריכה להיות אחרי הכניסה (%s)</string>
     <string name="snack_checked_in">נכנסת ב־%s — יום מוצלח! ☀️</string>
     <string name="snack_checked_out">יצאת ב־%1$s — עבדת %2$s 👏</string>
     <string name="snack_in_joined_today">הכניסה %s נוספה ליציאה של היום</string>
     <string name="snack_checked_in_plain">נכנסת ב־%s</string>
-    <string name="entry_added">נוספה רשומה ל־%s</string>
-    <string name="in_joined">הכניסה נוספה ליציאה הקיימת</string>
-    <string name="in_added">כניסה %1$s נוספה ל־%2$s</string>
-    <string name="out_joined">היציאה נוספה לכניסה הפתוחה</string>
-    <string name="out_added">יציאה %1$s נוספה ל־%2$s</string>
 
     <!-- Weekly goal card -->
     <string name="week_title">השבוע</string>
@@ -145,17 +128,14 @@
     <string name="month_no_workdays">אין ימי עבודה בחודש הזה.</string>
 
     <!-- Settings dialog -->
-    <string name="settings_title">הגדרות</string>
     <string name="settings_weekly_hours">שעות בשבוע</string>
     <string name="settings_work_days">ימי עבודה בשבוע</string>
     <string name="settings_week_starts">השבוע מתחיל ביום</string>
     <string name="settings_notify">התראה כשאני מגיע ליעד של היום</string>
     <string name="settings_preview">ימי עבודה: %1$s · יעד יומי: %2$s</string>
-    <string name="settings_invalid_all">יש להזין שעות שבועיות בין 1 ל־100, ושעות לתזכורת בין 1 ל־20</string>
     <string name="days_5">5 ימים</string>
     <string name="days_6">6 ימים</string>
     <string name="save">שמירה</string>
-    <string name="settings_saved">נשמר</string>
     <string name="notif_denied">ההתראות כבויות. אפשר להפעיל אותן בהגדרות הטלפון.</string>
 
     <!-- Notification -->
@@ -184,7 +164,6 @@
     <string name="battery_hint_list">בחרו ״כל האפליקציות״, מצאו את יומן עבודה ובחרו ״ללא אופטימיזציה״</string>
     <string name="battery_hint_app">לחצו על סוללה (או שימוש בסוללה) ובחרו ״ללא הגבלה״</string>
     <string name="battery_no_settings">בטלפון שלכם אין דף הגדרות סוללה לאפליקציות</string>
-    <string name="battery_light">האפליקציה עצמה צורכת מעט מאוד סוללה: היא לא מעירה את הטלפון מלבד תזכורות שהפעלתם, וחוסכת עוד כשחיסכון בסוללה פועל.</string>
     <string name="undo">ביטול</string>
 
     <!-- Timer notification and reminder -->
@@ -296,17 +275,12 @@
     <string name="auto_title">כניסה אוטומטית לפי מיקום</string>
     <string name="auto_explain">כניסה אוטומטית כשאתם מגיעים לעבודה ויציאה כשאתם עוזבים. בכל פעם תקבלו התראה עם אפשרות ביטול.</string>
     <string name="auto_switch">רישום כניסה ויציאה אוטומטי</string>
-    <string name="auto_set_place">המיקום הנוכחי שלי הוא מקום העבודה</string>
     <string name="auto_radius">אזור סביב מקום העבודה</string>
-    <string name="radius_100">100 מ׳</string>
-    <string name="radius_200">200 מ׳</string>
-    <string name="radius_400">400 מ׳</string>
     <string name="auto_privacy">רק המיקום של מקום העבודה נשמר, בטלפון הזה. המיקום שלכם אף פעם לא נשמר, לא משותף ולא נשלח לשום מקום. נדרשים שירותי Google Play.</string>
     <string name="auto_state_off">כבוי</string>
     <string name="auto_state_no_place">פועל · הגדירו את מקום העבודה: היו בעבודה ולחצו על הכפתור</string>
     <string name="auto_state_need_permission">פועל · נדרשת הרשאת מיקום</string>
     <string name="auto_state_need_always">פועל · נדרשת הרשאת מיקום \"כל הזמן\"</string>
-    <string name="auto_state_on">פועל · מקום העבודה נשמר</string>
     <string name="auto_no_play_services">כניסה אוטומטית דורשת את שירותי Google Play, שאינם בטלפון הזה</string>
     <string name="auto_need_precise">כניסה אוטומטית דורשת מיקום מדויק</string>
     <string name="auto_disclosure_title">להשתמש במיקום שלך?</string>
@@ -358,4 +332,117 @@
     </plurals>
     <string name="widget_week_line">השבוע %1$s מתוך %2$s</string>
     <string name="widget_month_short">%1$s מתוך %2$s</string>
+    <!-- 3.3 -->
+    <string name="take_break">הפסקה</string>
+    <string name="btn_end_break">סיום הפסקה</string>
+    <string name="status_on_break">בהפסקה מ-%s</string>
+    <string name="hint_end_break">לחצו על הכפתור כשתחזרו</string>
+    <string name="snack_break_started">ההפסקה התחילה ב-%s — תהנו ☕</string>
+    <string name="snack_break_over">ברוכים השבים! נכנסתם ב-%s</string>
+    <string name="entry_add_title">רשומה חדשה</string>
+    <string name="entry_edit_title">עריכת רשומה</string>
+    <string name="entry_duration">עבדתם %s</string>
+    <string name="entry_one_time">יש רק שעה אחת בינתיים — אפשר להוסיף את השנייה אחר כך. לחיצה ארוכה על שעה מוחקת אותה.</string>
+    <string name="entry_need_time">הוסיפו שעת כניסה או שעת יציאה</string>
+    <string name="entry_saved">נשמר ל-%s</string>
+    <string name="entry_note">הערה (לא חובה)</string>
+    <string name="overlap_title">השעות חופפות</string>
+    <string name="overlap_msg">רשומה אחרת באותו יום כבר כוללת %s. לשמור בכל זאת?</string>
+    <string name="overlap_save">לשמור בכל זאת</string>
+    <string name="overlap_fix">לשנות שעות</string>
+    <string name="job_main">עבודה ראשית</string>
+    <string name="job_add">הוספת עבודה</string>
+    <string name="job_edit">עריכת עבודה</string>
+    <string name="job_name">שם העבודה או הפרויקט</string>
+    <string name="job_with_rate">%1$s · %2$s לשעה</string>
+    <string name="jobs_explain">אפשר לספור שעות לכמה עבודות או פרויקטים. לחיצה על שורת המצב במסך הראשי מחליפה עבודה; כל דוח יכול להיות לעבודה אחת או לכולן.</string>
+    <string name="jobs_none">עבודה אחת בלבד</string>
+    <string name="choose_job">עובדים על</string>
+    <string name="report_which_job">לאיזו עבודה?</string>
+    <string name="report_all_jobs">כל העבודות יחד</string>
+    <string name="report_name">שם: %s</string>
+    <string name="report_employer">מעסיק: %s</string>
+    <string name="report_job">עבודה: %s</string>
+    <string name="report_week_total">סה״כ לשבוע</string>
+    <string name="report_signature">חתימה: ______________________</string>
+    <string name="earnings">הכנסה החודש: %s</string>
+    <string name="earnings_overtime">הכנסה החודש: %1$s · שעות נוספות %2$s</string>
+    <string name="day_add_entry">הוספת רשומה</string>
+    <string name="day_mark_vacation">סימון כחופשה</string>
+    <string name="day_mark_sick">סימון כיום מחלה</string>
+    <string name="day_mark_holiday">סימון כחג</string>
+    <string name="day_clear">חזרה ליום רגיל</string>
+    <string name="day_vacation">חופשה</string>
+    <string name="day_sick">יום מחלה</string>
+    <string name="day_holiday">חג</string>
+    <string name="day_marked">סומן: %s. שעות השבוע חולקו בין שאר הימים.</string>
+    <string name="day_cleared">חזר ליום רגיל</string>
+    <string name="tips_title">ברוכים הבאים ל-WorkLog 👋</string>
+    <string name="tips_body">• לחצו על הכפתור הגדול כשאתם מתחילים ומסיימים לעבוד.\n• לחיצה ארוכה עליו — כניסה או יציאה בשעה אחרת.\n• החליקו כדי לראות את השבוע, החודש וכל הרשומות.\n• לחיצה על יום בלוח החודשי — הוספת רשומה או סימון חופשה או מחלה.\n• ⚙ הגדרות: שבוע העבודה, כניסה אוטומטית בעבודה, מצב חיסכון בסוללה וגיבויים.</string>
+    <string name="tips_ok">יאללה</string>
+    <string name="stale_title">עדיין בעבודה?</string>
+    <string name="stale_msg">נכנסתם ב%1$s בשעה %2$s ולא יצאתם. הוסיפו את שעת היציאה כדי שהשעות ייספרו.</string>
+    <string name="stale_fix">הוספת יציאה</string>
+    <string name="stale_later">אחר כך</string>
+    <string name="done">סיום</string>
+    <string name="back">חזרה</string>
+    <string name="settings_invalid_hours">הזינו בין 1 ל-100 שעות</string>
+    <string name="settings_invalid_reminder">הזינו בין 1 ל-20 שעות</string>
+    <string name="settings_holidays">חגי ישראל הם ימי חופש</string>
+    <string name="settings_holidays_hint">בימי חופש (חגים, חופשה, מחלה) אין צורך בשעות: שעות השבוע מתחלקות בין שאר הימים. לחיצה על יום בלוח החודשי מסמנת אותו.</string>
+    <string name="settings_section_pay">שכר</string>
+    <string name="settings_rate">שכר לשעה (לא חובה)</string>
+    <string name="settings_jobs">עבודות ופרויקטים</string>
+    <string name="settings_section_report">דוח</string>
+    <string name="settings_name">השם שלכם (לא חובה)</string>
+    <string name="settings_employer">מעסיק (לא חובה)</string>
+    <string name="settings_weekly_totals">שורת סיכום אחרי כל שבוע</string>
+    <string name="settings_report_hint">הדוח מציג רק ימים, שעות כניסה ויציאה ושעות. השם, המעסיק ושורת חתימה נוספים כשהם ממולאים.</string>
+    <string name="settings_eco">מצב חיסכון בסוללה</string>
+    <string name="settings_eco_hint">בלי אנימציות, והווידג׳טים ובדיקות המיקום מתעדכנים לעתים רחוקות יותר. נדלק לבד כשחיסכון הסוללה של הטלפון פועל.</string>
+    <string name="settings_section_look">מראה</string>
+    <string name="settings_wallpaper">צבעים מהטפט שלי</string>
+    <string name="settings_auto_backup">גיבוי שבועי לתיקייה</string>
+    <string name="backup_now">לגבות עכשיו</string>
+    <string name="auto_backup_on">הגיבוי השבועי פועל</string>
+    <string name="auto_backup_off">שומר גיבוי פעם בשבוע בזמן טעינה (4 האחרונים נשמרים).</string>
+    <string name="auto_backup_never">עדיין אין גיבוי</string>
+    <string name="auto_backup_last">גיבוי אחרון: %s</string>
+    <string name="auto_backup_done">הגיבוי נשמר</string>
+    <string name="auto_backup_failed">לא ניתן לכתוב לתיקייה — בחרו אותה שוב</string>
+    <string name="workplace_add">הוספת מקום עבודה</string>
+    <string name="workplace_title">מקום עבודה</string>
+    <string name="workplace_name">שם</string>
+    <string name="workplace_default_name">עבודה</string>
+    <string name="workplace_numbered">מקום עבודה %d</string>
+    <string name="workplace_explain">לאתר גדול (קמפוס, בית חולים, מפעל) אפשר להוסיף כמה נקודות: אחת לכל בניין או שער. הגעה לכל אחת מהן רושמת כניסה; היציאה נרשמת רק אחרי שעזבתם את כולן.</string>
+    <string name="workplace_radius">אזור סביב כל נקודה: %d מ׳</string>
+    <string name="workplace_no_spots">אין נקודות עדיין</string>
+    <string name="workplace_add_here">הוספת המקום שבו אני עכשיו</string>
+    <string name="workplace_add_coords">הוספה לפי קואורדינטות</string>
+    <string name="workplace_coords_help">הדביקו קואורדינטות מאפליקציית מפות, למשל 32.0853, 34.7818</string>
+    <string name="workplace_bad_coords">זה לא נראה כמו קואורדינטות</string>
+    <string name="workplace_remove_spot">הסרת הנקודה האחרונה</string>
+    <string name="workplace_full">למקום הזה כבר יש 10 נקודות</string>
+    <string name="workplace_job">העבודה במקום הזה</string>
+    <string name="workplace_job_is">עבודה: %s</string>
+    <string name="workplace_tip">טיפ: אזור גדול מזהה אתכם מוקדם יותר, אבל עלול לרשום כניסה כשאתם רק בסביבה.</string>
+    <plurals name="workplace_spots">
+        <item quantity="one">נקודה אחת</item>
+        <item quantity="two">%d נקודות</item>
+        <item quantity="many">%d נקודות</item>
+        <item quantity="other">%d נקודות</item>
+    </plurals>
+    <plurals name="place_row">
+        <item quantity="one">%1$s · נקודה אחת · %3$d מ׳</item>
+        <item quantity="two">%1$s · %2$d נקודות · %3$d מ׳</item>
+        <item quantity="many">%1$s · %2$d נקודות · %3$d מ׳</item>
+        <item quantity="other">%1$s · %2$d נקודות · %3$d מ׳</item>
+    </plurals>
+    <plurals name="auto_state_places">
+        <item quantity="one">פועל — מקום עבודה אחד</item>
+        <item quantity="two">פועל — %d מקומות עבודה</item>
+        <item quantity="many">פועל — %d מקומות עבודה</item>
+        <item quantity="other">פועל — %d מקומות עבודה</item>
+    </plurals>
 </resources>

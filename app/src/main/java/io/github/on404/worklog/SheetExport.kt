@@ -26,12 +26,21 @@ object SheetExport {
         val decimal: String = "Hours (decimal)",
         val workDays: String = "Number of work days",
         val totalHours: String = "Total hours worked",
-        val rtl: Boolean = false
+        val rtl: Boolean = false,
+        val note: String = "Note",
+        /** "Name: …", "Employer: …", "Job: …" lines under the totals. */
+        val about: List<String> = emptyList()
     ) {
         companion object {
-            fun from(context: Context): Labels {
+            fun from(context: Context, job: String? = null): Labels {
                 val c = context.localized()
-                return Labels(
+                val p = SettingsStore(c).profile
+                val about = listOfNotNull(
+                    p.name.takeIf { it.isNotBlank() }?.let { c.getString(R.string.report_name, it) },
+                    p.employer.takeIf { it.isNotBlank() }?.let { c.getString(R.string.report_employer, it) },
+                    job?.let { c.getString(R.string.report_job, it) }
+                )
+                return Labels(note = c.getString(R.string.entry_note), about = about,
                     c.getString(R.string.report_col_date), c.getString(R.string.report_col_in),
                     c.getString(R.string.report_col_out), c.getString(R.string.report_col_hours),
                     c.getString(R.string.report_col_decimal), c.getString(R.string.report_work_days),
@@ -41,37 +50,45 @@ object SheetExport {
         }
     }
 
-    private class Row(val date: LocalDate, val checkIn: LocalDateTime?, val checkOut: LocalDateTime?, val millis: Long?)
+    private class Row(val date: LocalDate, val checkIn: LocalDateTime?, val checkOut: LocalDateTime?, val millis: Long?, val note: String?)
 
     private fun rows(sessions: List<WorkSession>) = sessions.sortedBy { it.time }.map { s ->
-        Row(s.time.toLocalDate(), s.checkIn?.toLocalDateTime(), s.checkOut?.toLocalDateTime(), if (s.isComplete) s.duration() else null)
+        Row(s.time.toLocalDate(), s.checkIn?.toLocalDateTime(), s.checkOut?.toLocalDateTime(), if (s.isComplete) s.duration() else null, s.note)
     }
 
     // ---------------- CSV ----------------
 
-    fun writeCsv(context: Context, month: YearMonth, sessions: List<WorkSession>, out: OutputStream) =
-        writeCsv(sessions, out, Labels.from(context))
+    fun writeCsv(context: Context, month: YearMonth, sessions: List<WorkSession>, out: OutputStream, job: String? = null) =
+        writeCsv(sessions, out, Labels.from(context, job))
 
     fun writeCsv(sessions: List<WorkSession>, out: OutputStream, l: Labels = Labels()) {
         val time = DateTimeFormatter.ofPattern("HH:mm")
+        val withNotes = sessions.any { !it.note.isNullOrBlank() }
         val sb = StringBuilder("\uFEFF")            // BOM: Excel opens UTF-8 (and Hebrew) correctly
         fun line(vararg cells: String) {
             sb.append(cells.joinToString(",") { csv(it) }).append("\r\n")
         }
-        line(l.date, l.checkIn, l.checkOut, l.hours, l.decimal)
+        if (withNotes) line(l.date, l.checkIn, l.checkOut, l.hours, l.decimal, l.note)
+        else line(l.date, l.checkIn, l.checkOut, l.hours, l.decimal)
         for (r in rows(sessions)) {
-            line(
+            val cells = mutableListOf(
                 r.date.toString(),
                 r.checkIn?.format(time) ?: "",
                 r.checkOut?.let { o -> o.format(time) + if (r.checkIn != null && o.toLocalDate() != r.checkIn.toLocalDate()) " (+1)" else "" } ?: "",
                 r.millis?.let { hm(it) } ?: "",
                 r.millis?.let { formatDecimalHours(it) } ?: ""
             )
+            if (withNotes) cells += r.note.orEmpty()
+            line(*cells.toTypedArray())
         }
         val sum = sessions.summarize()
         line()
         line(l.workDays, sum.workDays.toString())
         line(l.totalHours, hm(sum.totalMillis), formatDecimalHours(sum.totalMillis))
+        if (l.about.isNotEmpty()) {
+            line()
+            l.about.forEach { line(it) }
+        }
         out.write(sb.toString().toByteArray(Charsets.UTF_8))
     }
 
@@ -89,8 +106,8 @@ object SheetExport {
 
     // ---------------- Excel (.xlsx) ----------------
 
-    fun writeXlsx(context: Context, month: YearMonth, sessions: List<WorkSession>, out: OutputStream) =
-        writeXlsx(month, sessions, out, Labels.from(context))
+    fun writeXlsx(context: Context, month: YearMonth, sessions: List<WorkSession>, out: OutputStream, job: String? = null) =
+        writeXlsx(month, sessions, out, Labels.from(context, job))
 
     fun writeXlsx(month: YearMonth, sessions: List<WorkSession>, out: OutputStream, l: Labels = Labels()) {
         val list = rows(sessions)
@@ -101,11 +118,13 @@ object SheetExport {
         sheet.append("""<sheetViews><sheetView workbookViewId="0"""")
         if (l.rtl) sheet.append(""" rightToLeft="1"""")
         sheet.append("""><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>""")
-        sheet.append("""<cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="4" width="12" customWidth="1"/><col min="5" max="5" width="16" customWidth="1"/></cols>""")
+        sheet.append("""<cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="4" width="12" customWidth="1"/><col min="5" max="5" width="16" customWidth="1"/><col min="6" max="6" width="40" customWidth="1"/></cols>""")
+        val withNotes = list.any { !it.note.isNullOrBlank() }
         sheet.append("<sheetData>")
         var r = 1
         sheet.append(row(r++, str("A", 1, l.date, S_HEADER), str("B", 1, l.checkIn, S_HEADER), str("C", 1, l.checkOut, S_HEADER),
-            str("D", 1, l.hours, S_HEADER), str("E", 1, l.decimal, S_HEADER)))
+            str("D", 1, l.hours, S_HEADER), str("E", 1, l.decimal, S_HEADER),
+            *(if (withNotes) arrayOf(str("F", 1, l.note, S_HEADER)) else emptyArray())))
         for (x in list) {
             val cells = mutableListOf(num("A", r, serial(x.date.atStartOfDay()), S_DATE))
             x.checkIn?.let { cells += num("B", r, serial(it), S_TIME) }
@@ -114,6 +133,7 @@ object SheetExport {
                 cells += num("D", r, it / 86_400_000.0, S_DURATION)
                 cells += num("E", r, Math.round(it / 36_000.0) / 100.0, S_DECIMAL)
             }
+            x.note?.takeIf { it.isNotBlank() }?.let { cells += str("F", r, it, 0) }
             sheet.append(row(r++, *cells.toTypedArray()))
         }
         val last = r - 1
@@ -126,6 +146,10 @@ object SheetExport {
         sheet.append(row(r, str("A", r, l.totalHours, S_BOLD),
             formula("D", r, "SUM($dCells)", total / 86_400_000.0, S_BOLD_DURATION),
             formula("E", r, "SUM($eCells)", Math.round(total / 36_000.0) / 100.0, S_BOLD_DECIMAL)))
+        if (l.about.isNotEmpty()) {
+            r++
+            l.about.forEach { line -> r++; sheet.append(row(r, str("A", r, line, S_BOLD))) }
+        }
         sheet.append("</sheetData></worksheet>")
 
         val sheetName = esc(month.toString())
