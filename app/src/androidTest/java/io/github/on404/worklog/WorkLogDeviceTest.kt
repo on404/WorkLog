@@ -773,6 +773,7 @@ class WorkLogDeviceTest {
             sc.onActivity { it.findViewById<android.view.View>(R.id.settingsButton).performClick() }
             onView(withId(R.id.batteryStatus)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
             onView(withId(R.id.batteryStatus)).check(matches(withText(containsString("Optimized"))))
+            onView(withId(R.id.batteryButton)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
             onView(withId(R.id.batteryButton)).check(matches(isDisplayed()))
         }
     }
