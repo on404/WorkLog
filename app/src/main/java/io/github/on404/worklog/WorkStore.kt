@@ -3,7 +3,8 @@ package io.github.on404.worklog
 import android.content.Context
 import androidx.core.content.edit
 import org.json.JSONArray
-import org.json.JSONObject
+import androidx.core.util.AtomicFile
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -87,15 +88,51 @@ fun formatStopwatch(millis: Long): String {
 fun formatDecimalHours(millis: Long): String =
     String.format(Locale.US, "%.2f", millis.coerceAtLeast(0) / 3_600_000.0)
 
-/** Stores all entries as a small JSON list in SharedPreferences. */
+/**
+ * Stores all entries in one small binary file (see [SessionCodec]), written safely
+ * (a crash mid-write never leaves half a file). Entries are read once and kept in memory:
+ * the many screens, widgets and notifications that ask for them don't re-read the file.
+ * Older versions kept JSON in SharedPreferences; that is moved over automatically on first use.
+ */
 class WorkStore(context: Context) {
 
-    private val prefs = context.applicationContext
-        .getSharedPreferences("work_log", Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("work_log", Context.MODE_PRIVATE)
+    private val file = File(app.filesDir, FILE_NAME)
+    private val atomic = AtomicFile(file)
 
-    fun all(): List<WorkSession> {
-        val raw = prefs.getString(KEY_SESSIONS, null) ?: return emptyList()
+    fun all(): List<WorkSession> = synchronized(LOCK) {
+        val stamp = fileStamp()
+        cache?.let { if (cacheStamp == stamp) return it }
+        val list = load()
+        cache = list
+        cacheStamp = fileStamp()
+        list
+    }
+
+    private fun fileStamp() = if (file.exists()) "${file.lastModified()}:${file.length()}" else "none"
+
+    private fun load(): List<WorkSession> {
+        if (!file.exists()) return migrateFromPrefs()
+        val bytes = try {
+            atomic.readFully()
+        } catch (e: Exception) {
+            return emptyList()
+        }
         return try {
+            SessionCodec.decode(bytes).sortedBy { it.time }
+        } catch (e: SessionCodec.Corrupt) {
+            // Never silently lose data: keep a copy of the unreadable file before it can be overwritten.
+            val copy = File(app.filesDir, CORRUPT_NAME)
+            if (!copy.exists()) copy.writeBytes(bytes)
+            emptyList()
+        }
+    }
+
+    /** One-time move from the old storage (JSON text inside SharedPreferences). */
+    private fun migrateFromPrefs(): List<WorkSession> {
+        val raw = prefs.getString(KEY_SESSIONS, null) ?: return emptyList()
+        val list = try {
             val arr = JSONArray(raw)
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
@@ -107,25 +144,34 @@ class WorkStore(context: Context) {
                 if (s.checkIn == null && s.checkOut == null) null else s
             }.sortedBy { it.time }
         } catch (e: Exception) {
-            // Never silently lose data: keep a copy of the unreadable data before it can be overwritten.
-            if (!prefs.contains(KEY_CORRUPT_BACKUP)) {
-                prefs.edit { putString(KEY_CORRUPT_BACKUP, raw) }
-            }
-            emptyList()
+            // Unreadable: keep it where it is (and a copy), don't move anything.
+            if (!prefs.contains(KEY_CORRUPT_BACKUP)) prefs.edit { putString(KEY_CORRUPT_BACKUP, raw) }
+            return emptyList()
         }
+        write(list)
+        prefs.edit(commit = true) { remove(KEY_SESSIONS) }      // only after the file is safely written
+        return list
     }
 
-    private fun saveAll(list: List<WorkSession>) {
-        val arr = JSONArray()
-        list.sortedBy { it.time }.forEach { s ->
-            arr.put(JSONObject().apply {
-                put("id", s.id)
-                s.checkIn?.let { put("in", it) }
-                s.checkOut?.let { put("out", it) }
-            })
+    private fun write(list: List<WorkSession>) {
+        val sorted = list.sortedBy { it.time }
+        val out = atomic.startWrite()
+        try {
+            out.write(SessionCodec.encode(sorted))
+            atomic.finishWrite(out)
+        } catch (e: Exception) {
+            atomic.failWrite(out)
+            throw e
         }
-        prefs.edit { putString(KEY_SESSIONS, arr.toString()) }
+        writes++
+        cache = sorted
+        cacheStamp = fileStamp()
     }
+
+    private fun saveAll(list: List<WorkSession>) = synchronized(LOCK) { write(list) }
+
+    /** Size of the entries file in bytes (shown nowhere; used by tests and to check the savings). */
+    fun fileSize(): Long = if (file.exists()) file.length() else 0L
 
     private fun nextId(list: List<WorkSession>) = (list.maxOfOrNull { it.id } ?: 0L) + 1
 
@@ -139,7 +185,7 @@ class WorkStore(context: Context) {
     fun activeSession(): WorkSession? = all().activeSession()
 
     /** Changes whenever any entry changes (to skip redrawing widgets when nothing changed). */
-    fun dataStamp(): Int = (prefs.getString(KEY_SESSIONS, "") ?: "").hashCode()
+    fun dataStamp(): String = synchronized(LOCK) { "$writes:${fileStamp()}" }
 
     /** Main button: check in now. */
     fun checkIn(now: Long = System.currentTimeMillis()): WorkSession = insert(now, null)
@@ -211,11 +257,26 @@ class WorkStore(context: Context) {
 
     fun isReportExported(month: YearMonth) = prefs.getBoolean("exported_$month", false)
 
-    fun markReportExported(month: YearMonth) =
-        prefs.edit { putBoolean("exported_$month", true) }
+    /** Remembers the last few months only (the banner asks about last month). */
+    fun markReportExported(month: YearMonth) = prefs.edit {
+        val oldest = YearMonth.now().minusMonths(3)
+        prefs.all.keys.filter { it.startsWith("exported_") }
+            .filter { k -> runCatching { YearMonth.parse(k.removePrefix("exported_")) < oldest }.getOrDefault(true) }
+            .forEach { remove(it) }
+        putBoolean("exported_$month", true)
+    }
 
     companion object {
         private const val KEY_SESSIONS = "sessions"
         private const val KEY_CORRUPT_BACKUP = "sessions_corrupt_backup"
+        const val FILE_NAME = "entries.wlog"
+        const val CORRUPT_NAME = "entries_unreadable.wlog"
+        private val LOCK = Any()
+        @Volatile private var cache: List<WorkSession>? = null
+        @Volatile private var cacheStamp = ""
+        @Volatile private var writes = 0
+
+        /** Tests that change the file directly make the next read go to the file. */
+        fun forgetCache() = synchronized(LOCK) { cache = null; cacheStamp = "" }
     }
 }

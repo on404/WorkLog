@@ -227,7 +227,11 @@ class SettingsStore(context: Context) {
     }
 
     fun wasGoalNotified(day: LocalDate) = prefs.getBoolean("notified_$day", false)
-    fun markGoalNotified(day: LocalDate) = prefs.edit { putBoolean("notified_$day", true) }
+    /** Only today's mark is kept: settings don't grow by one entry every day. */
+    fun markGoalNotified(day: LocalDate) = prefs.edit {
+        prefs.all.keys.filter { it.startsWith("notified_") }.forEach { remove(it) }
+        putBoolean("notified_$day", true)
+    }
 
     var notificationPermissionAsked: Boolean
         get() = prefs.getBoolean(KEY_ASKED, false)

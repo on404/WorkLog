@@ -48,6 +48,9 @@ class WorkLogDeviceTest {
 
     @Before fun clearData() {
         ctx.getSharedPreferences("work_log", Context.MODE_PRIVATE).edit().clear().commit()
+        File(ctx.filesDir, WorkStore.FILE_NAME).delete()
+        File(ctx.filesDir, WorkStore.CORRUPT_NAME).delete()
+        WorkStore.forgetCache()
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
         ctx.getSharedPreferences("auto_check_in", Context.MODE_PRIVATE).edit().clear().commit()
         Durations.hebrew = false
@@ -104,10 +107,41 @@ class WorkLogDeviceTest {
     }
 
     @Test fun a5_corruptData_doesNotCrash_andIsBackedUp() {
+        val file = File(ctx.filesDir, WorkStore.FILE_NAME)
+        store.addFull(System.currentTimeMillis() - 3 * hour, System.currentTimeMillis() - hour)
+        val good = file.readBytes()
+        val bad = good.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }   // one damaged byte
+        file.writeBytes(bad)
+        WorkStore.forgetCache()
+        assertTrue(store.all().isEmpty())                       // never read as wrong hours
+        assertTrue(File(ctx.filesDir, WorkStore.CORRUPT_NAME).readBytes().contentEquals(bad))
+    }
+
+    @Test fun a7_oldStorage_isMovedOver_once() {
         val prefs = ctx.getSharedPreferences("work_log", Context.MODE_PRIVATE)
+        val t = System.currentTimeMillis() - 30 * hour
+        prefs.edit().putString("sessions",
+            """[{"id":3,"in":$t,"out":${t + 8 * hour}},{"id":7,"out":${t + 24 * hour}},{"id":9,"in":${t + 25 * hour}}]""").commit()
+        val all = store.all()
+        assertEquals(listOf(3L, 7L, 9L), all.map { it.id })
+        assertEquals(t + 8 * hour, all[0].checkOut)                  // milliseconds kept exactly
+        assertFalse(prefs.contains("sessions"))                     // moved, not copied
+        assertTrue(File(ctx.filesDir, WorkStore.FILE_NAME).exists())
+        assertEquals(3, WorkStore(ctx).all().size)
+        // unreadable old data stays where it is, with a copy
+        File(ctx.filesDir, WorkStore.FILE_NAME).delete()
         prefs.edit().putString("sessions", "{not json").commit()
         assertTrue(store.all().isEmpty())
         assertEquals("{not json", prefs.getString("sessions_corrupt_backup", null))
+        assertEquals("{not json", prefs.getString("sessions", null))
+    }
+
+    @Test fun a8_storage_isSmall() {
+        val start = LocalDateTime.now().minusYears(2).withHour(8).toEpochMillis()
+        val list = (0 until 1000).map { i -> WorkSession(i + 1L, start + i * 24 * hour, start + i * 24 * hour + 9 * hour + i * 1000L) }
+        store.replaceAll(list)
+        assertTrue("${store.fileSize()} bytes", store.fileSize() < 12_000)   // ~ 11 bytes an entry
+        assertEquals(list.map { it.checkIn to it.checkOut }, store.all().map { it.checkIn to it.checkOut })
     }
 
     @Test fun a6_deleteAndUpdate() {
@@ -802,7 +836,5 @@ class WorkLogDeviceTest {
         store.checkIn(now - 2 * hour)
 
         ReportExporter.export(ctx, prev, store.sessionsIn(prev))
-        // make sure everything is on disk before the test process ends (used for the screenshots)
-        ctx.getSharedPreferences("work_log", Context.MODE_PRIVATE).edit().commit()
     }
 }
