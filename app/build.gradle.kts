@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.on404.worklog"
         minSdk = 23        // Android 6.0
         targetSdk = 37      // Android 17
-        versionCode = 12
-        versionName = "3.1"
+        versionCode = 13
+        versionName = "3.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -36,7 +36,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Thin app: R8 removes library code and resources the app never uses
+            isMinifyEnabled = true
+            isShrinkResources = true
             // Signed only when a local keystore exists. CI builds it unsigned; it is signed
             // afterwards with the private key, which never goes into the repository.
             signingConfig = signingConfigs.findByName("release")
@@ -45,6 +47,31 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // The release build (shrunk) for the device tests: debug-signed so the tests can run against it
+        create("minifiedTest") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            proguardFile("proguard-test.pro")
+        }
+    }
+    // CI runs the device tests on the shrunk build: ./gradlew -PtestBuildType=minifiedTest ...
+    testBuildType = (project.findProperty("testBuildType") as String?) ?: "debug"
+    androidResources {
+        // Only the app's own languages: drops the libraries' ~80 translations nobody sees here
+        localeFilters += listOf("en", "iw", "he")
+    }
+    packaging {
+        resources {
+            // build metadata that does nothing on the phone
+            excludes += listOf(
+                "/META-INF/*.version", "/META-INF/**/*.kotlin_module", "/kotlin/**", "DebugProbesKt.bin"
+            )
+        }
+    }
+    dependenciesInfo {
+        includeInApk = false        // Google Play still gets it in the bundle
+        includeInBundle = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

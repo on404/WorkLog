@@ -53,7 +53,7 @@
             android:id="@+id/clockText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/manrope_medium"
+            android:fontFamily="@font/manrope"
             android:fontFeatureSettings="tnum"
             android:textColor="@color/white"
             android:textSize="44sp" />
