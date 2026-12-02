@@ -81,5 +81,13 @@ fun Context.localized(): Context {
 fun Context.appLocale(): Locale =
     ConfigurationCompat.getLocales(resources.configuration)[0] ?: Locale.getDefault()
 
+/**
+ * A weekday's name for charts and short labels. Hebrew uses the letter form ("א׳"),
+ * the system's Hebrew "narrow" names are not usable.
+ */
+fun dayLabel(day: java.time.DayOfWeek, locale: Locale, narrow: Boolean = false): String =
+    if (AppLanguage.isHebrew(locale)) day.getDisplayName(java.time.format.TextStyle.SHORT, locale).removePrefix("יום").trim()
+    else day.getDisplayName(if (narrow) java.time.format.TextStyle.NARROW else java.time.format.TextStyle.SHORT, locale)
+
 fun Context.isRtl(): Boolean =
     resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL

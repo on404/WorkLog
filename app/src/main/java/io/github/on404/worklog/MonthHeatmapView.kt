@@ -12,7 +12,6 @@ import androidx.core.graphics.ColorUtils
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
 import kotlin.math.min
 
 /**
@@ -106,7 +105,7 @@ class MonthHeatmapView @JvmOverloads constructor(
         val locale = context.appLocale()
         for (c in 0 until 7) {
             val dow = weekStart.plus(c.toLong())
-            val label = dow.getDisplayName(TextStyle.NARROW, locale)
+            val label = dayLabel(dow, locale, narrow = true)
             canvas.drawText(label, left + cell * col(c) + cell / 2, headerH - 6f * density, headPaint)
         }
 

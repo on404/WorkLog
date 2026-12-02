@@ -7,6 +7,7 @@
     android:minHeight="110dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="40dp"
+    android:previewImage="@drawable/widget_preview_checkin"
     android:previewLayout="@layout/widget_checkin"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"

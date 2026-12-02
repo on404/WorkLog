@@ -46,7 +46,6 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.abs
 import kotlin.math.min
@@ -363,7 +362,8 @@ class MainActivity : AppCompatActivity() {
     private fun runShortcut() {
         val action = pendingAction ?: return
         pendingAction = null
-        intent?.action = Intent.ACTION_MAIN          // not again after a rotation
+        // reopened from Recents: the original shortcut intent comes again, don't repeat it
+        if ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         when (action) {
             ACTION_SHORTCUT_TOGGLE -> {
                 pager.setCurrentItem(PAGE_MAIN, false)
@@ -633,7 +633,7 @@ class MainActivity : AppCompatActivity() {
         val days = (0..6L).map { i ->
             val d = start.plusDays(i)
             WeekBarsView.Day(
-                label = d.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
+                label = dayLabel(d.dayOfWeek, locale),
                 millis = totals[d] ?: 0L,
                 isWorkDay = d.dayOfWeek in workDays,
                 isToday = d == today,

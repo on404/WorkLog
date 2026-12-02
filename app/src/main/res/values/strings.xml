@@ -237,7 +237,10 @@
     <!-- Back up / restore -->
     <string name="backup">Back up</string>
     <string name="restore">Restore</string>
-    <string name="backup_saved">Backup saved (%d entries)</string>
+    <plurals name="backup_saved">
+        <item quantity="one">Backup saved (%d entry)</item>
+        <item quantity="other">Backup saved (%d entries)</item>
+    </plurals>
     <string name="backup_failed">Could not save the backup: %s</string>
     <string name="backup_err_not_backup">This file is not a Work Log backup</string>
     <string name="backup_err_newer">This backup is from a newer version of Work Log. Update the app first.</string>

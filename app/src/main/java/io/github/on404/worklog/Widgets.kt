@@ -19,7 +19,6 @@ import androidx.core.graphics.createBitmap
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.max
@@ -254,9 +253,10 @@ object WidgetUpdater {
             v.textSp(R.id.w_week_target, 12f)
             v.textSp(R.id.w_week_today, 12f)
         }
+        val longUnits = if (Durations.hebrew) 0.82f else 1f      // "12 ש׳ 45 ד׳" is wider than "12h 45m"
         v.textSp(
             R.id.w_week_worked,
-            when {
+            longUnits * when {
                 compact -> scaled(min(widthDp * 0.14f, heightDp * 0.2f), 18f, 30f)
                 tall -> scaled(widthDp * 0.09f, 22f, 40f)
                 else -> scaled(heightDp * 0.17f, 20f, 30f)
@@ -289,7 +289,7 @@ object WidgetUpdater {
         val days = (0..6L).map { i ->
             val day = start.plusDays(i)
             WeekBarsView.Day(
-                label = day.dayOfWeek.getDisplayName(TextStyle.NARROW, context.appLocale()),
+                label = dayLabel(day.dayOfWeek, context.appLocale(), narrow = true),
                 millis = d.totals[day] ?: 0L,
                 isWorkDay = day.dayOfWeek in workDays,
                 isToday = day == today,

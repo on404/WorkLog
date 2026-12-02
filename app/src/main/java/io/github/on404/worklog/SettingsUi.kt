@@ -201,7 +201,7 @@ class SettingsUi(
         dialog.show()
     }
 
-    private fun shortDay(d: DayOfWeek) = d.getDisplayName(TextStyle.SHORT, locale)
+    private fun shortDay(d: DayOfWeek) = dayLabel(d, locale)
     fun workDaysLabel(s: GoalSettings) = "${shortDay(s.workDays.first())}–${shortDay(s.workDays.last())}"
 
     /** "" = phone language. Android 13+ remembers it in the system; older versions in AppCompat + our settings. */
@@ -219,7 +219,8 @@ class SettingsUi(
     private fun writeBackup(uri: Uri) {
         try {
             DataBackup.write(activity, uri)
-            snack(activity.getString(R.string.backup_saved, WorkStore(activity).all().size), null, null)
+            val n = WorkStore(activity).all().size
+            snack(activity.resources.getQuantityString(R.plurals.backup_saved, n, n), null, null)
         } catch (e: Exception) {
             snack(activity.getString(R.string.backup_failed, e.message ?: e.javaClass.simpleName), null, null)
         }
