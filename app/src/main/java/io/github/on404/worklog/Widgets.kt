@@ -151,8 +151,10 @@ object WidgetUpdater {
 
     private fun checkInLook(w: Int, h: Int) = when {
         h < 100 && w < 150 -> CheckInLook.TINY      // just the button
-        h < 140 -> CheckInLook.ROW                  // one row: numbers left, button right
-        w < 150 || h < 150 -> CheckInLook.SMALL     // timer + short button
+        h < 100 -> CheckInLook.ROW                  // one row: numbers left, button right
+        w < 170 && h < 150 -> CheckInLook.SMALL     // small square: timer + short button
+        h < 140 -> CheckInLook.ROW                  // wide and short
+        w < 150 || h < 150 -> CheckInLook.SMALL     // narrow
         else -> CheckInLook.SQUARE
     }
 
@@ -260,7 +262,11 @@ object WidgetUpdater {
                 else -> R.layout.widget_week
             }
         )
-        v.setViewVisibility(R.id.w_week_range, if (widthDp >= 170) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.w_week_range, if (widthDp >= 200) View.VISIBLE else View.GONE)
+        if (widthDp < 230) {
+            v.textSp(R.id.w_week_target, 12f)
+            v.textSp(R.id.w_week_today, 12f)
+        }
         v.textSp(
             R.id.w_week_worked,
             when {
@@ -321,6 +327,7 @@ object WidgetUpdater {
     private fun month(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
         val withCalendar = heightDp >= 220 && widthDp >= 200      // otherwise the calendar would be too small to read
         val v = RemoteViews(context.packageName, if (withCalendar) R.layout.widget_month else R.layout.widget_month_compact)
+        v.setInt(R.id.w_month_summary, "setMaxLines", if (heightDp < 120) 1 else 2)
         v.textSp(R.id.w_month_percent, scaled(widthDp * 0.065f, 16f, 28f))
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MONTH))
         val m = d.month
