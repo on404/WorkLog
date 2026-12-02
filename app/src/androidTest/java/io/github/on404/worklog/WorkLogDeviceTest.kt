@@ -527,7 +527,8 @@ class WorkLogDeviceTest {
         val b = DataBackup.parse(bad)
         assertEquals(1, b.sessions.size)
         assertEquals(7, b.skipped)
-        for (text in listOf("not json", "{}", """{"format":"other","sessions":[]}""")) {
+        val deep = """{"format":"worklog-backup","version":1,"sessions":[""" + "[".repeat(50_000) + "]".repeat(50_000) + "]}"
+        for (text in listOf("not json", "{}", """{"format":"other","sessions":[]}""", deep)) {
             try { DataBackup.parse(text); org.junit.Assert.fail(text) } catch (e: DataBackup.BadBackup) { }
         }
         try {
