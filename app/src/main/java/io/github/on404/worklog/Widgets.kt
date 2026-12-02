@@ -380,9 +380,16 @@ object WidgetUpdater {
         v.setTextViewText(R.id.w_entries_title, title)
         v.setTextViewText(R.id.w_entries_total, formatDuration(d.totals[today] ?: 0L))
 
-        // lines of ~22dp below a ~50dp header; leave one line for "+ N more" when needed
-        val fit = ((heightDp - 28 - 26) / 22).coerceIn(1, 12)
-        val maxLines = if (list.size > fit) (fit - 1).coerceAtLeast(1) else fit
+        // Lines of ~22dp below the title; "+ N more" (16dp) only when there is room for it
+        val room = heightDp - 28 - 26
+        val fitAll = (room / 22).coerceIn(1, 12)
+        val withMore = ((room - 16) / 22).coerceAtMost(12)
+        val showMore = list.size > fitAll && withMore >= 1
+        val maxLines = when {
+            list.size <= fitAll -> fitAll
+            showMore -> withMore
+            else -> 1                       // tiny widget: one line, the title already shows the total
+        }
         v.setInt(R.id.w_entries_list, "setMaxLines", maxLines)
         v.textSp(R.id.w_entries_list, if (widthDp < 220) 12f else 14f)
         val missing = context.getString(R.string.time_missing)
@@ -403,7 +410,7 @@ object WidgetUpdater {
             if (lines.isEmpty()) context.getString(R.string.widget_entries_empty) else lines.joinToString("\n")
         )
         val extra = list.size - maxLines
-        if (extra > 0) {
+        if (extra > 0 && showMore) {
             v.setViewVisibility(R.id.w_entries_more, View.VISIBLE)
             v.setTextViewText(R.id.w_entries_more, context.resources.getQuantityString(R.plurals.widget_entries_more, extra, extra))
         } else {
