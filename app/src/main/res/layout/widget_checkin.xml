@@ -26,9 +26,10 @@
 
         <Chronometer
             android:id="@+id/w_timer"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
+            android:gravity="center"
             android:fontFamily="sans-serif-black"
             android:fontFeatureSettings="tnum"
             android:maxLines="1"
@@ -38,15 +39,28 @@
 
         <TextView
             android:id="@+id/w_today_big"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
+            android:gravity="center"
             android:fontFamily="sans-serif-black"
             android:maxLines="1"
             android:text="@string/widget_sample_hours"
             android:textColor="@color/accent_text"
             android:textSize="28sp" />
     </FrameLayout>
+
+    <TextView
+        android:id="@+id/w_extra"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp"
+        android:visibility="gone" />
 
     <ProgressBar
         android:id="@+id/w_today_progress"
@@ -90,4 +104,11 @@
         android:text="@string/btn_check_in"
         android:textColor="@color/white"
         android:textSize="14sp" />
+
+    <ImageView
+        android:id="@+id/w_button_icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/btn_check_in"
+        android:visibility="gone" />
 </LinearLayout>

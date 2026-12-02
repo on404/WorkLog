@@ -147,31 +147,62 @@ object WidgetUpdater {
 
     // ---------- Check in / out ----------
 
+    private enum class CheckInLook { TINY, ROW, SMALL, SQUARE }
+
+    private fun checkInLook(w: Int, h: Int) = when {
+        h < 100 && w < 150 -> CheckInLook.TINY      // just the button
+        h < 140 -> CheckInLook.ROW                  // one row: numbers left, button right
+        w < 150 || h < 150 -> CheckInLook.SMALL     // timer + short button
+        else -> CheckInLook.SQUARE
+    }
+
     private fun checkIn(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
-        val row = heightDp < 100                       // 1-row strip: timer and button side by side
-        val v = RemoteViews(context.packageName, if (row) R.layout.widget_checkin_row else R.layout.widget_checkin)
-        if (row) {
-            val big = scaled(heightDp * 0.36f, 16f, 30f)
-            v.textSp(R.id.w_timer, big)
-            v.textSp(R.id.w_today_big, big)
-            v.setViewVisibility(R.id.w_status, if (heightDp >= 64) View.VISIBLE else View.GONE)
-        } else {
-            // the big number grows with the widget but always leaves room for the button
-            val big = scaled(min(widthDp * 0.19f, (heightDp - 112) * 0.55f), 20f, 56f)
-            v.textSp(R.id.w_timer, big)
-            v.textSp(R.id.w_today_big, big)
-            v.textSp(R.id.w_status, scaled(widthDp * 0.075f, 11f, 15f))
-            v.textSp(R.id.w_today_label, scaled(widthDp * 0.066f, 10f, 14f))
-        }
-        v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MAIN))
-        v.setOnClickPendingIntent(
-            R.id.w_button,
-            PendingIntent.getBroadcast(
-                context, 1,
-                Intent(context, WidgetActionReceiver::class.java).setAction(WidgetActionReceiver.ACTION_TOGGLE),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
+        val look = checkInLook(widthDp, heightDp)
+        val v = RemoteViews(
+            context.packageName,
+            when (look) {
+                CheckInLook.TINY -> R.layout.widget_checkin_tiny
+                CheckInLook.ROW -> R.layout.widget_checkin_row
+                CheckInLook.SMALL -> R.layout.widget_checkin_small
+                CheckInLook.SQUARE -> R.layout.widget_checkin
+            }
         )
+        // The big number fills the space it has (about 4.3 sp per dp of width for "2:00:00")
+        val big = when (look) {
+            CheckInLook.TINY -> 14f
+            CheckInLook.ROW -> {
+                val pill = widthDp >= 280
+                v.setViewVisibility(R.id.w_button, if (pill) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.w_button_icon, if (pill) View.GONE else View.VISIBLE)
+                v.setViewVisibility(R.id.w_status, if (heightDp >= 64) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.w_today_label, if (heightDp >= 110 && widthDp >= 250) View.VISIBLE else View.GONE)
+                val left = widthDp - 24 - 10 - (if (pill) 100 else 44)
+                scaled(min(left / 4.4f, heightDp * 0.34f), 14f, 32f)
+            }
+            CheckInLook.SMALL -> scaled(min((widthDp - 20) / 4.4f, (heightDp - 20 - 42 - 6) * 0.6f), 14f, 30f)
+            CheckInLook.SQUARE -> {
+                val tall = heightDp >= 260
+                v.setViewVisibility(R.id.w_extra, if (tall) View.VISIBLE else View.GONE)
+                v.textSp(R.id.w_status, scaled(widthDp * 0.06f, 11f, 16f))
+                v.textSp(R.id.w_today_label, scaled(widthDp * 0.055f, 11f, 15f))
+                val free = heightDp - 28 - 18 - 8 - 22 - 52 - (if (tall) 32 else 0)
+                scaled(min((widthDp - 28) / 4.2f, free * 0.72f), 20f, 76f)
+            }
+        }
+        v.textSp(R.id.w_timer, big)
+        v.textSp(R.id.w_today_big, big)
+        v.setTextViewText(
+            R.id.w_extra,
+            context.getString(R.string.widget_week_line, formatDuration(d.week.workedMillis), formatDuration(d.week.targetMillis))
+        )
+        val toggle = PendingIntent.getBroadcast(
+            context, 1,
+            Intent(context, WidgetActionReceiver::class.java).setAction(WidgetActionReceiver.ACTION_TOGGLE),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        v.setOnClickPendingIntent(R.id.w_button_icon, toggle)
+        v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MAIN))
+        v.setOnClickPendingIntent(R.id.w_button, toggle)
         val active = d.active
         val start = active?.checkIn
         if (active != null && start != null) {
@@ -186,6 +217,9 @@ object WidgetUpdater {
             v.setViewVisibility(R.id.w_today_big, View.GONE)
             v.setTextViewText(R.id.w_button, context.getString(R.string.btn_check_out))
             v.setInt(R.id.w_button, "setBackgroundResource", R.drawable.bg_widget_btn_out)
+            v.setImageViewResource(R.id.w_button_icon, R.drawable.ic_widget_logout)
+            v.setInt(R.id.w_button_icon, "setBackgroundResource", R.drawable.bg_widget_circle_out)
+            v.setContentDescription(R.id.w_button_icon, context.getString(R.string.btn_check_out))
         } else {
             v.setTextViewText(R.id.w_status, context.getString(R.string.widget_status_off))
             v.setChronometer(R.id.w_timer, SystemClock.elapsedRealtime(), null, false)
@@ -194,6 +228,9 @@ object WidgetUpdater {
             v.setTextViewText(R.id.w_today_big, formatDuration(d.week.workedTodayMillis))
             v.setTextViewText(R.id.w_button, context.getString(R.string.btn_check_in))
             v.setInt(R.id.w_button, "setBackgroundResource", R.drawable.bg_widget_btn_in)
+            v.setImageViewResource(R.id.w_button_icon, R.drawable.ic_widget_login)
+            v.setInt(R.id.w_button_icon, "setBackgroundResource", R.drawable.bg_widget_circle_in)
+            v.setContentDescription(R.id.w_button_icon, context.getString(R.string.btn_check_in))
         }
         val w = d.week
         v.setTextViewText(
@@ -213,8 +250,8 @@ object WidgetUpdater {
     // ---------- This week ----------
 
     private fun week(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
-        val compact = widthDp < 230                         // too narrow for a chart
-        val tall = !compact && heightDp >= 200              // chart goes below the numbers
+        val tall = widthDp >= 150 && heightDp >= 220        // chart below the numbers
+        val compact = !tall && (widthDp < 230 || heightDp < 140)   // no room for a readable chart
         val v = RemoteViews(
             context.packageName,
             when {
@@ -227,12 +264,12 @@ object WidgetUpdater {
         v.textSp(
             R.id.w_week_worked,
             when {
-                compact -> scaled(widthDp * 0.14f, 18f, 30f)
-                tall -> scaled(widthDp * 0.09f, 26f, 40f)
+                compact -> scaled(min(widthDp * 0.14f, heightDp * 0.2f), 18f, 30f)
+                tall -> scaled(widthDp * 0.09f, 22f, 40f)
                 else -> scaled(heightDp * 0.17f, 20f, 30f)
             }
         )
-        if (compact) v.setViewVisibility(R.id.w_week_today, if (heightDp >= 130) View.VISIBLE else View.GONE)
+        if (compact) v.setViewVisibility(R.id.w_week_today, if (heightDp >= 125) View.VISIBLE else View.GONE)
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_WEEK))
         val w = d.week
         val fmt = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
@@ -274,7 +311,7 @@ object WidgetUpdater {
                 ((widthDp - 28 - 12) * 1.1f / 2.1f).toInt() to (heightDp - 28 - 26)
             }
             // a chart taller than ~260dp only looks stretched: fitCenter keeps it in the middle
-            v.setImageViewBitmap(R.id.w_week_bars, render(context, chart, chartW, min(chartH, 260)))
+            v.setImageViewBitmap(R.id.w_week_bars, render(context, chart, chartW, min(chartH, 330)))
         }
         return v
     }
@@ -282,7 +319,7 @@ object WidgetUpdater {
     // ---------- Month ----------
 
     private fun month(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
-        val withCalendar = heightDp >= 170 && widthDp >= 170
+        val withCalendar = heightDp >= 220 && widthDp >= 200      // otherwise the calendar would be too small to read
         val v = RemoteViews(context.packageName, if (withCalendar) R.layout.widget_month else R.layout.widget_month_compact)
         v.textSp(R.id.w_month_percent, scaled(widthDp * 0.065f, 16f, 28f))
         v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MONTH))
@@ -290,7 +327,8 @@ object WidgetUpdater {
         val locale = Locale.getDefault()
         v.setTextViewText(
             R.id.w_month_title,
-            m.month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }
+            m.month.atDay(1).format(DateTimeFormatter.ofPattern(if (widthDp < 200) "LLL" else "LLLL yyyy", locale))
+                .replaceFirstChar { it.titlecase(locale) }
         )
         v.setTextViewText(
             R.id.w_month_percent,
@@ -300,7 +338,8 @@ object WidgetUpdater {
         val summary = d.sessions.filter { YearMonth.from(it.time.toLocalDate()) == m.month }.summarize()
         v.setTextViewText(
             R.id.w_month_summary,
-            context.resources.getQuantityString(
+            if (widthDp < 230) context.getString(R.string.widget_month_short, formatDuration(summary.totalMillis), formatDuration(m.targetMillis))
+            else context.resources.getQuantityString(
                 R.plurals.widget_month_summary, summary.workDays,
                 summary.workDays, formatDuration(summary.totalMillis), formatDuration(m.targetMillis)
             )
