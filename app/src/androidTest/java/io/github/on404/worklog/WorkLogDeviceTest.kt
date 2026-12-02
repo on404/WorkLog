@@ -806,7 +806,19 @@ class WorkLogDeviceTest {
             sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_WEEK, false) }
             waitUntilDisplayed(R.id.settingsButton)
             sc.onActivity { it.findViewById<android.view.View>(R.id.settingsButton).performClick() }
-            onView(withId(R.id.batteryStatus)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
+            // the dialog takes a moment to get focus on a busy emulator
+            var last: Throwable? = null
+            for (i in 0 until 20) {
+                try {
+                    onView(withId(R.id.batteryStatus)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
+                    last = null
+                    break
+                } catch (e: Throwable) {
+                    last = e
+                    Thread.sleep(250)
+                }
+            }
+            last?.let { throw it }
             onView(withId(R.id.batteryStatus)).check(matches(withText(containsString("Optimized"))))
             onView(withId(R.id.batteryButton)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
             onView(withId(R.id.batteryButton)).check(matches(isDisplayed()))

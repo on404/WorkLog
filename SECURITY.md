@@ -1,0 +1,48 @@
+# Security and privacy — Work Log
+
+Last full review: 2 December 2026 (version 3.2).
+
+## What the app protects
+
+| What | How |
+| --- | --- |
+| Your entries and settings | Stored only in the app's private folder; no internet permission, no account, no server |
+| Workplace location (auto check-in) | Off by default; only the workplace point is saved; never in device backups or phone-to-phone transfer |
+| Check in / out | Only you: widget, notification and shortcut buttons are private; the Quick Settings tile asks to unlock first |
+| Lock screen | Notifications show only a title, never times or hours |
+| Files you share | Reports are shared through Android's file sharing, one file at a time, only when you tap Share |
+
+## Checked automatically on every change (CI)
+
+On Android 6, 11, 17 and a small phone (42 device tests, 35 unit tests) and, on the real shrunk
+release build, `.github/smoke.sh`, which acts like another app on the phone:
+
+- the private shortcut screen, widget and notification buttons can't be triggered from outside
+- the "check in/out" action sent to the main screen does nothing
+- fake "phone restarted" messages are refused
+- report files can't be read through the app's file provider
+- only the system can use the Quick Settings tile
+- fake widget updates with made-up widget ids are ignored
+- the app is not debuggable, its files can't be read, it has no internet permission
+
+Plus: damaged entries files are detected (checksum) and kept aside instead of being read as wrong
+hours; backup files are size-limited, depth-limited and every value is checked; spreadsheet
+exports can't run formulas.
+
+## Fixed in the 3.2 review
+
+| Finding | Severity | Fix |
+| --- | --- | --- |
+| On Android 6, any app could start the Quick Settings tile service (Android 6 has no tiles and doesn't enforce its permission), which crashed Work Log | Medium (crash on demand) | The tile is switched off on Android 6 |
+| A backup file nested thousands of levels deep could crash the app while being read | Low (you pick the file) | Such files are refused before reading |
+| Fake widget updates could name widget ids that aren't Work Log's | Low | Only the app's own widgets are drawn |
+
+## Known limits
+
+- Data on the phone is protected by Android's app sandbox and the phone's own encryption, not by a
+  separate app password.
+- Auto check-in uses Google Play services on the phone for geofencing.
+- If you turned on Android's device backup, your entries (not the workplace) are part of your
+  personal Google backup.
+
+Report a problem: open a private issue in this repository.
