@@ -54,7 +54,7 @@ object SheetExport {
 
     fun writeCsv(sessions: List<WorkSession>, out: OutputStream, l: Labels = Labels()) {
         val time = DateTimeFormatter.ofPattern("HH:mm")
-        val sb = StringBuilder("﻿")            // BOM: Excel opens UTF-8 (and Hebrew) correctly
+        val sb = StringBuilder("\uFEFF")            // BOM: Excel opens UTF-8 (and Hebrew) correctly
         fun line(vararg cells: String) {
             sb.append(cells.joinToString(",") { csv(it) }).append("\r\n")
         }

@@ -51,6 +51,11 @@ class WorkLogDeviceTest {
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
         ctx.getSharedPreferences("auto_check_in", Context.MODE_PRIVATE).edit().clear().commit()
         Durations.hebrew = false
+        // every test starts in the phone's language (English on the test phones)
+        File(ctx.filesDir, "androidx.appcompat.app.AppCompatDelegate.application_locales_record_file").delete()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.getEmptyLocaleList())
+        }
         ctx.getSystemService(NotificationManager::class.java).cancelAll()
         if (Build.VERSION.SDK_INT >= 33) {
             InstrumentationRegistry.getInstrumentation().uiAutomation
@@ -540,7 +545,7 @@ class WorkLogDeviceTest {
         assertFalse(sheet.contains("goal", ignoreCase = true))
         // csv
         val csv = java.io.ByteArrayOutputStream().also { SheetExport.writeCsv(list, it) }.toByteArray().toString(Charsets.UTF_8)
-        val lines = csv.removePrefix("﻿").trim().lines()
+        val lines = csv.removePrefix("\uFEFF").trim().lines()
         assertEquals("Date,Check in,Check out,Hours,Hours (decimal)", lines[0])
         assertEquals("2026-09-01,08:00,12:00,4:00,4.00", lines[1])
         assertEquals("2026-09-02,22:00,06:00 (+1),8:00,8.00", lines[3])
@@ -639,22 +644,36 @@ class WorkLogDeviceTest {
         Durations.hebrew = false
     }
 
-    @Test fun l3_inAppLanguage_hebrew_onEveryAndroid() {
-        val inst = InstrumentationRegistry.getInstrumentation()
-        inst.runOnMainSync {
-            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he"))
-        }
-        try {
-            ActivityScenario.launch(MainActivity::class.java).use {
-                waitUntilDisplayed(R.id.mainButton)
-                onView(withId(R.id.mainButton)).check(matches(withText("כניסה")))
+    /** The language changes asynchronously (activity recreated): wait for the button's text. */
+    private fun waitForText(id: Int, text: String) {
+        var last: Throwable? = null
+        repeat(50) {
+            try {
+                onView(withId(id)).check(matches(withText(text)))
+                return
+            } catch (e: Throwable) {
+                last = e
+                Thread.sleep(200)
             }
-        } finally {
-            inst.runOnMainSync {
-                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.getEmptyLocaleList())
-            }
-            Durations.hebrew = false
         }
+        throw last!!
+    }
+
+    @Test fun l3_inAppLanguage_hebrew_andBack_onEveryAndroid() {
+        val empty = androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            // chosen while the app is open, like in Settings
+            sc.onActivity {
+                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+                    androidx.core.os.LocaleListCompat.forLanguageTags("he")
+                )
+            }
+            waitForText(R.id.mainButton, "כניסה")
+            sc.onActivity { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(empty) }
+            waitForText(R.id.mainButton, "CHECK IN")
+        }
+        Durations.hebrew = false
     }
 
     // ---------- Android 17: widget pictures stay inside the memory limit ----------

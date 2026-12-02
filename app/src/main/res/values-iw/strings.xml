@@ -244,7 +244,12 @@
     <!-- Back up / restore -->
     <string name="backup">גיבוי</string>
     <string name="restore">שחזור</string>
-    <string name="backup_saved">הגיבוי נשמר (%d רשומות)</string>
+    <plurals name="backup_saved">
+        <item quantity="one">הגיבוי נשמר (רשומה אחת)</item>
+        <item quantity="two">הגיבוי נשמר (%d רשומות)</item>
+        <item quantity="many">הגיבוי נשמר (%d רשומות)</item>
+        <item quantity="other">הגיבוי נשמר (%d רשומות)</item>
+    </plurals>
     <string name="backup_failed">לא ניתן לשמור את הגיבוי: %s</string>
     <string name="backup_err_not_backup">הקובץ הזה אינו גיבוי של יומן עבודה</string>
     <string name="backup_err_newer">הגיבוי הזה מגרסה חדשה יותר של האפליקציה. עדכנו אותה קודם.</string>

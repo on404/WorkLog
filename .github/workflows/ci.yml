@@ -29,9 +29,10 @@ jobs:
           chmod +x gradlew
           mkdir -p out/build/unit
           set +e
-          ./gradlew assembleRelease testDebugUnitTest lintDebug --continue --stacktrace > out/build/build.log 2>&1
+          ./gradlew assembleRelease bundleRelease testDebugUnitTest lintDebug --continue --stacktrace > out/build/build.log 2>&1
           echo $? > out/build/exit_code.txt
           cp app/build/outputs/apk/release/app-release-unsigned.apk out/WorkLog-unsigned.apk
+          cp app/build/outputs/bundle/release/app-release.aab out/WorkLog-unsigned.aab || true
           cp app/build/reports/lint-results-debug.* out/build/
           cp app/build/test-results/testDebugUnitTest/*.xml out/build/unit/
           tail -30 out/build/build.log
