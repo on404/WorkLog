@@ -39,7 +39,8 @@ jobs:
           ls -la out/*.apk out/*.aab || true
           cp app/build/reports/lint-results-debug.* out/build/
           cp app/build/test-results/testDebugUnitTest/*.xml out/build/unit/
-          tail -30 out/build/build.log
+          grep -E "^e: |^w: .*(error|Unresolved)|What went wrong|^> |FAILED" out/build/build.log | head -80 || true
+          tail -15 out/build/build.log
           exit 0
       - uses: actions/upload-artifact@v4
         with:
