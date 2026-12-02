@@ -80,6 +80,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun TextView.setIfChanged(value: CharSequence) {
+        if (text?.toString() != value.toString()) text = value
+    }
+
     private fun restartTicker() {
         handler.removeCallbacks(ticker)
         if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) handler.post(ticker)
@@ -555,28 +559,31 @@ class MainActivity : AppCompatActivity() {
 
     private fun tick() {
         val now = LocalDateTime.now()
-        clockText.text = now.format(timeFmt)
-        dateText.text = now.format(dateFmt)
-        greetingText.setText(
-            when (now.hour) {
-                in 5..11 -> R.string.greeting_morning
-                in 12..17 -> R.string.greeting_afternoon
-                else -> R.string.greeting_evening
-            }
+        // Only what changed is set: no redraw, re-layout or accessibility event for unchanged text
+        clockText.setIfChanged(now.format(timeFmt))
+        dateText.setIfChanged(now.format(dateFmt))
+        greetingText.setIfChanged(
+            getString(
+                when (now.hour) {
+                    in 5..11 -> R.string.greeting_morning
+                    in 12..17 -> R.string.greeting_afternoon
+                    else -> R.string.greeting_evening
+                }
+            )
         )
-        active?.let { elapsedText.text = formatStopwatch(it.duration()) }
+        active?.let { elapsedText.setIfChanged(formatStopwatch(it.duration())) }
 
         val week = computeWeek(sessions, settings, now)
-        todayText.text = if (week.isWorkDayToday) {
+        todayText.setIfChanged(if (week.isWorkDayToday) {
             getString(R.string.today_of_goal, formatDuration(week.workedTodayMillis), formatDuration(week.todayTargetMillis))
         } else {
             getString(R.string.today_day_off, formatDuration(week.workedTodayMillis))
-        }
-        todayLeftLine.text = when {
+        })
+        todayLeftLine.setIfChanged(when {
             !week.isWorkDayToday -> getString(R.string.day_off)
             week.todayReached -> getString(R.string.today_goal_reached_line)
             else -> getString(R.string.today_left_line, formatDurationUp(week.todayLeftMillis))
-        }
+        })
         todayProgress.setProgressCompat(
             if (week.todayTargetMillis > 0) (week.workedTodayMillis * 1000 / week.todayTargetMillis).toInt().coerceIn(0, 1000) else 0,
             false

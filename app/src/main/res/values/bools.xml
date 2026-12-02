@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Quick Settings tiles exist from Android 7. On Android 6 the tile is switched off, so
+         nothing (another app included) can start it: the system there wouldn't protect it. -->
+    <bool name="tile_enabled">false</bool>
+</resources>

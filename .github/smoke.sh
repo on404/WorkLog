@@ -11,7 +11,19 @@ mkdir -p "$OUT"
 : > "$R"
 FAILED=0
 
-ui() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml 2>/dev/null | tr '>' '\n'; }
+# The screen dump needs a moment without changes; the live timer ticks every second, so retry.
+ui() {
+  local x
+  for _ in 1 2 3 4 5 6; do
+    adb shell rm -f /sdcard/ui.xml > /dev/null 2>&1
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    x=$(adb shell cat /sdcard/ui.xml 2>/dev/null)
+    if echo "$x" | grep -q "</hierarchy>"; then echo "$x" | tr '>' '\n'; return 0; fi
+    sleep 1
+  done
+  return 1
+}
+log() { echo "      $1: $(echo "$2" | tr '\n' ' ' | cut -c1-160)" >> "$R"; }
 node() { ui | grep "resource-id=\"$PKG:id/$1\"" | head -1; }
 text_of() { node "$1" | sed -n 's/.* text="\([^"]*\)".*/\1/p'; }
 has_text() { ui | grep -qF "text=\"$1\""; }
@@ -49,6 +61,7 @@ check "tap again: back to '$S1'" '[ "$S3" = "$S1" ]'
 echo "== Security: other apps can't check you in or out ==" >> "$R"
 OUTP=$(adb shell am start -n $PKG/.ShortcutActivity -a $PKG.action.SHORTCUT_TOGGLE 2>&1)
 check "private shortcut screen refuses outside callers" 'echo "$OUTP" | grep -qiE "not exported|Permission Denial|SecurityException"'
+log "am start ShortcutActivity" "$OUTP"
 adb shell am start -n $PKG/.MainActivity -a $PKG.action.SHORTCUT_TOGGLE > /dev/null 2>&1; sleep 3
 check "toggle action sent to the main screen does nothing" '[ "$(text_of mainButton)" = "$S1" ]'
 adb shell am broadcast -n $PKG/.WidgetActionReceiver -a $PKG.action.TOGGLE_CHECK_IN > /dev/null 2>&1
@@ -58,11 +71,18 @@ sleep 3
 adb shell am start -n $PKG/.MainActivity > /dev/null 2>&1; sleep 3
 check "widget/notification buttons can't be pressed from outside" '[ "$(text_of mainButton)" = "$S1" ]'
 OUTB=$(adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $PKG/.RescheduleReceiver 2>&1)
-check "fake 'phone restarted' message is refused" 'echo "$OUTB" | grep -qiE "Permission Denial|SecurityException|not allowed"'
+# Apps can never send this system message. Older Android lets adb (more rights than apps) send it;
+# then it must at least be harmless: it only sets the reminders again.
+sleep 2
+check "fake 'phone restarted' message is refused or harmless" 'echo "$OUTB" | grep -qiE "Permission Denial|SecurityException|not allowed" || [ "$(crashes)" = "0" ]'
+log "am broadcast BOOT_COMPLETED" "$OUTB"
 OUTF=$(adb shell content query --uri content://$PKG.fileprovider/reports/work_report_2026-11.pdf 2>&1)
 check "report files can't be read through the app's file provider" 'echo "$OUTF" | grep -qiE "Denial|not exported|SecurityException|Exception|No content provider"'
+log "content query fileprovider" "$OUTF"
 OUTT=$(adb shell am startservice -n $PKG/.CheckInTileService 2>&1)
-check "Quick Settings tile can only be used by the system" 'echo "$OUTT" | grep -qiE "permission|Denial|Error|not found"'
+sleep 2
+check "Quick Settings tile can only be used by the system" '(echo "$OUTT" | grep -qiE "permission|Denial|Error|not found|disabled") && [ "$(crashes)" = "0" ]'
+log "am startservice tile" "$OUTT"
 adb shell am broadcast -n $PKG/.CheckInWidget -a android.appwidget.action.APPWIDGET_UPDATE --eia appWidgetIds 1,2,3,999999 > /dev/null 2>&1
 adb shell am broadcast -n $PKG/.MonthWidget -a android.appwidget.action.APPWIDGET_UPDATE --eia appWidgetIds -5,0,7 > /dev/null 2>&1
 sleep 3
@@ -71,8 +91,10 @@ check "fake widget updates with made-up ids don't crash it" '[ "$(crashes)" = "0
 echo "== Security: the app's data stays private ==" >> "$R"
 OUTR=$(adb shell run-as $PKG ls 2>&1)
 check "not debuggable (run-as refused)" 'echo "$OUTR" | grep -qiE "not debuggable|unknown package|is not an application"'
+log "run-as" "$OUTR"
 OUTL=$(adb shell ls /data/data/$PKG/files 2>&1)
 check "app files not readable from outside" 'echo "$OUTL" | grep -qiE "Permission denied|No such file"'
+log "ls app files" "$OUTL"
 FLAGS=$(adb shell dumpsys package $PKG | grep -E "pkgFlags|flags=" | head -3)
 check "no DEBUGGABLE flag" '! echo "$FLAGS" | grep -q DEBUGGABLE'
 PERMS=$(adb shell dumpsys package $PKG | grep -E "android.permission.INTERNET" | head -1)
