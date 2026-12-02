@@ -32,6 +32,19 @@ The week page shows a bar per day with the daily-goal line; the month page shows
   whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
+## Home-screen widgets
+Long-press the home screen → **Widgets** → **Work Log**:
+
+| Widget | Size | Shows |
+|---|---|---|
+| **Check in / out** | 2×2 | Status, live timer, today's progress, and a **CHECK IN / CHECK OUT** button |
+| **This week** | 4×2 | Weekly goal and progress, today's goal / left, bars per day |
+| **Month** | 4×3 | Monthly goal %, work days and hours, heat-map calendar |
+| **Today's entries** | 4×2 | Today's check-ins and check-outs with the day total |
+
+Tapping a widget opens the app on that page. Widgets refresh whenever your data changes (and every 30 minutes);
+the check-in timer ticks live.
+
 ## Install
 Download `WorkLog.apk` from the repository's **Releases** page and open it on your phone
 (Android 8.0 or newer). Allow installing from that source when Android asks.

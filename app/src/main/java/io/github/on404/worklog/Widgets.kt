@@ -1,0 +1,316 @@
+package io.github.on404.worklog
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
+import java.time.LocalDateTime
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+import kotlin.math.max
+import kotlin.math.min
+
+// ---------------- The four home-screen widgets ----------------
+
+/** Check in / out (2x2): status, live timer, today's progress and the button. */
+class CheckInWidget : BaseWidget()
+
+/** This week (4x2): weekly goal, today's goal, bars per day. */
+class WeekWidget : BaseWidget()
+
+/** Month (4x3): monthly goal, totals, heat-map calendar. */
+class MonthWidget : BaseWidget()
+
+/** Today's entries (4x2). */
+class EntriesWidget : BaseWidget()
+
+abstract class BaseWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        WidgetUpdater.update(context, manager, this::class.java, ids)
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+        WidgetUpdater.update(context, manager, this::class.java, intArrayOf(id))  // resized: redraw charts
+    }
+
+}
+
+/** The CHECK IN / CHECK OUT button on the widget. Not exported: only our own PendingIntent reaches it. */
+class WidgetActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION_TOGGLE) return
+        val store = WorkStore(context)
+        if (store.activeSession() == null) store.checkIn() else store.checkOut()
+        GoalScheduler.reschedule(context)
+        WidgetUpdater.updateAll(context)
+    }
+
+    companion object {
+        const val ACTION_TOGGLE = "io.github.on404.worklog.action.TOGGLE_CHECK_IN"
+    }
+}
+
+/** Builds and pushes the widget views. Called whenever the data changes. */
+object WidgetUpdater {
+
+    private val providers = listOf(
+        CheckInWidget::class.java, WeekWidget::class.java, MonthWidget::class.java, EntriesWidget::class.java
+    )
+
+    fun updateAll(context: Context) {
+        val manager = AppWidgetManager.getInstance(context) ?: return
+        for (cls in providers) {
+            val ids = manager.getAppWidgetIds(ComponentName(context, cls))
+            if (ids.isNotEmpty()) update(context, manager, cls, ids)
+        }
+    }
+
+    fun update(context: Context, manager: AppWidgetManager, cls: Class<*>, ids: IntArray) {
+        val now = LocalDateTime.now()
+        val data = Data(context, now)
+        for (id in ids) {
+            val size = sizeDp(manager.getAppWidgetOptions(id), cls)
+            val views = build(context, cls, data, size.first, size.second)
+            manager.updateAppWidget(id, views)
+        }
+    }
+
+    /** Everything the widgets show, computed once per update. */
+    class Data(context: Context, val now: LocalDateTime) {
+        val settings = SettingsStore(context).load()
+        val sessions = WorkStore(context).all()
+        val active = sessions.activeSession(now.toEpochMillis())
+        val week = computeWeek(sessions, settings, now)
+        val month = computeMonth(sessions, settings, YearMonth.from(now), now)
+        val totals = dailyTotals(sessions, now)
+    }
+
+    /** Builds the views for one widget type (also used by the tests to render previews). */
+    fun build(context: Context, cls: Class<*>, data: Data, widthDp: Int, heightDp: Int): RemoteViews = when (cls) {
+        CheckInWidget::class.java -> checkIn(context, data)
+        WeekWidget::class.java -> week(context, data, widthDp, heightDp)
+        MonthWidget::class.java -> month(context, data, widthDp, heightDp)
+        else -> entries(context, data)
+    }
+
+    private fun openApp(context: Context, page: Int): PendingIntent = PendingIntent.getActivity(
+        context, 100 + page,
+        Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_PAGE, page)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+    private fun progress(worked: Long, target: Long) =
+        if (target > 0) (worked * 1000 / target).toInt().coerceIn(0, 1000) else 0
+
+    // ---------- Check in / out ----------
+
+    private fun checkIn(context: Context, d: Data): RemoteViews {
+        val v = RemoteViews(context.packageName, R.layout.widget_checkin)
+        v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MAIN))
+        v.setOnClickPendingIntent(
+            R.id.w_button,
+            PendingIntent.getBroadcast(
+                context, 1,
+                Intent(context, WidgetActionReceiver::class.java).setAction(WidgetActionReceiver.ACTION_TOGGLE),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+        )
+        val active = d.active
+        val start = active?.checkIn
+        if (active != null && start != null) {
+            v.setTextViewText(
+                R.id.w_status,
+                context.getString(R.string.widget_status_on, start.toLocalDateTime().format(DateTimeFormatter.ofPattern("HH:mm")))
+            )
+            // Chronometer counts up on its own: no updates needed while it ticks
+            val base = SystemClock.elapsedRealtime() - (System.currentTimeMillis() - start)
+            v.setChronometer(R.id.w_timer, base, null, true)
+            v.setViewVisibility(R.id.w_timer, View.VISIBLE)
+            v.setViewVisibility(R.id.w_today_big, View.GONE)
+            v.setTextViewText(R.id.w_button, context.getString(R.string.btn_check_out))
+            v.setInt(R.id.w_button, "setBackgroundResource", R.drawable.bg_widget_btn_out)
+        } else {
+            v.setTextViewText(R.id.w_status, context.getString(R.string.widget_status_off))
+            v.setChronometer(R.id.w_timer, SystemClock.elapsedRealtime(), null, false)
+            v.setViewVisibility(R.id.w_timer, View.GONE)
+            v.setViewVisibility(R.id.w_today_big, View.VISIBLE)
+            v.setTextViewText(R.id.w_today_big, formatDuration(d.week.workedTodayMillis))
+            v.setTextViewText(R.id.w_button, context.getString(R.string.btn_check_in))
+            v.setInt(R.id.w_button, "setBackgroundResource", R.drawable.bg_widget_btn_in)
+        }
+        val w = d.week
+        v.setTextViewText(
+            R.id.w_today_label,
+            if (w.isWorkDayToday) context.getString(R.string.widget_today_short, formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis))
+            else context.getString(R.string.widget_today_off, formatDuration(w.workedTodayMillis))
+        )
+        // Two bars (accent / green): RemoteViews can't recolour a progress bar on older Android
+        val p = progress(w.workedTodayMillis, w.todayTargetMillis)
+        v.setProgressBar(R.id.w_today_progress, 1000, p, false)
+        v.setProgressBar(R.id.w_today_progress_done, 1000, p, false)
+        v.setViewVisibility(R.id.w_today_progress, if (w.todayReached) View.GONE else View.VISIBLE)
+        v.setViewVisibility(R.id.w_today_progress_done, if (w.todayReached) View.VISIBLE else View.GONE)
+        return v
+    }
+
+    // ---------- This week ----------
+
+    private fun week(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
+        val v = RemoteViews(context.packageName, R.layout.widget_week)
+        v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_WEEK))
+        val w = d.week
+        val fmt = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+        v.setTextViewText(
+            R.id.w_week_range,
+            if (w.weekStart == w.weekEnd) w.weekStart.format(fmt) else "${w.weekStart.format(fmt)} – ${w.weekEnd.format(fmt)}"
+        )
+        v.setTextViewText(R.id.w_week_worked, formatDuration(w.workedMillis))
+        v.setTextViewText(R.id.w_week_target, context.getString(R.string.week_of_target, formatDuration(w.targetMillis)))
+        v.setProgressBar(R.id.w_week_progress, 1000, progress(w.workedMillis, w.targetMillis), false)
+        v.setTextViewText(
+            R.id.w_week_today,
+            when {
+                !w.isWorkDayToday -> context.getString(R.string.day_off)
+                w.todayReached -> context.getString(R.string.widget_week_today_done, formatDuration(w.todayTargetMillis))
+                else -> context.getString(R.string.widget_week_today, formatDuration(w.todayTargetMillis), formatDurationUp(w.todayLeftMillis))
+            }
+        )
+        // Bars per day, drawn by the same view the app uses
+        val today = d.now.toLocalDate()
+        val start = today.with(TemporalAdjusters.previousOrSame(d.settings.weekStart))
+        val workDays = d.settings.workDays.toSet()
+        val days = (0..6L).map { i ->
+            val day = start.plusDays(i)
+            WeekBarsView.Day(
+                label = day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                millis = d.totals[day] ?: 0L,
+                isWorkDay = day.dayOfWeek in workDays,
+                isToday = day == today,
+                inThisMonth = day.month == today.month,
+                isFuture = day.isAfter(today)
+            )
+        }
+        val chart = WeekBarsView(context).apply { setData(days, d.settings.dailyShareMillis) }
+        val chartW = ((widthDp - 28 - 12) * 1.1f / 2.1f).toInt()
+        val chartH = heightDp - 28 - 26
+        v.setImageViewBitmap(R.id.w_week_bars, render(context, chart, chartW, chartH))
+        return v
+    }
+
+    // ---------- Month ----------
+
+    private fun month(context: Context, d: Data, widthDp: Int, heightDp: Int): RemoteViews {
+        val v = RemoteViews(context.packageName, R.layout.widget_month)
+        v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MONTH))
+        val m = d.month
+        val locale = Locale.getDefault()
+        v.setTextViewText(
+            R.id.w_month_title,
+            m.month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }
+        )
+        v.setTextViewText(
+            R.id.w_month_percent,
+            context.getString(R.string.percent, if (m.targetMillis > 0) (m.workedMillis * 100 / m.targetMillis).toInt() else 0)
+        )
+        v.setProgressBar(R.id.w_month_progress, 1000, progress(m.workedMillis, m.targetMillis), false)
+        val summary = d.sessions.filter { YearMonth.from(it.time.toLocalDate()) == m.month }.summarize()
+        v.setTextViewText(
+            R.id.w_month_summary,
+            context.resources.getQuantityString(
+                R.plurals.widget_month_summary, summary.workDays,
+                summary.workDays, formatDuration(summary.totalMillis), formatDuration(m.targetMillis)
+            )
+        )
+        val map = MonthHeatmapView(context).apply {
+            setData(
+                m.month, d.settings.weekStart, d.settings.workDays.toSet(),
+                d.totals.filterKeys { YearMonth.from(it) == m.month },
+                d.settings.dailyShareMillis, d.now.toLocalDate()
+            )
+        }
+        v.setImageViewBitmap(R.id.w_month_heatmap, render(context, map, widthDp - 28, heightDp - 28 - 62))
+        return v
+    }
+
+    // ---------- Today's entries ----------
+
+    private fun entries(context: Context, d: Data): RemoteViews {
+        val v = RemoteViews(context.packageName, R.layout.widget_entries)
+        v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_ENTRIES))
+        val today = d.now.toLocalDate()
+        val nowMillis = d.now.toEpochMillis()
+        val list = d.sessions.filter { it.time.toLocalDate() == today }.sortedBy { it.time }
+        val time = DateTimeFormatter.ofPattern("HH:mm")
+        val title = context.getString(R.string.widget_entries_title) + " · " +
+            today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))
+        v.setTextViewText(R.id.w_entries_title, title)
+        v.setTextViewText(R.id.w_entries_total, formatDuration(d.totals[today] ?: 0L))
+
+        val maxLines = 4
+        val missing = context.getString(R.string.time_missing)
+        val lines = list.take(maxLines).map { s ->
+            val inT = s.checkIn?.toLocalDateTime()?.format(time) ?: missing
+            val outT = when {
+                s.checkOut != null -> s.checkOut.toLocalDateTime().format(time)
+                s.isActive(nowMillis) -> context.getString(R.string.session_now)
+                else -> missing
+            }
+            val dur = if (s.isComplete || s.isActive(nowMillis)) formatDuration(s.duration(nowMillis))
+            else context.getString(R.string.no_value)
+            "${context.getString(R.string.session_range, inT, outT)}   $dur"
+        }
+        v.setTextViewText(
+            R.id.w_entries_list,
+            if (lines.isEmpty()) context.getString(R.string.widget_entries_empty) else lines.joinToString("\n")
+        )
+        val extra = list.size - maxLines
+        if (extra > 0) {
+            v.setViewVisibility(R.id.w_entries_more, View.VISIBLE)
+            v.setTextViewText(R.id.w_entries_more, context.resources.getQuantityString(R.plurals.widget_entries_more, extra, extra))
+        } else {
+            v.setViewVisibility(R.id.w_entries_more, View.GONE)
+        }
+        return v
+    }
+
+    // ---------- helpers ----------
+
+    /** The widget's size in dp (portrait width, landscape height), with sensible defaults. */
+    private fun sizeDp(options: Bundle?, cls: Class<*>): Pair<Int, Int> {
+        val defaults = when (cls) {
+            CheckInWidget::class.java -> 170 to 170
+            MonthWidget::class.java -> 340 to 250
+            else -> 340 to 170
+        }
+        val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
+        val h = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
+        return (if (w > 0) w else defaults.first) to (if (h > 0) h else defaults.second)
+    }
+
+    /** Draws a chart view into a bitmap for an ImageView in the widget. */
+    fun render(context: Context, view: View, widthDp: Int, heightDp: Int): Bitmap {
+        val density = context.resources.displayMetrics.density
+        // Keep bitmaps small: RemoteViews has a size budget
+        val w = (max(60, min(widthDp, 420)) * density).toInt()
+        val h = (max(50, min(heightDp, 320)) * density).toInt()
+        view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        view.layout(0, 0, w, h)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        return bitmap
+    }
+}

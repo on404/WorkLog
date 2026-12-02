@@ -123,6 +123,7 @@ object GoalNotifier {
 class GoalAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         GoalScheduler.reschedule(context)
+        WidgetUpdater.updateAll(context)      // e.g. "done ✓" on the widgets
     }
 }
 
@@ -131,6 +132,7 @@ class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             GoalScheduler.reschedule(context)
+            WidgetUpdater.updateAll(context)
         }
     }
 }
