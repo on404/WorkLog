@@ -597,4 +597,20 @@
     <string name="global_short">השעות הנוספות שוות %s יותר מהגלובלי</string>
     <string name="global_short_long">השעות שלך שוות %s יותר מהתשלום הגלובלי. לפי החוק התשלום הגלובלי צריך לכסות את השעות הנוספות שעובדים בפועל: אפשר לדרוש את ההפרש.</string>
     <string name="global_ok">התשלום הגלובלי מכסה את השעות הנוספות החודש.</string>
+    <!-- evening and night pay -->
+    <string name="settings_shift_title">תוספת ערב ולילה</string>
+    <string name="settings_shift_percent">% משעה רגילה</string>
+    <string name="settings_shift_amount">סכום לשעה</string>
+    <string name="settings_evening_times">ערב %1$s–%2$s</string>
+    <string name="settings_night_times">לילה %1$s–%2$s</string>
+    <string name="settings_evening_rate_pct" formatted="false">תעריף ערב (%)</string>
+    <string name="settings_night_rate_pct" formatted="false">תעריף לילה (%)</string>
+    <string name="settings_evening_rate_amount">ערב, לשעה</string>
+    <string name="settings_night_rate_amount">לילה, לשעה</string>
+    <string name="settings_shift_from">מתחיל ב-</string>
+    <string name="settings_shift_to">מסתיים ב-</string>
+    <string name="settings_shift_hint" formatted="false">שעות יום משולמות לפי התעריף הרגיל. שעות בערב או בלילה מקבלות תעריף משלהן, למשל 120% (השאירו ריק אם אין). כשהן חופפות, נספר תעריף הלילה. החוק לא מוסיף תשלום על ערב או לילה; התוספת נקבעת בחוזה או בהסכם הקיבוצי. לפי החוק משמרת לילה (שעתיים לפחות בין 22:00 ל-06:00) היא יום מלא אחרי 7 שעות, ולכן שעות נוספות מתחילות מהשעה השמינית.</string>
+    <string name="pay_shift_hours">שעות ערב: %1$s · שעות לילה: %2$s</string>
+    <string name="pay_shift_extra">תוספת ערב ולילה: %s</string>
+    <string name="pay_night_shifts">משמרות לילה: %d (שעות נוספות אחרי 7 שעות)</string>
 </resources>

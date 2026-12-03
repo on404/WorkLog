@@ -32,6 +32,14 @@ The week page shows a bar per day with the daily-goal line; the month page shows
   whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
+### New in 3.5
+- **Evening and night pay**: set an evening and a night rate (a % of your hour, e.g. 125%, or an amount
+  per hour) and their hours (16:00–22:00 and 22:00–06:00 by default). Day hours keep your regular rate.
+  Pay & tax shows the evening and night hours and what they add.
+- **Night shifts by law**: a shift with 2 hours or more between 22:00 and 06:00 is a full day after
+  7 hours, so overtime starts from the 8th hour.
+- The iPhone and Apple Watch version is in [WorkLog-IOS](https://github.com/on404/WorkLog-IOS).
+
 ### New in 3.4.1
 - **Monthly salary**: choose "By the hour" or "Monthly salary" in Settings → Pay. With a salary, one hour
   is worth the salary ÷ 182 (at your job scope); overtime, rest-day and part-time extra hours are counted from it.

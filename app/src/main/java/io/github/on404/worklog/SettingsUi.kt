@@ -316,6 +316,48 @@ class SettingsUi(
         }
         v.findViewById<View>(R.id.payTaxButton).setOnClickListener { activity.startActivity(Intent(activity, PayActivity::class.java)) }
 
+        // ---- evening and night pay ----
+        val unit = v.findViewById<MaterialButtonToggleGroup>(R.id.shiftUnitGroup)
+        val eveTimes = v.findViewById<MaterialButton>(R.id.eveningTimesButton)
+        val nightTimes = v.findViewById<MaterialButton>(R.id.nightTimesButton)
+        val eveRate = v.findViewById<TextInputEditText>(R.id.eveningRateInput)
+        val nightRate = v.findViewById<TextInputEditText>(R.id.nightRateInput)
+        val eveLayout = v.findViewById<TextInputLayout>(R.id.eveningRateLayout)
+        val nightLayout = v.findViewById<TextInputLayout>(R.id.nightRateLayout)
+        fun hm(m: Int) = String.format(Locale.US, "%02d:%02d", m / 60, m % 60)
+        fun shiftText() {
+            val p = settingsStore.profile
+            eveTimes.text = activity.getString(R.string.settings_evening_times, hm(p.eveningFrom), hm(p.eveningTo))
+            nightTimes.text = activity.getString(R.string.settings_night_times, hm(p.nightFrom), hm(p.nightTo))
+            eveLayout.hint = activity.getString(if (p.shiftPercent) R.string.settings_evening_rate_pct else R.string.settings_evening_rate_amount)
+            nightLayout.hint = activity.getString(if (p.shiftPercent) R.string.settings_night_rate_pct else R.string.settings_night_rate_amount)
+        }
+        if (p0.eveningRate > 0) eveRate.setText(plain(p0.eveningRate))
+        if (p0.nightRate > 0) nightRate.setText(plain(p0.nightRate))
+        unit.check(if (p0.shiftPercent) R.id.shiftPercent else R.id.shiftAmount)
+        shiftText()
+        unit.addOnButtonCheckedListener { _, id, on ->
+            if (on) { saveProfile { it.copy(shiftPercent = id == R.id.shiftPercent) }; shiftText() }
+        }
+        eveRate.doAfterTextChanged { t -> (dbl(t) ?: 0.0).takeIf { it in 0.0..100_000.0 }?.let { r -> saveProfile { it.copy(eveningRate = r) } } }
+        nightRate.doAfterTextChanged { t -> (dbl(t) ?: 0.0).takeIf { it in 0.0..100_000.0 }?.let { r -> saveProfile { it.copy(nightRate = r) } } }
+        /** Asks for the start, then the end of a window. */
+        fun pickWindow(from: Int, to: Int, save: (Int, Int) -> Unit) {
+            val is24 = android.text.format.DateFormat.is24HourFormat(activity)
+            android.app.TimePickerDialog(activity, { _, h1, m1 ->
+                android.app.TimePickerDialog(activity, { _, h2, m2 -> save(h1 * 60 + m1, h2 * 60 + m2); shiftText() },
+                    to / 60, to % 60, is24).apply { setTitle(R.string.settings_shift_to) }.show()
+            }, from / 60, from % 60, is24).apply { setTitle(R.string.settings_shift_from) }.show()
+        }
+        eveTimes.setOnClickListener {
+            val p = settingsStore.profile
+            pickWindow(p.eveningFrom, p.eveningTo) { a, b -> saveProfile { it.copy(eveningFrom = a, eveningTo = b) } }
+        }
+        nightTimes.setOnClickListener {
+            val p = settingsStore.profile
+            pickWindow(p.nightFrom, p.nightTo) { a, b -> saveProfile { it.copy(nightFrom = a, nightTo = b) } }
+        }
+
         // ---- vacation and sick days ----
         val vacYear = v.findViewById<TextInputEditText>(R.id.vacYearInput)
         val vacStart = v.findViewById<TextInputEditText>(R.id.vacStartInput)
