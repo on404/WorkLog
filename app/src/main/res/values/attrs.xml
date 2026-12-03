@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App colours that follow the wallpaper when "Colours from my wallpaper" is on -->
+    <attr name="wlAccent" format="color" />
+    <attr name="wlHeaderStart" format="color" />
+    <attr name="wlHeaderEnd" format="color" />
+    <attr name="wlBg" format="color" />
+    <attr name="wlCard" format="color" />
+    <attr name="wlCardStroke" format="color" />
+    <attr name="wlTint" format="color" />
+    <attr name="wlTrack" format="color" />
+    <attr name="wlHeatEmpty" format="color" />
+</resources>

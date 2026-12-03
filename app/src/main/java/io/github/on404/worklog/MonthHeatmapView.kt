@@ -56,10 +56,10 @@ class MonthHeatmapView @JvmOverloads constructor(
     }
 
     private val density = resources.displayMetrics.density
-    private val accent = ContextCompat.getColor(context, R.color.accent_text)
+    private val accent = Look.accent(context)
     private val done = ContextCompat.getColor(context, R.color.check_in)
-    private val empty = ContextCompat.getColor(context, R.color.heat_empty)
-    private val bg = ContextCompat.getColor(context, R.color.bg)
+    private val empty = Look.color(context, R.attr.wlHeatEmpty, R.color.heat_empty)
+    private val bg = Look.color(context, R.attr.wlBg, R.color.bg)
     private val primaryText = ContextCompat.getColor(context, R.color.text_primary)
     private val secondary = ContextCompat.getColor(context, R.color.text_secondary)
 

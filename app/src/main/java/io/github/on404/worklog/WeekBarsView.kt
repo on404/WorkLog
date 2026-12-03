@@ -41,9 +41,9 @@ class WeekBarsView @JvmOverloads constructor(
     }
 
     private val density = resources.displayMetrics.density
-    private val accent = ContextCompat.getColor(context, R.color.accent_text)
+    private val accent = Look.accent(context)
     private val done = ContextCompat.getColor(context, R.color.check_in)
-    private val track = ContextCompat.getColor(context, R.color.ring_track)
+    private val track = Look.color(context, R.attr.wlTrack, R.color.ring_track)
     private val secondary = ContextCompat.getColor(context, R.color.text_secondary)
     private val primaryText = ContextCompat.getColor(context, R.color.text_primary)
 

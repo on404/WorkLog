@@ -35,7 +35,7 @@ class PageIndicatorView @JvmOverloads constructor(
     private val dot = 8f * density
     private val pill = 26f * density
     private val gap = 9f * density
-    private val activeColor = ContextCompat.getColor(context, R.color.accent_text)
+    private val activeColor = Look.accent(context)
     private val idleColor = (ContextCompat.getColor(context, R.color.text_secondary) and 0x00FFFFFF) or 0x66000000
     private val evaluator = ArgbEvaluator()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
