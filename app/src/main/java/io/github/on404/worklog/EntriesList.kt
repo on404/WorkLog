@@ -59,11 +59,11 @@ class EntriesList(private val activity: AppCompatActivity, private val onTap: (W
         val dur = row.findViewById<TextView>(R.id.durationText)
         val c = { id: Int -> ContextCompat.getColor(activity, id) }
         row.findViewById<View>(R.id.sessionDot).background.mutate().setTint(
-            c(when {
-                s.isComplete -> R.color.accent_text
-                s.isActive() -> R.color.check_in
-                else -> R.color.warning
-            })
+            when {
+                s.isComplete -> Look.accent(activity)
+                s.isActive() -> c(R.color.check_in)
+                else -> c(R.color.warning)
+            }
         )
         val missing = activity.getString(R.string.time_missing)
         val inLabel = s.checkIn?.toLocalDateTime()?.format(timeFmt) ?: missing

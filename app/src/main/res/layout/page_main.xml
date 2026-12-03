@@ -250,8 +250,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:max="1000"
-            app:indicatorColor="@color/accent_text"
-            app:trackColor="@color/ring_track"
+            app:indicatorColor="?attr/wlAccent"
+            app:trackColor="?attr/wlTrack"
             app:trackCornerRadius="5dp"
             app:trackStopIndicatorSize="0dp"
             app:trackThickness="10dp" />
@@ -262,7 +262,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:fontFamily="@font/manrope_semibold"
-            android:textColor="@color/accent_text"
+            android:textColor="?attr/wlAccent"
             android:textSize="13sp" />
     </LinearLayout>
 

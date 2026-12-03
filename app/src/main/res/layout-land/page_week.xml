@@ -66,9 +66,9 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:max="1000"
-                app:indicatorColor="@color/accent_text"
+                app:indicatorColor="?attr/wlAccent"
                 app:indicatorSize="230dp"
-                app:trackColor="@color/ring_track"
+                app:trackColor="?attr/wlTrack"
                 app:trackCornerRadius="9dp"
                 app:trackThickness="18dp" />
 
@@ -84,7 +84,7 @@
                     style="@style/WorkLog.Number"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/accent_text"
+                    android:textColor="?attr/wlAccent"
                     android:textSize="34sp" />
 
                 <TextView
@@ -131,7 +131,7 @@
                     style="@style/WorkLog.Number"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/accent_text"
+                    android:textColor="?attr/wlAccent"
                     android:textSize="24sp" />
 
                 <TextView
@@ -156,7 +156,7 @@
                     style="@style/WorkLog.Number"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/accent_text"
+                    android:textColor="?attr/wlAccent"
                     android:textSize="24sp" />
 
                 <TextView

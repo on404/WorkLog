@@ -10,7 +10,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.color.DynamicColors
 import com.google.android.material.snackbar.Snackbar
 
 /** Settings as a normal page: every change is saved at once; Back returns to the app. */
@@ -55,12 +54,5 @@ class SettingsActivity : AppCompatActivity() {
         val bar = Snackbar.make(root, msg, Snackbar.LENGTH_LONG)
         if (action != null && onAction != null) bar.setAction(action) { onAction() }
         bar.show()
-    }
-}
-
-/** Colours from the wallpaper (Android 12+), when chosen in Settings. */
-object Look {
-    fun apply(a: AppCompatActivity) {
-        if (SettingsStore(a).profile.wallpaperColors) DynamicColors.applyToActivityIfAvailable(a)
     }
 }

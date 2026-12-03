@@ -146,7 +146,7 @@ object WidgetUpdater {
         WeekWidget::class.java -> week(context, data, widthDp, heightDp, maxBitmapBytes)
         MonthWidget::class.java -> month(context, data, widthDp, heightDp, maxBitmapBytes)
         else -> entries(context, data, widthDp, heightDp)
-    }
+    }.also { Look.widget(context, it) }
 
     private fun openApp(context: Context, page: Int): PendingIntent = PendingIntent.getActivity(
         context, 100 + page,
@@ -327,7 +327,7 @@ object WidgetUpdater {
             )
         }
         if (!compact) {
-            val chart = WeekBarsView(context).apply { setData(days, d.settings.dailyShareMillis) }
+            val chart = WeekBarsView(Look.themed(context)).apply { setData(days, d.settings.dailyShareMillis) }
             val (chartW, chartH) = if (tall) {
                 (widthDp - 32) to (heightDp - 32 - 118)       // below header, numbers, bar and today line
             } else {
@@ -369,7 +369,7 @@ object WidgetUpdater {
             )
         )
         if (withCalendar) {
-            val map = MonthHeatmapView(context).apply {
+            val map = MonthHeatmapView(Look.themed(context)).apply {
                 setData(
                     m.month, d.settings.weekStart, d.settings.workDays.toSet(),
                     d.totals.filterKeys { YearMonth.from(it) == m.month },

@@ -170,6 +170,34 @@ tap_id addButton
 check "add entry opens the entry sheet" 'seen "id/sheetSave"'
 adb shell input keyevent 4; sleep 2
 adb shell input keyevent 4; sleep 2
+
+# Android 12+: "Colours from my wallpaper" recolours the whole app (pictures of every page), then off again
+SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+wallpaper_switch() {
+  tap_id settingsButton; sleep 2
+  for i in 1 2 3 4 5 6; do adb shell input swipe 500 1500 500 400 300; sleep 1; done
+  tap_id wallpaperSwitch; sleep 3
+  adb shell input keyevent 4; sleep 3
+}
+if [ "$SDK" -ge 31 ]; then
+  echo "== QA: colours from the wallpaper ==" >> "$R"
+  mkdir -p "$OUT/shots"
+  adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 5
+  swipe_next
+  wallpaper_switch
+  adb shell input swipe 150 1000 900 1000 500; sleep 2          # back to the main page
+  adb exec-out screencap -p > "$OUT/shots/you_1_main.png"
+  for n in 2_week 3_month 4_entries; do swipe_next; adb exec-out screencap -p > "$OUT/shots/you_$n.png"; done
+  adb shell cmd uimode night yes; sleep 4
+  adb exec-out screencap -p > "$OUT/shots/you_dark_4_entries.png"
+  adb shell input swipe 150 1000 900 1000 500; sleep 2
+  adb exec-out screencap -p > "$OUT/shots/you_dark_3_month.png"
+  adb shell cmd uimode night no; sleep 4
+  adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 5
+  swipe_next
+  wallpaper_switch                                               # off again for the other pictures
+  check "wallpaper colours on and off without problems" '[ "$(crashes)" = "0" ]'
+fi
 check "no crashes during the whole run" '[ "$(crashes)" = "0" ]'
 
 adb logcat -d -b crash > "$OUT/smoke_crash_log.txt" 2>&1 || true

@@ -145,8 +145,12 @@ class MainActivity : AppCompatActivity() {
     private val entriesList = EntriesList(this) { editor.edit(it) }
     private val reportUi = ReportUi(this, { snack(it) }) { refreshBanner() }
 
+    /** The colour choice this screen was built with (changed in Settings: rebuild with the new one). */
+    private var builtWithWallpaper = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         Look.apply(this)
+        builtWithWallpaper = Look.isOn(this)
         super.onCreate(savedInstanceState)
         Durations.useLocale(appLocale())
         setContentView(R.layout.activity_main)
@@ -329,6 +333,7 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         updateSystemBarIcons(pager.currentItem)
         val header = view<View>(R.id.header)
+        Look.header(header)
         val headerTop = header.paddingTop
         val otherPages = listOf(view<View>(R.id.pageWeek), view<View>(R.id.pageMonth), view<View>(R.id.pageEntries))
         val pageTop = otherPages.first().paddingTop
@@ -474,6 +479,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (Look.isOn(this) != builtWithWallpaper) {
+            recreate()
+            return
+        }
         refreshAll()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
@@ -655,10 +664,10 @@ class MainActivity : AppCompatActivity() {
             false
         )
         todayProgress.setIndicatorColor(
-            ContextCompat.getColor(this, if (week.todayReached) R.color.check_in else R.color.accent_text)
+            if (week.todayReached) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
         )
         todayLeftLine.setTextColor(
-            ContextCompat.getColor(this, if (week.todayReached) R.color.check_in else R.color.accent_text)
+            if (week.todayReached) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
         )
         bindWeek(week)
 
@@ -695,7 +704,7 @@ class MainActivity : AppCompatActivity() {
         weekRing.setProgressCompat(progress, false)
         bindWeekBars()
         weekRing.setIndicatorColor(
-            ContextCompat.getColor(this, if (w.weekReached) R.color.check_in else R.color.accent_text)
+            if (w.weekReached) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
         )
 
         when {
@@ -713,7 +722,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         todayLeftValue.setTextColor(
-            ContextCompat.getColor(this, if (w.todayReached) R.color.check_in else R.color.accent_text)
+            if (w.todayReached) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
         )
 
         forecastText.text = when {
@@ -785,7 +794,7 @@ class MainActivity : AppCompatActivity() {
         val progress = if (m.targetMillis > 0) (m.workedMillis * 1000 / m.targetMillis).toInt().coerceIn(0, 1000) else 0
         monthPercent.text = getString(R.string.percent, if (m.targetMillis > 0) (m.workedMillis * 100 / m.targetMillis).toInt() else 0)
         monthBar.setProgressCompat(progress, false)
-        monthBar.setIndicatorColor(ContextCompat.getColor(this, if (m.reached) R.color.check_in else R.color.accent_text))
+        monthBar.setIndicatorColor(if (m.reached) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this))
         monthForecast.text = when {
             m.workDaysInMonth == 0 -> getString(R.string.month_no_workdays)
             m.reached && m.extraMillis >= 60_000 -> getString(R.string.month_reached_extra, formatDuration(m.extraMillis))

@@ -950,6 +950,36 @@ class WorkLogDeviceTest {
 
     // ---------- demo data left on the device for screenshots (runs last) ----------
 
+    @Test fun r1_wallpaperColours_wholeApp() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 31)
+        val st = SettingsStore(ctx)
+        st.saveProfile(st.profile.copy(wallpaperColors = true))
+        store.put(WorkSession(0, System.currentTimeMillis() - 3 * hour, System.currentTimeMillis() - hour))
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            sc.onActivity { a ->
+                val night = (a.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+                val want = a.getColor(if (night) android.R.color.system_accent1_200 else android.R.color.system_accent1_600)
+                assertEquals(want, Look.accent(a))
+                // the header gradient comes from the wallpaper too
+                val header = a.findViewById<View>(R.id.header).background as android.graphics.drawable.GradientDrawable
+                assertEquals(a.getColor(if (night) android.R.color.system_accent1_700 else android.R.color.system_accent1_600), header.colors!![0])
+            }
+        }
+        // widgets draw with the wallpaper colours without errors
+        for (cls in listOf(CheckInWidget::class.java, WeekWidget::class.java, MonthWidget::class.java, EntriesWidget::class.java)) {
+            drawWidget(cls, 250, 180)
+            drawWidget(cls, 110, 110)
+        }
+        // switching it off gives the usual colours back
+        st.saveProfile(st.profile.copy(wallpaperColors = false))
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            sc.onActivity { a -> assertEquals(a.getColor(R.color.accent_text), Look.accent(a)) }
+        }
+    }
+
     @Test fun z_seedDemoDataAndExportLastMonth() {
         val prev = YearMonth.now().minusMonths(1)
         var d = prev.atDay(1)
