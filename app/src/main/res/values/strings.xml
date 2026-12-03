@@ -453,7 +453,7 @@
     <string name="settings_sick_start">Sick days then</string>
     <string name="settings_leave_hint">Copy the balances from a payslip and the date it was true. Days you mark as vacation or sick in the month calendar are taken off; 1.5 sick days are added each month (up to 90), vacation by your job scope.</string>
     <string name="settings_smart">Smart reminders</string>
-    <string name="settings_smart_hint">"You usually start at 8:10" when you haven\'t checked in, and "still at work?" an hour after your usual finish. Learned from your last 6 weeks.</string>
+    <string name="settings_smart_hint">“You usually start at 8:10” when you haven\'t checked in, and “still at work?” an hour after your usual finish. Learned from your last 6 weeks.</string>
     <string name="settings_section_privacy">Privacy</string>
     <string name="settings_lock">Lock the app</string>
     <string name="settings_lock_hint">Asks for your fingerprint, face or screen lock when you open the app after a minute away. Widgets and notifications still show your hours.</string>

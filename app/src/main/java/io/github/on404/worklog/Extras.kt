@@ -247,6 +247,10 @@ fun List<WorkSession>.overlapping(s: WorkSession, now: Long = System.currentTime
 
 /** Money with two decimals and grouping, no currency sign (the rate is in the user's own currency). */
 object Money {
+    /** A plain number: 8.6, 42, 0.25 (no trailing zeros). */
+    fun plain(v: Double, locale: java.util.Locale): String =
+        java.text.NumberFormat.getNumberInstance(locale).apply { minimumFractionDigits = 0; maximumFractionDigits = 2 }.format(v)
+
     fun format(v: Double, locale: java.util.Locale): String =
         java.text.NumberFormat.getNumberInstance(locale).apply {
             minimumFractionDigits = if (v == Math.floor(v)) 0 else 2
