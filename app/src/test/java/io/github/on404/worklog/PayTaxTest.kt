@@ -127,4 +127,55 @@ class PayTaxTest {
         assertEquals(18_200.0, PayCalc.forMonth(emptyList(), settings, p, month, later).pay, 0.5)
         assertEquals(200.0, p.copy(jobScope = 50).hourValue, 0.001)
     }
+
+    // ---------------- evening and night ----------------
+
+    private val nov = YearMonth.of(2026, 11)
+    private val mon = LocalDate.of(2026, 11, 2)
+
+    @Test fun nightShift_isAFullDayAfter7Hours() {
+        // 22:00–06:00: 2+ hours in the law's night, so overtime from the 8th hour
+        val b = PayCalc.forMonth(listOf(entry(mon, 22.0, 8.0)), settings, Profile(hourlyRate = 100.0), nov, later)
+        assertEquals(7 * hour, b.regularMs)
+        assertEquals(hour, b.ot125Ms)
+        assertEquals(1, b.nightShifts)
+        assertEquals(825.0, b.pay, 0.5)
+        // 20:00–23:00 has only 1 hour of night: a normal day
+        val d = PayCalc.forMonth(listOf(entry(mon, 15.0, 8.5)), settings, Profile(hourlyRate = 100.0), nov, later)
+        assertEquals(0, d.nightShifts)
+        assertEquals(0L, d.ot125Ms)
+    }
+
+    @Test fun eveningAndNightRates_percent() {
+        val p = Profile(hourlyRate = 100.0, eveningRate = 125.0, nightRate = 150.0)
+        // 14:00–24:00: 6 h evening, 2 h night (a night shift: 7 h regular, 2 h at 125%, 1 h at 150%)
+        val b = PayCalc.forMonth(listOf(entry(mon, 14.0, 10.0)), settings, p, nov, later)
+        assertEquals(6 * hour, b.eveningMs)
+        assertEquals(2 * hour, b.nightMs)
+        assertEquals(250.0, b.shiftExtra, 0.5)
+        assertEquals(700.0 + 250.0 + 150.0 + 250.0, b.pay, 0.5)
+        // no rates set: nothing added
+        assertEquals(0.0, PayCalc.forMonth(listOf(entry(mon, 14.0, 10.0)), settings, Profile(hourlyRate = 100.0), nov, later).shiftExtra, 0.0)
+    }
+
+    @Test fun eveningAndNightRates_amount_andOverlap() {
+        val p = Profile(hourlyRate = 50.0, shiftPercent = false, eveningRate = 60.0, nightRate = 70.0)
+        val b = PayCalc.forMonth(listOf(entry(mon, 18.0, 5.0)), settings, p, nov, later)
+        assertEquals(4 * hour, b.eveningMs)
+        assertEquals(hour, b.nightMs)
+        assertEquals(60.0, b.shiftExtra, 0.5)
+        assertEquals(310.0, b.pay, 0.5)
+        // windows that overlap: the night rate counts there
+        val o = Profile(hourlyRate = 50.0, eveningRate = 120.0, eveningTo = 23 * 60, nightRate = 150.0)
+        val ob = PayCalc.forMonth(listOf(entry(mon, 20.0, 4.0)), settings, o, nov, later)
+        assertEquals(2 * hour, ob.nightMs)
+        assertEquals(2 * hour, ob.eveningMs)
+    }
+
+    @Test fun monthlySalary_getsTheNightExtraToo() {
+        val p = Profile(monthly = true, monthlySalary = 18_200.0, nightRate = 150.0)
+        val b = PayCalc.forMonth(listOf(entry(mon, 22.0, 4.0)), settings, p, nov, later)
+        assertEquals(200.0, b.shiftExtra, 0.5)
+        assertEquals(18_400.0, b.pay, 0.5)
+    }
 }

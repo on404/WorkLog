@@ -568,4 +568,20 @@
     <string name="global_short">Overtime worth %s more than your global pay</string>
     <string name="global_short_long">Your hours are worth %s more than the global payment. By law the global payment must cover the overtime you really work: ask for the difference.</string>
     <string name="global_ok">The global payment covers your overtime this month.</string>
+    <!-- evening and night pay -->
+    <string name="settings_shift_title">Evening and night pay</string>
+    <string name="settings_shift_percent">% of the hour</string>
+    <string name="settings_shift_amount">Amount per hour</string>
+    <string name="settings_evening_times">Evening %1$s–%2$s</string>
+    <string name="settings_night_times">Night %1$s–%2$s</string>
+    <string name="settings_evening_rate_pct" formatted="false">Evening rate (%)</string>
+    <string name="settings_night_rate_pct" formatted="false">Night rate (%)</string>
+    <string name="settings_evening_rate_amount">Evening, per hour</string>
+    <string name="settings_night_rate_amount">Night, per hour</string>
+    <string name="settings_shift_from">Starts at</string>
+    <string name="settings_shift_to">Ends at</string>
+    <string name="settings_shift_hint" formatted="false">Day hours are paid your regular rate. Hours in the evening or night get their own rate, for example 120% (leave it empty for none). Where they meet, the night rate counts. The law adds no evening or night pay; it comes from your contract. By law a night shift (2 hours or more between 22:00 and 06:00) is a full day after 7 hours, so overtime starts from the 8th hour.</string>
+    <string name="pay_shift_hours">Evening hours: %1$s · Night hours: %2$s</string>
+    <string name="pay_shift_extra">Evening and night extra: %s</string>
+    <string name="pay_night_shifts">Night shifts: %d (overtime after 7 hours)</string>
 </resources>

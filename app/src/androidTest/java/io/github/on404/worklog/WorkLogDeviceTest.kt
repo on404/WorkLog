@@ -1085,6 +1085,13 @@ class WorkLogDeviceTest {
                 androidx.test.espresso.action.ViewActions.replaceText("80"))
             assertEquals(80, SettingsStore(ctx).profile.jobScope)
             assertEquals((42 * 0.8 * 60).toInt(), SettingsStore(ctx).load().weeklyTargetMinutes)
+            // evening and night rates
+            onView(withId(R.id.nightRateInput)).perform(androidx.test.espresso.action.ViewActions.scrollTo(),
+                androidx.test.espresso.action.ViewActions.replaceText("150"))
+            assertEquals(150.0, SettingsStore(ctx).profile.nightRate, 0.0)
+            val back = DataBackup.parse(DataBackup.toJson(emptyList(), SettingsStore(ctx).load(), SettingsStore(ctx).profile)).profile!!
+            assertEquals(150.0, back.nightRate, 0.0)
+            assertEquals(22 * 60, back.nightFrom)
             onView(withId(R.id.lockSwitch)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
             onView(withId(R.id.importButton)).perform(androidx.test.espresso.action.ViewActions.scrollTo()).check(matches(isDisplayed()))
         }

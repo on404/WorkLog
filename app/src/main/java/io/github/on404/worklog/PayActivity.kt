@@ -153,6 +153,9 @@ class PayActivity : AppCompatActivity() {
         if (b.ot125Ms > 0 || b.ot150Ms > 0) line(m, getString(R.string.pay_overtime, hours(b.ot125Ms), hours(b.ot150Ms)))
         if (b.restMs + b.rest175Ms + b.rest200Ms > 0) line(m, getString(R.string.pay_rest, hours(b.restMs + b.rest175Ms + b.rest200Ms)))
         if (profile.jobScope < 100) b.actualScope?.let { line(m, getString(R.string.pay_scope, it, profile.jobScope), secondary = true) }
+        if (b.eveningMs > 0 || b.nightMs > 0) line(m, getString(R.string.pay_shift_hours, hours(b.eveningMs), hours(b.nightMs)))
+        if (b.nightShifts > 0) line(m, getString(R.string.pay_night_shifts, b.nightShifts), secondary = true, size = 14f)
+        if (profile.hasPay && Math.abs(b.shiftExtra) >= 1) line(m, getString(R.string.pay_shift_extra, money(b.shiftExtra)))
         if (profile.monthly && profile.monthlySalary > 0) {
             line(m, getString(R.string.pay_hour_value, money2(profile.hourValue), Money.plain(profile.fullMonthHours * profile.jobScope / 100.0, locale)), secondary = true, size = 14f)
             if (b.overtimeValue >= 1) line(m, getString(R.string.pay_overtime_value, money(b.overtimeValue)))

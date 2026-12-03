@@ -161,8 +161,23 @@ data class Profile(
     /** The base monthly salary (main job). */
     val monthlySalary: Double = 0.0,
     /** A fixed monthly payment for overtime (שעות נוספות גלובליות), 0 = none. */
-    val globalOvertime: Double = 0.0
+    val globalOvertime: Double = 0.0,
+    // ---- evening and night pay (from the contract; the law adds none) ----
+    /** Evening / night rates are a % of the regular hour (true) or an amount per hour (false). */
+    val shiftPercent: Boolean = true,
+    /** The evening hours, in minutes from midnight (16:00–22:00). */
+    val eveningFrom: Int = 16 * 60,
+    val eveningTo: Int = 22 * 60,
+    /** The evening rate (% or per hour); 0 = none. */
+    val eveningRate: Double = 0.0,
+    /** The night hours (22:00–06:00). */
+    val nightFrom: Int = 22 * 60,
+    val nightTo: Int = 6 * 60,
+    /** The night rate (% or per hour); 0 = none. */
+    val nightRate: Double = 0.0
 ) {
+    val hasShiftRates: Boolean get() = eveningRate > 0 || nightRate > 0
+
     /** Full-time hours in a month: 42 h a week → 182. */
     val fullMonthHours: Double get() = fullWeekHours * 52.0 / 12.0
     /** The value of one regular hour: the hourly rate, or the salary ÷ the month's hours at this job scope. */
@@ -201,6 +216,13 @@ data class Profile(
         putBoolean("p_monthly", monthly)
         putString("p_salary", monthlySalary.toString())
         putString("p_global", globalOvertime.toString())
+        putBoolean("p_shift_pct", shiftPercent)
+        putInt("p_eve_from", eveningFrom.coerceIn(0, 1439))
+        putInt("p_eve_to", eveningTo.coerceIn(0, 1439))
+        putString("p_eve_rate", eveningRate.toString())
+        putInt("p_night_from", nightFrom.coerceIn(0, 1439))
+        putInt("p_night_to", nightTo.coerceIn(0, 1439))
+        putString("p_night_rate", nightRate.toString())
     }
 
     companion object {
@@ -243,7 +265,14 @@ data class Profile(
                 appLock = p.getBoolean("p_lock", false),
                 monthly = p.getBoolean("p_monthly", false),
                 monthlySalary = p.num("p_salary", 0.0).coerceIn(0.0, 10_000_000.0),
-                globalOvertime = p.num("p_global", 0.0).coerceIn(0.0, 1_000_000.0)
+                globalOvertime = p.num("p_global", 0.0).coerceIn(0.0, 1_000_000.0),
+                shiftPercent = p.getBoolean("p_shift_pct", true),
+                eveningFrom = p.getInt("p_eve_from", 16 * 60).coerceIn(0, 1439),
+                eveningTo = p.getInt("p_eve_to", 22 * 60).coerceIn(0, 1439),
+                eveningRate = p.num("p_eve_rate", 0.0).coerceIn(0.0, 100_000.0),
+                nightFrom = p.getInt("p_night_from", 22 * 60).coerceIn(0, 1439),
+                nightTo = p.getInt("p_night_to", 6 * 60).coerceIn(0, 1439),
+                nightRate = p.num("p_night_rate", 0.0).coerceIn(0.0, 100_000.0)
             )
         }
     }

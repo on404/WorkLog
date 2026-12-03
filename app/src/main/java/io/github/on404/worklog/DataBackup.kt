@@ -88,6 +88,13 @@ object DataBackup {
                     put("monthly", p.monthly)
                     put("monthlySalary", p.monthlySalary)
                     put("globalOvertime", p.globalOvertime)
+                    put("shiftPercent", p.shiftPercent)
+                    put("eveningFrom", p.eveningFrom)
+                    put("eveningTo", p.eveningTo)
+                    put("eveningRate", p.eveningRate)
+                    put("nightFrom", p.nightFrom)
+                    put("nightTo", p.nightTo)
+                    put("nightRate", p.nightRate)
                 })
             }
             payslips?.let { put("pay", PayslipStore.toJson(it.first, it.second)) }
@@ -204,7 +211,14 @@ object DataBackup {
             sickStart = num("sickStart", 0.0, -365.0..365.0),
             monthly = o.optBoolean("monthly", false),
             monthlySalary = num("monthlySalary", 0.0, 0.0..10_000_000.0),
-            globalOvertime = num("globalOvertime", 0.0, 0.0..1_000_000.0)
+            globalOvertime = num("globalOvertime", 0.0, 0.0..1_000_000.0),
+            shiftPercent = o.optBoolean("shiftPercent", true),
+            eveningFrom = o.optInt("eveningFrom", d.eveningFrom).coerceIn(0, 1439),
+            eveningTo = o.optInt("eveningTo", d.eveningTo).coerceIn(0, 1439),
+            eveningRate = num("eveningRate", 0.0, 0.0..100_000.0),
+            nightFrom = o.optInt("nightFrom", d.nightFrom).coerceIn(0, 1439),
+            nightTo = o.optInt("nightTo", d.nightTo).coerceIn(0, 1439),
+            nightRate = num("nightRate", 0.0, 0.0..100_000.0)
         )
     }
 
@@ -289,7 +303,9 @@ object DataBackup {
                     dayLimitHours = p.dayLimitHours, restDay = p.restDay, travelFare = p.travelFare,
                     vacationPerYear = p.vacationPerYear, sickPerMonth = p.sickPerMonth, leaveFrom = p.leaveFrom,
                     vacationStart = p.vacationStart, sickStart = p.sickStart, monthly = p.monthly,
-                    monthlySalary = p.monthlySalary, globalOvertime = p.globalOvertime))
+                    monthlySalary = p.monthlySalary, globalOvertime = p.globalOvertime, shiftPercent = p.shiftPercent,
+                    eveningFrom = p.eveningFrom, eveningTo = p.eveningTo, eveningRate = p.eveningRate,
+                    nightFrom = p.nightFrom, nightTo = p.nightTo, nightRate = p.nightRate))
             }
             contents.sessions.size
         } else {

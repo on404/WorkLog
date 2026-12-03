@@ -16,6 +16,8 @@ import kotlin.math.min
  * - Part-time: hours above your job scope but within full time are "extra hours", paid 100% —
  *   overtime starts only past the full-time day / week, not past your scope.
  * - The weekly rest day and holidays: 150% from the first hour (175% / 200% for their overtime).
+ * - A night shift (2 hours or more between 22:00 and 06:00) is a full day after 7 hours.
+ * - Evening and night rates (from the contract, the law has none) are added for the hours in those windows.
  * Each entry counts on the day it started.
  */
 data class PayBreakdown(
@@ -37,7 +39,14 @@ data class PayBreakdown(
     /** Monthly salary with global overtime: how much the hours are worth beyond the global payment (0 = covered). */
     val globalShortfall: Double = 0.0,
     /** Monthly salary with global overtime: about how many 125% hours the global payment buys. */
-    val globalHours: Double = 0.0
+    val globalHours: Double = 0.0,
+    /** Hours in the evening / night windows (counted when that rate is set). */
+    val eveningMs: Long = 0,
+    val nightMs: Long = 0,
+    /** What the evening and night rates add to the pay. */
+    val shiftExtra: Double = 0.0,
+    /** Night shifts this month (a full day after 7 hours). */
+    val nightShifts: Int = 0
 ) {
     val totalMs get() = regularMs + ot125Ms + ot150Ms + restMs + rest175Ms + rest200Ms
     val overtimeMs get() = ot125Ms + ot150Ms + rest175Ms + rest200Ms
@@ -53,6 +62,10 @@ object PayCalc {
         var regular = 0L
         var ot125 = 0L
         var ot150 = 0L
+        var lawNight = 0L          // time between 22:00 and 06:00 (2 h or more: a night shift)
+        var evening = 0L
+        var night = 0L
+        var shiftExtra = 0.0
     }
 
     /**
@@ -72,7 +85,7 @@ object PayCalc {
         val extra = hv * main.extraMs
         val otherJobs = all.pay - main.pay
         val global = profile.globalOvertime
-        val pay = profile.monthlySalary + extra + otherJobs + if (global > 0) global else overtime
+        val pay = profile.monthlySalary + extra + otherJobs + main.shiftExtra + if (global > 0) global else overtime
         return all.copy(
             pay = pay,
             overtimeValue = overtime,
@@ -100,8 +113,18 @@ object PayCalc {
             val ms = s.duration(now)
             if (ms <= 0) continue
             val day = days.getOrPut(d) { Day(d) }
+            val rate = profile.rateOf(s.job)
             day.ms += ms
-            day.money += ms * profile.rateOf(s.job)
+            day.money += ms * rate
+            val end = start + ms
+            day.lawNight += Shifts.total(Shifts.windows(start, end, Shifts.LAW_NIGHT_FROM, Shifts.LAW_NIGHT_TO))
+            if (profile.hasShiftRates) {
+                val n = Shifts.split(start, end, profile)
+                day.evening += n.first
+                day.night += n.second
+                day.shiftExtra += n.first.toDouble() / HOUR * Shifts.extraPerHour(profile.eveningRate, rate, profile.shiftPercent) +
+                    n.second.toDouble() / HOUR * Shifts.extraPerHour(profile.nightRate, rate, profile.shiftPercent)
+            }
         }
         val shortDay = settings.workDays.lastOrNull()
         val restDay = DayOfWeek.of(profile.restDay.coerceIn(1, 7))
@@ -117,8 +140,9 @@ object PayCalc {
             for ((d, day) in days.subMap(weekStart, weekEnd.plusDays(1))) {
                 day.rest = d.dayOfWeek == restDay || settings.offKind(d) == DayOff.HOLIDAY ||
                     (settings.israeliHolidays && IsraeliHolidays.isHoliday(d))
-                val limit = ((profile.dayLimitHours - if (d.dayOfWeek == shortDay && settings.workDaysPerWeek == 5) 1.0 else 0.0) * HOUR).toLong()
+                var limit = ((profile.dayLimitHours - if (d.dayOfWeek == shortDay && settings.workDaysPerWeek == 5) 1.0 else 0.0) * HOUR).toLong()
                     .coerceAtLeast(HOUR)
+                if (day.lawNight >= Shifts.NIGHT_SHIFT_MIN) limit = min(limit, Shifts.NIGHT_DAY)
                 var normal = min(day.ms, limit)
                 var ot = day.ms - normal
                 if (!day.rest) {
@@ -149,6 +173,9 @@ object PayCalc {
         for ((d, day) in days) {
             if (d < first || d > last) continue
             workDays++
+            b = b.copy(eveningMs = b.eveningMs + day.evening, nightMs = b.nightMs + day.night,
+                shiftExtra = b.shiftExtra + day.shiftExtra, pay = b.pay + day.shiftExtra,
+                nightShifts = b.nightShifts + if (day.lawNight >= Shifts.NIGHT_SHIFT_MIN) 1 else 0)
             val rate = if (day.ms > 0) day.money / day.ms else 0.0
             val h = rate / HOUR
             b = if (day.rest) b.copy(
@@ -172,6 +199,54 @@ object PayCalc {
 
     /** Travel refund for the month: work days × the daily fare (the law's cap is 22.60 a day). */
     fun travel(b: PayBreakdown, profile: Profile): Double = b.workDays * profile.travelFare
+}
+
+/** Evening and night hours: the time of an entry that falls in a daily window (which may cross midnight). */
+object Shifts {
+    private const val HOUR = 3_600_000L
+    /** The law's night: 22:00–06:00. A shift with 2 hours or more in it is a night shift: a full day after 7 hours. */
+    const val LAW_NIGHT_FROM = 22 * 60
+    const val LAW_NIGHT_TO = 6 * 60
+    const val NIGHT_SHIFT_MIN = 2 * HOUR
+    const val NIGHT_DAY = 7 * HOUR
+
+    /** The parts of [a]..[b] inside the daily window [from]..[to] (minutes from midnight). */
+    fun windows(a: Long, b: Long, from: Int, to: Int): List<Pair<Long, Long>> {
+        if (from == to || b <= a) return emptyList()
+        val zone = java.time.ZoneId.systemDefault()
+        val out = ArrayList<Pair<Long, Long>>()
+        var d = a.toLocalDate().minusDays(1)
+        val lastDay = b.toLocalDate()
+        while (d <= lastDay) {
+            val ws = d.atTime(from / 60, from % 60).atZone(zone).toInstant().toEpochMilli()
+            val endDay = if (to > from) d else d.plusDays(1)
+            val we = endDay.atTime(to / 60, to % 60).atZone(zone).toInstant().toEpochMilli()
+            val s = max(a, ws)
+            val e = min(b, we)
+            if (e > s) out += s to e
+            d = d.plusDays(1)
+        }
+        return out
+    }
+
+    fun total(w: List<Pair<Long, Long>>): Long = w.sumOf { it.second - it.first }
+
+    private fun overlap(x: List<Pair<Long, Long>>, y: List<Pair<Long, Long>>): Long =
+        x.sumOf { p -> y.sumOf { q -> max(0L, min(p.second, q.second) - max(p.first, q.first)) } }
+
+    /** (evening, night) time of [a]..[b], for the rates that are set. Where the windows meet, night wins. */
+    fun split(a: Long, b: Long, p: Profile): Pair<Long, Long> {
+        val night = if (p.nightRate > 0) windows(a, b, p.nightFrom, p.nightTo) else emptyList()
+        val evening = if (p.eveningRate > 0) windows(a, b, p.eveningFrom, p.eveningTo) else emptyList()
+        return (total(evening) - overlap(evening, night)) to total(night)
+    }
+
+    /** What one hour in the window adds: a % of the hour (120 → +20%), or a set amount instead of the hour's rate. */
+    fun extraPerHour(windowRate: Double, hourRate: Double, percent: Boolean): Double = when {
+        windowRate <= 0 -> 0.0
+        percent -> hourRate * (windowRate - 100.0) / 100.0
+        else -> windowRate - hourRate
+    }
 }
 
 /** Vacation and sick days left: the starting balance + what was earned since − days marked as used. */
