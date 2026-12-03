@@ -848,10 +848,12 @@ class MainActivity : AppCompatActivity() {
      */
     private fun bindEarnings(@Suppress("UNUSED_PARAMETER") list: List<WorkSession>) {
         val b = PayCalc.forMonth(sessions, settings, profile, shownMonth)
-        val hasRate = profile.hourlyRate > 0 || profile.jobs.any { it.hourlyRate > 0 }
+        val hasRate = profile.hasPay
         val lines = mutableListOf<String>()
-        if (hasRate) lines += getString(R.string.earnings, Money.format(Math.round(b.pay).toDouble(), locale))
+        if (hasRate) lines += getString(if (profile.monthly) R.string.pay_estimate else R.string.earnings, Money.format(Math.round(b.pay).toDouble(), locale))
         if (b.overtimeMs >= 60_000) lines += getString(R.string.month_overtime, formatDuration(b.ot125Ms + b.rest175Ms), formatDuration(b.ot150Ms + b.rest200Ms))
+        if (profile.monthly && profile.globalOvertime > 0 && b.globalShortfall >= 1)
+            lines += getString(R.string.global_short, Money.format(Math.round(b.globalShortfall).toDouble(), locale))
         if (profile.jobScope < 100) b.actualScope?.let { lines += getString(R.string.pay_scope, it, profile.jobScope) }
         if (profile.travelFare > 0 && b.workDays > 0) lines += getString(R.string.pay_travel, b.workDays, Money.format(PayCalc.travel(b, profile), locale))
         if (shownMonth == YearMonth.now()) Leave.balance(settings, profile)?.let { l ->

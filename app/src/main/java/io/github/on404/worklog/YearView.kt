@@ -142,7 +142,7 @@ class YearSheet(private val activity: AppCompatActivity) {
         val pay = (1..lastMonth).map { PayCalc.forMonth(sessions, settings, profile, YearMonth.of(year, it), now) }
         val overtime = pay.sumOf { it.overtimeMs }
         if (overtime > 0) line(activity.getString(R.string.year_overtime, formatDuration(overtime)))
-        if (profile.hourlyRate > 0 || profile.jobs.any { it.hourlyRate > 0 })
+        if (profile.hasPay)
             line(activity.getString(R.string.year_pay, Money.format(Math.round(pay.sumOf { it.pay }).toDouble(), locale)))
         val off = settings.daysOff.filterKeys { it.year == year }.values
         val vac = off.count { it == DayOff.VACATION }

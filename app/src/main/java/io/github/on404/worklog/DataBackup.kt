@@ -85,6 +85,9 @@ object DataBackup {
                     put("leaveFrom", p.leaveFrom)
                     put("vacationStart", p.vacationStart)
                     put("sickStart", p.sickStart)
+                    put("monthly", p.monthly)
+                    put("monthlySalary", p.monthlySalary)
+                    put("globalOvertime", p.globalOvertime)
                 })
             }
             payslips?.let { put("pay", PayslipStore.toJson(it.first, it.second)) }
@@ -198,7 +201,10 @@ object DataBackup {
             sickPerMonth = num("sickPerMonth", d.sickPerMonth, 0.0..5.0),
             leaveFrom = o.optString("leaveFrom", "").takeIf { runCatching { LocalDate.parse(it) }.isSuccess } ?: "",
             vacationStart = num("vacationStart", 0.0, -365.0..365.0),
-            sickStart = num("sickStart", 0.0, -365.0..365.0)
+            sickStart = num("sickStart", 0.0, -365.0..365.0),
+            monthly = o.optBoolean("monthly", false),
+            monthlySalary = num("monthlySalary", 0.0, 0.0..10_000_000.0),
+            globalOvertime = num("globalOvertime", 0.0, 0.0..1_000_000.0)
         )
     }
 
@@ -282,7 +288,8 @@ object DataBackup {
                     weeklyTotals = p.weeklyTotals, jobs = p.jobs, jobScope = p.jobScope, fullWeekHours = p.fullWeekHours,
                     dayLimitHours = p.dayLimitHours, restDay = p.restDay, travelFare = p.travelFare,
                     vacationPerYear = p.vacationPerYear, sickPerMonth = p.sickPerMonth, leaveFrom = p.leaveFrom,
-                    vacationStart = p.vacationStart, sickStart = p.sickStart))
+                    vacationStart = p.vacationStart, sickStart = p.sickStart, monthly = p.monthly,
+                    monthlySalary = p.monthlySalary, globalOvertime = p.globalOvertime))
             }
             contents.sessions.size
         } else {

@@ -31,7 +31,13 @@ data class PayBreakdown(
     val pay: Double = 0.0,
     val workDays: Int = 0,
     /** Hours worked as a share of full time over the work days so far (null: none yet). */
-    val actualScope: Int? = null
+    val actualScope: Int? = null,
+    /** Monthly salary: what the month's overtime and rest-day hours are worth by law (main job). */
+    val overtimeValue: Double = 0.0,
+    /** Monthly salary with global overtime: how much the hours are worth beyond the global payment (0 = covered). */
+    val globalShortfall: Double = 0.0,
+    /** Monthly salary with global overtime: about how many 125% hours the global payment buys. */
+    val globalHours: Double = 0.0
 ) {
     val totalMs get() = regularMs + ot125Ms + ot150Ms + restMs + rest175Ms + rest200Ms
     val overtimeMs get() = ot125Ms + ot150Ms + rest175Ms + rest200Ms
@@ -49,9 +55,35 @@ object PayCalc {
         var ot150 = 0L
     }
 
+    /**
+     * The month's hours and pay. With a monthly salary the main job is paid the fixed salary, plus
+     * its overtime, rest-day and part-time extra hours at the hour value (salary ÷ 182 at full time);
+     * a global overtime payment replaces the overtime pay, and anything the hours are worth beyond it is shown.
+     */
     fun forMonth(
         sessions: List<WorkSession>, settings: GoalSettings, profile: Profile, month: YearMonth,
         now: Long = System.currentTimeMillis(), job: Int? = null
+    ): PayBreakdown {
+        val all = hours(sessions, settings, profile, month, now, job)
+        if (!profile.monthly || job != null && job != 0) return all
+        val main = hours(sessions, settings, profile, month, now, 0)
+        val hv = profile.hourValue / HOUR
+        val overtime = hv * (main.ot125Ms * 1.25 + main.ot150Ms * 1.5 + main.restMs * 1.5 + main.rest175Ms * 1.75 + main.rest200Ms * 2.0)
+        val extra = hv * main.extraMs
+        val otherJobs = all.pay - main.pay
+        val global = profile.globalOvertime
+        val pay = profile.monthlySalary + extra + otherJobs + if (global > 0) global else overtime
+        return all.copy(
+            pay = pay,
+            overtimeValue = overtime,
+            globalShortfall = if (global > 0) (overtime - global).coerceAtLeast(0.0) else 0.0,
+            globalHours = if (global > 0 && profile.hourValue > 0) global / (profile.hourValue * 1.25) else 0.0
+        )
+    }
+
+    private fun hours(
+        sessions: List<WorkSession>, settings: GoalSettings, profile: Profile, month: YearMonth,
+        now: Long, job: Int?
     ): PayBreakdown {
         val first = month.atDay(1)
         val last = month.atEndOfMonth()

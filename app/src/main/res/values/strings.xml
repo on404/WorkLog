@@ -555,4 +555,17 @@
     <string name="tax_open_form">Open Form 135</string>
     <string name="tax_disclaimer">An estimate from your payslips and the year\'s tax brackets, for salary only. It isn\'t tax advice; the Tax Authority decides.</string>
     <string name="no_browser">No web browser on this phone</string>
+    <!-- 3.4.1: monthly salary and global overtime -->
+    <string name="pay_type_hourly">By the hour</string>
+    <string name="pay_type_monthly">Monthly salary</string>
+    <string name="settings_salary">Base monthly salary</string>
+    <string name="settings_global">Global overtime per month (optional)</string>
+    <string name="settings_salary_hint">One hour is worth %1$s (the salary ÷ %2$s hours). Overtime and the rest day are counted from it. If your payslip has a fixed global overtime line, enter it: the app checks whether it covers the hours you really work.</string>
+    <string name="settings_salary_hint_empty">Enter the base salary from your payslip. If it has a fixed global overtime line (שעות נוספות גלובליות), enter that too.</string>
+    <string name="pay_hour_value">One hour is worth %1$s (salary ÷ %2$s h)</string>
+    <string name="pay_overtime_value">Your overtime and rest-day hours are worth %s</string>
+    <string name="global_covers">Global overtime %1$s pays for about %2$s h at 125%%; you worked %3$s of overtime.</string>
+    <string name="global_short">Overtime worth %s more than your global pay</string>
+    <string name="global_short_long">Your hours are worth %s more than the global payment. By law the global payment must cover the overtime you really work: ask for the difference.</string>
+    <string name="global_ok">The global payment covers your overtime this month.</string>
 </resources>
