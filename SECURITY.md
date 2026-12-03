@@ -37,6 +37,17 @@ exports can't run formulas.
 | A backup file nested thousands of levels deep could crash the app while being read | Low (you pick the file) | Such files are refused before reading |
 | Fake widget updates could name widget ids that aren't Work Log's | Low | Only the app's own widgets are drawn |
 
+## Added in 3.3
+- **Watch messages** (`WearListener`): the only new component other apps' system services can reach.
+  Google Play services delivers messages only from the same app, signed with the same key, on a
+  paired watch. It accepts two fixed messages ("hello", "toggle") and reads no data from them.
+- **Weekly backup** (`BackupJob`): only the system's job scheduler can start it
+  (`BIND_JOB_SERVICE`). It writes only to the folder the user picked; turning it off releases
+  the app's access to that folder.
+- **No internet**: the manifest explicitly removes `INTERNET` even if a library asks for it.
+- Notes are limited to 200 characters, names and job names to 40–80; backups with bad values
+  (rates, more than 20 jobs) are refused.
+
 ## Known limits
 
 - Data on the phone is protected by Android's app sandbox and the phone's own encryption, not by a
