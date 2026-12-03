@@ -102,7 +102,7 @@ object Importer {
 
     /** CSV with commas, semicolons or tabs, and quoted cells. */
     fun csvRows(text: String): List<List<String>> {
-        val body = text.removePrefix("﻿")
+        val body = text.removePrefix(0xFEFF.toChar().toString())   // a byte-order mark some programs put first
         val first = body.lineSequence().firstOrNull().orEmpty()
         val sep = listOf(',', ';', '\t').maxByOrNull { c -> first.count { it == c } } ?: ','
         val rows = mutableListOf<List<String>>()
