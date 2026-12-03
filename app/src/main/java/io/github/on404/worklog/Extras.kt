@@ -187,8 +187,10 @@ data class Profile(
     }
 
     companion object {
-        private fun SharedPreferences.num(key: String, def: Double) =
-            (getString(key, null) ?: return def).toDoubleOrNull()?.takeIf { !it.isNaN() } ?: def
+        private fun SharedPreferences.num(key: String, def: Double): Double {
+            val v = getString(key, null) ?: return def
+            return v.toDoubleOrNull()?.takeIf { !it.isNaN() } ?: def
+        }
 
         fun load(p: SharedPreferences): Profile {
             val jobs = (p.getString("p_jobs", "") ?: "").lines().mapNotNull { line ->
