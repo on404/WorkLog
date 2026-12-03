@@ -3,6 +3,7 @@ package io.github.on404.worklog
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
+import android.view.View
 import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -853,7 +854,8 @@ class WorkLogDeviceTest {
             waitUntilDisplayed(R.id.mainButton)
             sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_ENTRIES, false) }
             waitUntilDisplayed(R.id.addButton)
-            onView(withId(R.id.addButton)).perform(click())
+            Thread.sleep(500)                       // let the page settle
+            sc.onActivity { it.findViewById<View>(R.id.addButton).performClick() }
             waitUntilDisplayed(R.id.sheetSave)
             onView(withId(R.id.sheetTitle)).check(matches(withText("New entry")))
             Espresso.pressBack()

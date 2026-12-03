@@ -128,6 +128,7 @@ check "no internet permission" '[ -z "$PERMS" ]'
 fi
 
 echo "== QA: break ==" >> "$R"
+[ "$(state)" = "in" ] && toggle_main
 if [ "$(state)" = "out" ]; then
   toggle_main
   tap_view breakButton
@@ -142,8 +143,11 @@ echo "== QA: pages, settings, downloads ==" >> "$R"
 swipe_next
 tap_id settingsButton
 check "settings page opens" 'seen "id/settingsToolbar"'
+for i in 1 2 3 4 5; do adb shell input swipe 500 1500 500 400 300; sleep 1; done
 check "battery saver mode is offered" 'seen "id/ecoSwitch"'
 adb shell input keyevent 4; sleep 2
+# (a keyboard may take the first Back)
+ui | grep -q "id/settingsToolbar" && { adb shell input keyevent 4; sleep 2; }
 swipe_next
 tap_id downloadButton
 check "download offers PDF / Excel / CSV" 'has_text "PDF report" && has_text "Excel (.xlsx)" && has_text "CSV"'

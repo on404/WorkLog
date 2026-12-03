@@ -46,7 +46,8 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:label="@string/settings"
-            android:parentActivityName=".MainActivity" />
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
 
         <!-- "Check in / out" app-icon shortcut: not exported, only the launcher's shortcut can start it -->
         <activity
