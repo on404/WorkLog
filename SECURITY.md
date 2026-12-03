@@ -48,6 +48,19 @@ exports can't run formulas.
 - Notes are limited to 200 characters, names and job names to 40–80; backups with bad values
   (rates, more than 20 jobs) are refused.
 
+## Added in 3.4
+- **Payslips** are copied into the app's private storage only, never into shared storage, and are left
+  out of Android's device backup and phone-to-phone transfer. The app's own backup keeps only the
+  numbers (not the pictures). PDFs are opened with Android's built-in PDF reader; files over 15 MB are refused.
+- **Password-protected backups**: AES-256-GCM, key from the password with PBKDF2-HMAC-SHA256
+  (120,000 rounds, random salt). A wrong password or a changed byte fails instead of restoring bad data.
+  The password (for the weekly backups) is stored encrypted with a key kept in the Android Keystore,
+  and is left out of device backups.
+- **App lock**: fingerprint, face or the screen lock after a minute away; while locked, screens are
+  hidden from the recent-apps view and screenshots.
+- **Import** reads CSV / .xlsx without any library; size and row limits, and a guard against "zip bombs".
+- Opening the Form 135 page uses the phone's browser; the app itself still has no internet permission.
+
 ## Known limits
 
 - Data on the phone is protected by Android's app sandbox and the phone's own encryption, not by a

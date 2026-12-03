@@ -63,6 +63,7 @@ toggle_main() { tap_view mainButton; }
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$PKG"; }
 swipe_next() { adb shell input swipe 900 1000 150 1000 500; sleep 2; }
 
+scroll_to() { for i in 1 2 3 4 5 6 7 8 9 10 11 12; do ui | grep -q "id/$1\"" && return 0; adb shell input swipe 500 1500 500 700 300; sleep 1; done; return 1; }
 # First start shows a few tips once: close them
 close_tips() { local n; n=$(ui | grep -E 'text="Let.s go"' | head -1); [ -n "$n" ] && tap_bounds "$n"; true; }
 
@@ -147,7 +148,13 @@ echo "== QA: pages, settings, downloads ==" >> "$R"
 swipe_next
 tap_id settingsButton
 check "settings page opens" 'seen "id/settingsToolbar"'
-scroll_to() { for i in 1 2 3 4 5 6 7 8 9 10 11 12; do ui | grep -q "id/$1\"" && return 0; adb shell input swipe 500 1500 500 700 300; sleep 1; done; return 1; }
+mkdir -p "$OUT/shots"
+adb exec-out screencap -p > "$OUT/shots/settings_1.png"
+check "Pay & tax opens from Settings" 'scroll_to payTaxButton && tap_id payTaxButton && seen "id/payToolbar"'
+adb exec-out screencap -p > "$OUT/shots/pay_1.png"
+adb shell input swipe 500 1500 500 500 300; sleep 1
+adb exec-out screencap -p > "$OUT/shots/pay_2.png"
+adb shell input keyevent 4; sleep 2
 check "battery saver mode is offered" 'scroll_to ecoSwitch'
 adb shell input keyevent 4; sleep 2
 # (a keyboard may take the first Back)

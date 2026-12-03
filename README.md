@@ -32,6 +32,25 @@ The week page shows a bar per day with the daily-goal line; the month page shows
   whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
+### New in 3.4
+- **Part-time (job scope)**: set your scope (e.g. 50%); the week's hours follow it. Each month shows the
+  share of full time you actually worked, and hours above your scope ("extra hours", 100%) apart from overtime.
+- **Israeli pay rules (app only)**: overtime after 8.6 h a day (7.6 on the short day) or 42 h a week —
+  the first 2 hours at 125%, then 150%; the weekly rest day and holidays at 150%. All editable.
+- **Vacation and sick-day balances**, and **travel days** with the daily refund.
+- **Payslips and the tax refund check**: add payslips (PDF or photo; numbers are read from text PDFs on
+  Android 15+, and you check them). After the year ends the app estimates the year's tax from that
+  year's brackets and your credit points, compares it with the tax withheld, explains the likely reasons
+  and the steps to claim with Form 135 (up to 6 years back).
+- **Year view**: hours by month, totals, average day, longest day, overtime and days off.
+- **Smart reminders**: "you usually start at…" and "still at work?" learned from your last 6 weeks.
+- **Live Update** (Android 16+): the running time as a chip in the status bar.
+- **Voice**: "Hey Google, open check in on WorkLog" (Assistant App Actions).
+- **App lock** with fingerprint / face / screen lock, and **password-protected backups** (AES-256).
+- **Import** hours from a CSV or Excel file.
+- **Watch**: a watch-face complication with today's hours; the tile's timer now counts on the watch.
+- Opens faster (start-up profile); automatic accessibility checks in the tests.
+
 ### New in 3.3
 - **Automatic check-in for big sites**: a workplace can have up to 10 spots (one per building or gate),
   each with an area from 50 m to 1 km. Arriving at any spot checks you in; you're checked out only
