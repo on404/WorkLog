@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What people may say to check in or out by voice -->
+    <string-array name="voice_toggle">
+        <item>@string/voice_check_in</item>
+        <item>@string/voice_check_out</item>
+        <item>@string/voice_toggle</item>
+    </string-array>
+</resources>

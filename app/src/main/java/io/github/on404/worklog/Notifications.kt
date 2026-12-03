@@ -203,6 +203,8 @@ object WorkNotifications {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            // Android 16+: the running time also shows as a small chip in the status bar ("Live Update")
+            .setRequestPromotedOngoing(true)
             .setContentIntent(Channels.openApp(context))
             .addAction(
                 R.drawable.ic_logout, context.getString(R.string.action_check_out),
@@ -313,9 +315,14 @@ class WidgetActionReceiver : BroadcastReceiver() {
         val c = context.applicationContext.localized()
         when (intent.action) {
             ACTION_TOGGLE -> WorkActions.toggle(c)
+            ACTION_CHECK_IN -> {
+                WorkActions.checkIn(c)
+                Channels.cancel(c, SmartReminders.START_ID)
+            }
             ACTION_CHECK_OUT -> {
                 WorkActions.checkOut(c)
                 Channels.cancel(c, ReminderScheduler.NOTIFICATION_ID)
+                Channels.cancel(c, SmartReminders.END_ID)
             }
             ACTION_SNOOZE_REMINDER -> ReminderScheduler.snooze(c)
             ACTION_UNDO_AUTO -> AutoCheckIn.undo(c)
@@ -324,6 +331,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_TOGGLE = "io.github.on404.worklog.action.TOGGLE_CHECK_IN"
+        const val ACTION_CHECK_IN = "io.github.on404.worklog.action.CHECK_IN"
         const val ACTION_CHECK_OUT = "io.github.on404.worklog.action.CHECK_OUT"
         const val ACTION_SNOOZE_REMINDER = "io.github.on404.worklog.action.SNOOZE_REMINDER"
         const val ACTION_UNDO_AUTO = "io.github.on404.worklog.action.UNDO_AUTO"

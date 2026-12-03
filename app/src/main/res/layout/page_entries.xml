@@ -44,8 +44,8 @@
 
         <ImageButton
             android:id="@+id/entriesPrev"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/prev_month"
             android:src="@drawable/ic_chevron_left"
@@ -63,8 +63,8 @@
 
         <ImageButton
             android:id="@+id/entriesNext"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/next_month"
             android:src="@drawable/ic_chevron_right"

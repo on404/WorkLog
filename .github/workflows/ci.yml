@@ -6,6 +6,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # text-only changes don't need emulators (cheaper and faster)
+    paths-ignore: ['**.md', 'play/**', 'docs/**', 'LICENSE']
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
       - name: Build release APK, unit tests, lint
         run: |
           chmod +x gradlew
@@ -67,11 +70,35 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # A booted emulator is kept between runs: later runs start in seconds instead of minutes
+      - name: Emulator snapshot cache
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ matrix.tag }}-${{ matrix.api }}-${{ matrix.target }}-v1
+      - name: Make the emulator snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: ${{ matrix.target }}
+          profile: ${{ matrix.profile }}
+          ram-size: 3072M
+          emulator-boot-timeout: 900
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Emulator snapshot made"
       - name: Device tests + screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -81,6 +108,8 @@ jobs:
           profile: ${{ matrix.profile }}
           ram-size: 3072M
           emulator-boot-timeout: 900
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
             chmod +x gradlew

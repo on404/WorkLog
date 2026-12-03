@@ -1,0 +1,14 @@
+# Start-up profile: the code that runs when the app opens is compiled ahead of time,
+# so the first screen appears sooner and uses less battery. (Human-readable ART profile rules.)
+HSPLio/github/on404/worklog/**->**(**)**
+Lio/github/on404/worklog/**;
+HSPLandroidx/appcompat/app/**->**(**)**
+HSPLandroidx/appcompat/widget/**->**(**)**
+HSPLandroidx/core/view/**->**(**)**
+HSPLandroidx/core/content/**->**(**)**
+HSPLandroidx/viewpager2/widget/**->**(**)**
+HSPLandroidx/recyclerview/widget/RecyclerView**->**(**)**
+HSPLcom/google/android/material/button/**->**(**)**
+HSPLcom/google/android/material/card/**->**(**)**
+HSPLcom/google/android/material/progressindicator/**->**(**)**
+HSPLcom/google/android/material/shape/**->**(**)**

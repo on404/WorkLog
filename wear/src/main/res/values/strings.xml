@@ -12,4 +12,6 @@
     <string name="open_phone">Open WorkLog on your phone once</string>
     <string name="no_phone">Phone not connected</string>
     <string name="sent">Sent to your phone</string>
+    <string name="complication_title">Today</string>
+    <string name="complication_desc">WorkLog: hours today</string>
 </resources>

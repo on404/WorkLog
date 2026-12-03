@@ -34,7 +34,10 @@ object Watch {
         refreshTile(c)
     }
 
-    fun refreshTile(c: Context) = TileService.getUpdater(c).requestUpdate(WorkTile::class.java)
+    fun refreshTile(c: Context) {
+        TileService.getUpdater(c).requestUpdate(WorkTile::class.java)
+        TodayComplication.refresh(c)
+    }
 
     /** Check in / out on the phone. Shown at once here; the phone's answer corrects it if needed. */
     fun toggle(c: Context, done: (Boolean) -> Unit) {

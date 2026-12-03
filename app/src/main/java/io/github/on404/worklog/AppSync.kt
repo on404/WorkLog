@@ -19,6 +19,7 @@ object AppSync {
         WidgetUpdater.updateAll(c, forceWidgets)
         WidgetRefresh.reschedule(c)
         WearSync.push(c)
+        SmartReminders.reschedule(c)
     }
 }
 

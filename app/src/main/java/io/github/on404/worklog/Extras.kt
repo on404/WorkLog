@@ -131,7 +131,30 @@ data class Profile(
     val backupFolder: String = "",
     val tipsSeen: Boolean = false,
     /** Checked out for a break (shows "End break"). */
-    val onBreak: Boolean = false
+    val onBreak: Boolean = false,
+    // ---- pay rules (Israel defaults; all editable) ----
+    /** Job scope in percent of full time (part-time: less than 100). */
+    val jobScope: Int = 100,
+    /** Full-time week: 42 hours in the private sector, 40 in the public sector. */
+    val fullWeekHours: Double = 42.0,
+    /** Overtime after this many hours a day (5-day week: 8.6; the short day is one hour less). */
+    val dayLimitHours: Double = 8.6,
+    /** The weekly rest day (1 = Monday … 7 = Sunday): hours on it, and on holidays, are paid 150%. */
+    val restDay: Int = 6,
+    /** Travel refund per work day (0 = don't show). */
+    val travelFare: Double = 0.0,
+    // ---- leave balances ----
+    /** Vacation days earned per year at full time (0 = don't track). */
+    val vacationPerYear: Double = 0.0,
+    val sickPerMonth: Double = 1.5,
+    /** The day the starting balances below were true (yyyy-mm-dd, e.g. from a payslip). */
+    val leaveFrom: String = "",
+    val vacationStart: Double = 0.0,
+    val sickStart: Double = 0.0,
+    /** "You usually start at…" / "You usually finish at…" reminders. */
+    val smartReminders: Boolean = false,
+    /** Ask for the fingerprint / screen lock when opening the app. */
+    val appLock: Boolean = false
 ) {
     fun jobName(id: Int, mainName: String) = if (id == 0) mainName else jobs.firstOrNull { it.id == id }?.name ?: mainName
     fun rateOf(id: Int) = if (id == 0) hourlyRate else jobs.firstOrNull { it.id == id }?.hourlyRate ?: hourlyRate
@@ -149,9 +172,24 @@ data class Profile(
         putString("p_backup", backupFolder)
         putBoolean("p_tips", tipsSeen)
         putBoolean("p_break", onBreak)
+        putInt("p_scope", jobScope.coerceIn(1, 100))
+        putString("p_full_week", fullWeekHours.toString())
+        putString("p_day_limit", dayLimitHours.toString())
+        putInt("p_rest_day", restDay.coerceIn(1, 7))
+        putString("p_fare", travelFare.toString())
+        putString("p_vac_year", vacationPerYear.toString())
+        putString("p_sick_month", sickPerMonth.toString())
+        putString("p_leave_from", leaveFrom)
+        putString("p_vac_start", vacationStart.toString())
+        putString("p_sick_start", sickStart.toString())
+        putBoolean("p_smart", smartReminders)
+        putBoolean("p_lock", appLock)
     }
 
     companion object {
+        private fun SharedPreferences.num(key: String, def: Double) =
+            (getString(key, null) ?: return def).toDoubleOrNull()?.takeIf { !it.isNaN() } ?: def
+
         fun load(p: SharedPreferences): Profile {
             val jobs = (p.getString("p_jobs", "") ?: "").lines().mapNotNull { line ->
                 val f = line.split('\t')
@@ -171,7 +209,19 @@ data class Profile(
                 wallpaperColors = p.getBoolean("p_wallpaper", false),
                 backupFolder = p.getString("p_backup", "") ?: "",
                 tipsSeen = p.getBoolean("p_tips", false),
-                onBreak = p.getBoolean("p_break", false)
+                onBreak = p.getBoolean("p_break", false),
+                jobScope = p.getInt("p_scope", 100).coerceIn(1, 100),
+                fullWeekHours = p.num("p_full_week", 42.0).coerceIn(1.0, 80.0),
+                dayLimitHours = p.num("p_day_limit", 8.6).coerceIn(1.0, 16.0),
+                restDay = p.getInt("p_rest_day", 6).coerceIn(1, 7),
+                travelFare = p.num("p_fare", 0.0).coerceIn(0.0, 1000.0),
+                vacationPerYear = p.num("p_vac_year", 0.0).coerceIn(0.0, 60.0),
+                sickPerMonth = p.num("p_sick_month", 1.5).coerceIn(0.0, 5.0),
+                leaveFrom = p.getString("p_leave_from", "") ?: "",
+                vacationStart = p.num("p_vac_start", 0.0).coerceIn(-365.0, 365.0),
+                sickStart = p.num("p_sick_start", 0.0).coerceIn(-365.0, 365.0),
+                smartReminders = p.getBoolean("p_smart", false),
+                appLock = p.getBoolean("p_lock", false)
             )
         }
     }
