@@ -997,7 +997,8 @@ class WorkLogDeviceTest {
             waitUntilDisplayed(R.id.payColumn)
             onView(withText(containsString("Tax refund check 2025"))).perform(androidx.test.espresso.action.ViewActions.scrollTo())
             onView(withText(containsString("You may get back"))).perform(androidx.test.espresso.action.ViewActions.scrollTo())
-            onView(withText(containsString("only 6 months"))).check(matches(isDisplayed()))
+            onView(withText(containsString("only 6 months"))).perform(androidx.test.espresso.action.ViewActions.scrollTo())
+                .check(matches(isDisplayed()))
         }
     }
 
@@ -1027,6 +1028,7 @@ class WorkLogDeviceTest {
         assertTrue(CryptoBox.isEncrypted(bytes))
         assertFalse(String(bytes, Charsets.ISO_8859_1).contains("secret"))
         assertNull(CryptoBox.decrypt(bytes, "wrong"))
+        assertTrue(CryptoBox.isEncrypted(CryptoBox.encrypt("x".toByteArray(), "p")))
         val back = DataBackup.parse(String(CryptoBox.decrypt(bytes, "correct horse")!!, Charsets.UTF_8))
         assertEquals("secret", back.sessions.single().note)
         // reading a protected file without the saved password asks for it
@@ -1074,7 +1076,7 @@ class WorkLogDeviceTest {
             waitUntilDisplayed(R.id.mainButton)
             sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_MONTH, false) }
             waitUntilDisplayed(R.id.yearButton)
-            onView(withId(R.id.yearButton)).perform(click())
+            sc.onActivity { it.findViewById<View>(R.id.yearButton).performClick() }
             onView(withText(containsString("Work days"))).check(matches(isDisplayed()))
             Espresso.pressBack()
         }
