@@ -151,13 +151,13 @@ class PayActivity : AppCompatActivity() {
         if (profile.jobScope < 100 && b.extraMs > 0) line(m, getString(R.string.pay_extra, hours(b.extraMs)))
         if (b.ot125Ms > 0 || b.ot150Ms > 0) line(m, getString(R.string.pay_overtime, hours(b.ot125Ms), hours(b.ot150Ms)))
         if (b.restMs + b.rest175Ms + b.rest200Ms > 0) line(m, getString(R.string.pay_rest, hours(b.restMs + b.rest175Ms + b.rest200Ms)))
-        b.actualScope?.let { line(m, getString(R.string.pay_scope, it, profile.jobScope), secondary = true) }
+        if (profile.jobScope < 100) b.actualScope?.let { line(m, getString(R.string.pay_scope, it, profile.jobScope), secondary = true) }
         if (profile.hourlyRate > 0 || profile.jobs.any { it.hourlyRate > 0 }) line(m, getString(R.string.pay_estimate, money(b.pay)), accent = true, size = 17f)
         if (profile.travelFare > 0) line(m, getString(R.string.pay_travel, b.workDays, money(PayCalc.travel(b, profile))))
         Leave.balance(settings, profile)?.let { l ->
-            line(m, getString(R.string.leave_line, Money.format(Math.round(l.vacation * 10) / 10.0, locale), Money.format(Math.round(l.sick * 10) / 10.0, locale)))
+            line(m, getString(R.string.leave_line, Money.plain(Math.round(l.vacation * 10) / 10.0, locale), Money.plain(Math.round(l.sick * 10) / 10.0, locale)))
         }
-        line(m, getString(R.string.pay_rules_hint, Money.format(profile.fullWeekHours, locale), Money.format(profile.dayLimitHours, locale)), secondary = true, size = 13f)
+        line(m, getString(R.string.pay_rules_hint, Money.plain(profile.fullWeekHours, locale), Money.plain(profile.dayLimitHours, locale)), secondary = true, size = 13f)
 
         // ---- payslips ----
         val slips = store.all().sortedWith(compareByDescending<Payslip> { it.year }.thenByDescending { it.month })
@@ -190,7 +190,7 @@ class PayActivity : AppCompatActivity() {
             line(t, getString(R.string.tax_months, c.months, c.employers))
             line(t, getString(R.string.tax_gross, money(c.gross)))
             line(t, getString(R.string.tax_withheld, money(c.withheld)))
-            line(t, getString(R.string.tax_due, money(c.due), Money.format(c.info.points, locale)))
+            line(t, getString(R.string.tax_due, money(c.due), Money.plain(c.info.points, locale)))
             when {
                 !IsraelTax.knows(year) -> line(t, getString(R.string.tax_unknown_year), secondary = true)
                 !c.finished -> line(t, getString(R.string.tax_in_progress, money(c.refund)), accent = true)
@@ -200,7 +200,7 @@ class PayActivity : AppCompatActivity() {
             }
             if (c.partYear) line(t, getString(R.string.tax_reason_part_year, c.months), size = 14f)
             if (c.twoEmployers) line(t, getString(R.string.tax_reason_two_employers), size = 14f)
-            if (c.missingPoints) line(t, getString(R.string.tax_reason_points, Money.format(c.pointsOnSlips, locale), Money.format(c.info.points, locale)), size = 14f)
+            if (c.missingPoints) line(t, getString(R.string.tax_reason_points, Money.plain(c.pointsOnSlips, locale), Money.plain(c.info.points, locale)), size = 14f)
             if (c.info.donations >= IsraelTax.DONATION_MIN) line(t, getString(R.string.tax_reason_donations, money(c.info.donations * IsraelTax.DONATION_CREDIT)), size = 14f)
             if (c.finished) {
                 val deadline = IsraelTax.deadline(year)

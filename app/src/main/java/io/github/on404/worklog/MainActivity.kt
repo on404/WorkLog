@@ -855,7 +855,7 @@ class MainActivity : AppCompatActivity() {
         if (profile.jobScope < 100) b.actualScope?.let { lines += getString(R.string.pay_scope, it, profile.jobScope) }
         if (profile.travelFare > 0 && b.workDays > 0) lines += getString(R.string.pay_travel, b.workDays, Money.format(PayCalc.travel(b, profile), locale))
         if (shownMonth == YearMonth.now()) Leave.balance(settings, profile)?.let { l ->
-            lines += getString(R.string.leave_line, Money.format(Math.round(l.vacation * 10) / 10.0, locale), Money.format(Math.round(l.sick * 10) / 10.0, locale))
+            lines += getString(R.string.leave_line, Money.plain(Math.round(l.vacation * 10) / 10.0, locale), Money.plain(Math.round(l.sick * 10) / 10.0, locale))
         }
         earningsText.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
         earningsText.text = lines.joinToString("\n")

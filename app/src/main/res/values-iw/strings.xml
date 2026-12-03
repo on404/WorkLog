@@ -478,7 +478,7 @@
     <string name="settings_sick_start">ימי מחלה אז</string>
     <string name="settings_leave_hint">העתיקו את היתרות מתלוש השכר ואת התאריך שלו. ימים שסימנתם בלוח החודשי כחופשה או מחלה יורדים; כל חודש נוספים 1.5 ימי מחלה (עד 90), וחופשה לפי היקף המשרה.</string>
     <string name="settings_smart">תזכורות חכמות</string>
-    <string name="settings_smart_hint">"בדרך כלל מתחילים ב-8:10" כשעוד לא נכנסתם, ו"עדיין בעבודה?" שעה אחרי שעת הסיום הרגילה. נלמד מ-6 השבועות האחרונים.</string>
+    <string name="settings_smart_hint">“בדרך כלל מתחילים ב-8:10” כשעוד לא נכנסתם, ו“עדיין בעבודה?” שעה אחרי שעת הסיום הרגילה. נלמד מ-6 השבועות האחרונים.</string>
     <string name="settings_section_privacy">פרטיות</string>
     <string name="settings_lock">נעילת האפליקציה</string>
     <string name="settings_lock_hint">מבקשת טביעת אצבע, פנים או את נעילת המסך כשפותחים את האפליקציה אחרי דקה. ווידג׳טים והתראות עדיין מציגים את השעות.</string>

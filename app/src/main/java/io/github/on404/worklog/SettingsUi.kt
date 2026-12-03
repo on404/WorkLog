@@ -299,7 +299,7 @@ class SettingsUi(
             else activity.getString(R.string.settings_leave_from_date, from.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)))
             val b = Leave.balance(settingsStore.load(), p)
             leaveStatus.visibility = if (b == null) View.GONE else View.VISIBLE
-            if (b != null) leaveStatus.text = activity.getString(R.string.leave_line, Money.format(Math.round(b.vacation * 10) / 10.0, locale), Money.format(Math.round(b.sick * 10) / 10.0, locale))
+            if (b != null) leaveStatus.text = activity.getString(R.string.leave_line, Money.plain(Math.round(b.vacation * 10) / 10.0, locale), Money.plain(Math.round(b.sick * 10) / 10.0, locale))
         }
         leaveText()
         vacYear.doAfterTextChanged { t -> (dbl(t) ?: 0.0).takeIf { it in 0.0..60.0 }?.let { d -> saveProfile { it.copy(vacationPerYear = d) }; leaveText() } }
