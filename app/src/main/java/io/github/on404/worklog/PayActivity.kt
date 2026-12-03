@@ -95,6 +95,7 @@ class PayActivity : AppCompatActivity() {
     }
 
     private fun money(v: Double) = "₪" + Money.format(Math.round(v).toDouble(), locale)
+    private fun money2(v: Double) = "₪" + Money.format(Math.round(v * 100) / 100.0, locale)
     private fun hours(ms: Long) = formatDuration(ms)
 
     // ---------------- building the page ----------------
@@ -152,7 +153,16 @@ class PayActivity : AppCompatActivity() {
         if (b.ot125Ms > 0 || b.ot150Ms > 0) line(m, getString(R.string.pay_overtime, hours(b.ot125Ms), hours(b.ot150Ms)))
         if (b.restMs + b.rest175Ms + b.rest200Ms > 0) line(m, getString(R.string.pay_rest, hours(b.restMs + b.rest175Ms + b.rest200Ms)))
         if (profile.jobScope < 100) b.actualScope?.let { line(m, getString(R.string.pay_scope, it, profile.jobScope), secondary = true) }
-        if (profile.hourlyRate > 0 || profile.jobs.any { it.hourlyRate > 0 }) line(m, getString(R.string.pay_estimate, money(b.pay)), accent = true, size = 17f)
+        if (profile.monthly && profile.monthlySalary > 0) {
+            line(m, getString(R.string.pay_hour_value, money2(profile.hourValue), Money.plain(profile.fullMonthHours * profile.jobScope / 100.0, locale)), secondary = true, size = 14f)
+            if (b.overtimeValue >= 1) line(m, getString(R.string.pay_overtime_value, money(b.overtimeValue)))
+            if (profile.globalOvertime > 0) {
+                line(m, getString(R.string.global_covers, money(profile.globalOvertime), Money.plain(Math.round(b.globalHours * 10) / 10.0, locale), hours(b.overtimeMs)))
+                if (b.globalShortfall >= 1) line(m, getString(R.string.global_short_long, money(b.globalShortfall)), accent = true)
+                else line(m, getString(R.string.global_ok), secondary = true, size = 14f)
+            }
+        }
+        if (profile.hasPay) line(m, getString(R.string.pay_estimate, money(b.pay)), accent = true, size = 17f)
         if (profile.travelFare > 0) line(m, getString(R.string.pay_travel, b.workDays, money(PayCalc.travel(b, profile))))
         Leave.balance(settings, profile)?.let { l ->
             line(m, getString(R.string.leave_line, Money.plain(Math.round(l.vacation * 10) / 10.0, locale), Money.plain(Math.round(l.sick * 10) / 10.0, locale)))

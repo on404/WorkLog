@@ -154,10 +154,24 @@ data class Profile(
     /** "You usually start at…" / "You usually finish at…" reminders. */
     val smartReminders: Boolean = false,
     /** Ask for the fingerprint / screen lock when opening the app. */
-    val appLock: Boolean = false
+    val appLock: Boolean = false,
+    // ---- monthly salary (instead of an hourly rate) ----
+    /** Paid a fixed monthly salary for the main job (true) or by the hour (false). */
+    val monthly: Boolean = false,
+    /** The base monthly salary (main job). */
+    val monthlySalary: Double = 0.0,
+    /** A fixed monthly payment for overtime (שעות נוספות גלובליות), 0 = none. */
+    val globalOvertime: Double = 0.0
 ) {
+    /** Full-time hours in a month: 42 h a week → 182. */
+    val fullMonthHours: Double get() = fullWeekHours * 52.0 / 12.0
+    /** The value of one regular hour: the hourly rate, or the salary ÷ the month's hours at this job scope. */
+    val hourValue: Double get() =
+        if (monthly) (if (monthlySalary > 0) monthlySalary / (fullMonthHours * jobScope.coerceIn(1, 100) / 100.0) else 0.0) else hourlyRate
+    val hasPay: Boolean get() = (if (monthly) monthlySalary > 0 else hourlyRate > 0) || jobs.any { it.hourlyRate > 0 }
+
     fun jobName(id: Int, mainName: String) = if (id == 0) mainName else jobs.firstOrNull { it.id == id }?.name ?: mainName
-    fun rateOf(id: Int) = if (id == 0) hourlyRate else jobs.firstOrNull { it.id == id }?.hourlyRate ?: hourlyRate
+    fun rateOf(id: Int) = if (id == 0) hourValue else jobs.firstOrNull { it.id == id }?.hourlyRate ?: hourValue
     val hasJobs: Boolean get() = jobs.isNotEmpty()
 
     fun save(p: SharedPreferences) = p.edit {
@@ -184,6 +198,9 @@ data class Profile(
         putString("p_sick_start", sickStart.toString())
         putBoolean("p_smart", smartReminders)
         putBoolean("p_lock", appLock)
+        putBoolean("p_monthly", monthly)
+        putString("p_salary", monthlySalary.toString())
+        putString("p_global", globalOvertime.toString())
     }
 
     companion object {
@@ -223,7 +240,10 @@ data class Profile(
                 vacationStart = p.num("p_vac_start", 0.0).coerceIn(-365.0, 365.0),
                 sickStart = p.num("p_sick_start", 0.0).coerceIn(-365.0, 365.0),
                 smartReminders = p.getBoolean("p_smart", false),
-                appLock = p.getBoolean("p_lock", false)
+                appLock = p.getBoolean("p_lock", false),
+                monthly = p.getBoolean("p_monthly", false),
+                monthlySalary = p.num("p_salary", 0.0).coerceIn(0.0, 10_000_000.0),
+                globalOvertime = p.num("p_global", 0.0).coerceIn(0.0, 1_000_000.0)
             )
         }
     }

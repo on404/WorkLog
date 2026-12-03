@@ -105,4 +105,26 @@ class PayTaxTest {
         assertEquals(LocalTime.of(12, 0), Importer.parseTime("0.5"))
         assertEquals(LocalTime.of(13, 5), Importer.parseTime("1:05 PM"))
     }
+
+    @Test fun monthlySalary_overtimeAndGlobal() {
+        // 18,200 a month at full time: one hour is worth 18,200 ÷ 182 = 100
+        val day = LocalDate.of(2026, 11, 1)
+        val p = Profile(monthly = true, monthlySalary = 18_200.0)
+        assertEquals(100.0, p.hourValue, 0.001)
+        val month = YearMonth.of(2026, 11)
+        // 11.6 h: 2 h at 125% + 1 h at 150% = 400 on top of the salary
+        val b = PayCalc.forMonth(listOf(entry(day, 8.0, 11.6)), settings, p, month, later)
+        assertEquals(400.0, b.overtimeValue, 0.5)
+        assertEquals(18_600.0, b.pay, 0.5)
+        // a global payment of 300 replaces the overtime pay; the hours are worth 100 more
+        val g = PayCalc.forMonth(listOf(entry(day, 8.0, 11.6)), settings, p.copy(globalOvertime = 300.0), month, later)
+        assertEquals(18_500.0, g.pay, 0.5)
+        assertEquals(100.0, g.globalShortfall, 0.5)
+        assertEquals(2.4, g.globalHours, 0.01)
+        // a global that covers everything: no shortfall
+        assertEquals(0.0, PayCalc.forMonth(listOf(entry(day, 8.0, 11.6)), settings, p.copy(globalOvertime = 1_000.0), month, later).globalShortfall, 0.0)
+        // the fixed salary doesn't depend on hours; half-time: the hour value doubles per hour of scope
+        assertEquals(18_200.0, PayCalc.forMonth(emptyList(), settings, p, month, later).pay, 0.5)
+        assertEquals(200.0, p.copy(jobScope = 50).hourValue, 0.001)
+    }
 }

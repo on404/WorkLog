@@ -584,4 +584,17 @@
     <string name="tax_open_form">לטופס 135</string>
     <string name="tax_disclaimer">הערכה לפי התלושים ומדרגות המס של השנה, לשכר בלבד. זה אינו ייעוץ מס; רשות המסים קובעת.</string>
     <string name="no_browser">אין דפדפן בטלפון</string>
+    <!-- 3.4.1 -->
+    <string name="pay_type_hourly">לפי שעה</string>
+    <string name="pay_type_monthly">משכורת חודשית</string>
+    <string name="settings_salary">שכר בסיס חודשי</string>
+    <string name="settings_global">שעות נוספות גלובליות לחודש (לא חובה)</string>
+    <string name="settings_salary_hint">ערך שעה הוא %1$s (השכר ÷ %2$s שעות). לפיו מחושבות שעות נוספות ומנוחה שבועית. אם בתלוש יש שורה קבועה של שעות נוספות גלובליות, הזינו אותה: האפליקציה תבדוק אם היא מכסה את השעות שאתם עובדים בפועל.</string>
+    <string name="settings_salary_hint_empty">הזינו את שכר הבסיס מהתלוש. אם יש בו שורה קבועה של שעות נוספות גלובליות, הזינו גם אותה.</string>
+    <string name="pay_hour_value">ערך שעה: %1$s (השכר ÷ %2$s שעות)</string>
+    <string name="pay_overtime_value">השעות הנוספות ושעות המנוחה שלך שוות %s</string>
+    <string name="global_covers">הגלובלי של %1$s משלם בערך %2$s שעות ב-125%%; עבדת %3$s שעות נוספות.</string>
+    <string name="global_short">השעות הנוספות שוות %s יותר מהגלובלי</string>
+    <string name="global_short_long">השעות שלך שוות %s יותר מהתשלום הגלובלי. לפי החוק התשלום הגלובלי צריך לכסות את השעות הנוספות שעובדים בפועל: אפשר לדרוש את ההפרש.</string>
+    <string name="global_ok">התשלום הגלובלי מכסה את השעות הנוספות החודש.</string>
 </resources>

@@ -32,6 +32,12 @@ The week page shows a bar per day with the daily-goal line; the month page shows
   whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
+### New in 3.4.1
+- **Monthly salary**: choose "By the hour" or "Monthly salary" in Settings → Pay. With a salary, one hour
+  is worth the salary ÷ 182 (at your job scope); overtime, rest-day and part-time extra hours are counted from it.
+- **Global overtime** (שעות נוספות גלובליות): enter the fixed monthly payment and the app shows how many
+  overtime hours it really buys, and how much more your hours are worth when it doesn't cover them.
+
 ### New in 3.4
 - **Part-time (job scope)**: set your scope (e.g. 50%); the week's hours follow it. Each month shows the
   share of full time you actually worked, and hours above your scope ("extra hours", 100%) apart from overtime.

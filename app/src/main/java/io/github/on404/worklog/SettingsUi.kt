@@ -222,6 +222,38 @@ class SettingsUi(
             val r = t?.toString()?.replace(',', '.')?.toDoubleOrNull() ?: 0.0
             if (r in 0.0..100000.0) saveProfile { it.copy(hourlyRate = r) }
         }
+        // ---- paid by the hour, or a monthly salary (with or without global overtime) ----
+        val payType = v.findViewById<MaterialButtonToggleGroup>(R.id.payTypeGroup)
+        val salary = v.findViewById<TextInputEditText>(R.id.salaryInput)
+        val global = v.findViewById<TextInputEditText>(R.id.globalInput)
+        val salaryHint = v.findViewById<TextView>(R.id.salaryHint)
+        if (p0.monthlySalary > 0) salary.setText(plain(p0.monthlySalary))
+        if (p0.globalOvertime > 0) global.setText(plain(p0.globalOvertime))
+        fun showPayType() {
+            val p = settingsStore.profile
+            v.findViewById<View>(R.id.rateLayout).visibility = if (p.monthly) View.GONE else View.VISIBLE
+            v.findViewById<View>(R.id.salaryLayout).visibility = if (p.monthly) View.VISIBLE else View.GONE
+            v.findViewById<View>(R.id.globalLayout).visibility = if (p.monthly) View.VISIBLE else View.GONE
+            salaryHint.visibility = if (p.monthly) View.VISIBLE else View.GONE
+            salaryHint.text = if (p.monthlySalary > 0) activity.getString(R.string.settings_salary_hint,
+                Money.format(Math.round(p.hourValue * 100) / 100.0, locale), Money.plain(p.fullMonthHours * p.jobScope / 100.0, locale))
+            else activity.getString(R.string.settings_salary_hint_empty)
+        }
+        payType.check(if (p0.monthly) R.id.payMonthly else R.id.payHourly)
+        showPayType()
+        payType.addOnButtonCheckedListener { _, id, on ->
+            if (!on) return@addOnButtonCheckedListener
+            saveProfile { it.copy(monthly = id == R.id.payMonthly) }
+            showPayType()
+        }
+        salary.doAfterTextChanged { t ->
+            val r = t?.toString()?.replace(",", "")?.toDoubleOrNull() ?: 0.0
+            if (r in 0.0..10_000_000.0) { saveProfile { it.copy(monthlySalary = r) }; showPayType() }
+        }
+        global.doAfterTextChanged { t ->
+            val r = t?.toString()?.replace(",", "")?.toDoubleOrNull() ?: 0.0
+            if (r in 0.0..1_000_000.0) saveProfile { it.copy(globalOvertime = r) }
+        }
         name.doAfterTextChanged { t -> saveProfile { it.copy(name = t?.toString()?.trim().orEmpty().take(80)) } }
         employer.doAfterTextChanged { t -> saveProfile { it.copy(employer = t?.toString()?.trim().orEmpty().take(80)) } }
         weeklyTotals.setOnCheckedChangeListener { _, on -> saveProfile { it.copy(weeklyTotals = on) } }
@@ -274,6 +306,7 @@ class SettingsUi(
             // the week's hours follow the job scope (they can still be changed by hand)
             if (n != before) hours.setText(plain(Math.round(settingsStore.profile.fullWeekHours * n / 100.0 * 10) / 10.0))
             scopeText()
+            showPayType()
         }
         fullWeek.doAfterTextChanged { t -> dbl(t)?.takeIf { it in 1.0..80.0 }?.let { w -> saveProfile { it.copy(fullWeekHours = w) }; scopeText() } }
         dayLimit.doAfterTextChanged { t -> dbl(t)?.takeIf { it in 1.0..16.0 }?.let { d -> saveProfile { it.copy(dayLimitHours = d) } } }
