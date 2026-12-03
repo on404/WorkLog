@@ -1,0 +1,4 @@
+WorkLog.apk: 1 file pushed, 0 skipped. 3823.9 MB/s (2555072 bytes in 0.001s)
+Performing Push Install
+	pkg: /data/local/tmp/WorkLog.apk
+Success
