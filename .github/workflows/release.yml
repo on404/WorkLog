@@ -1,0 +1,122 @@
+name: Release
+# A release is a version tag (e.g. v1.3) on a commit that holds the signed WorkLog.apk
+# (signed off-GitHub; the key is never uploaded) and this workflow. On the tag push it installs
+# the APK on an Android 17 emulator, checks it opens, updates cleanly and is not debuggable,
+# then publishes it as a GitHub Release. Tags don't create "Compare & pull request" prompts.
+# (The 'release' branch is the old way: if it is pushed, it is released once and then deleted.)
+on:
+  push:
+    tags: ['v*']
+    branches: [release]
+
+permissions:
+  contents: write
+
+jobs:
+  android6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install check on Android 6 (oldest supported, needs the v1 signature)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 23
+          arch: x86_64
+          target: default
+          profile: "Nexus 5"
+          ram-size: 3072M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: |
+            mkdir -p check
+            adb install WorkLog.apk > check/a23_1_install.txt 2>&1 || true
+            adb shell am start -W -n io.github.on404.worklog/.MainActivity > check/a23_2_launch.txt 2>&1 || true
+            sleep 8
+            adb shell ps | grep io.github.on404.worklog > check/a23_3_pid.txt 2>&1 || true
+            adb exec-out screencap -p > check/a23_screen.png
+            adb logcat -d -b crash > check/a23_4_crash_log.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android6
+          path: check
+
+  verify-and-release:
+    needs: android6
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Get the previous release (to check updating from it)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v3.2 --pattern WorkLog.apk --output previous.apk --repo "${GITHUB_REPOSITORY}" || true
+      - name: Install check on Android 17
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: "37.0"
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          script: |
+            mkdir -p check
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb install previous.apk > check/0_install_previous.txt 2>&1 || true
+            adb install -r WorkLog.apk > check/1_install.txt 2>&1 || true
+            adb shell am start -W -n io.github.on404.worklog/.MainActivity > check/2_launch.txt 2>&1 || true
+            sleep 6
+            adb shell pidof io.github.on404.worklog > check/3_pid.txt 2>&1 || true
+            adb exec-out screencap -p > check/screen.png
+            adb install -r WorkLog.apk > check/4_update_install.txt 2>&1 || true
+            adb shell dumpsys package io.github.on404.worklog | grep -E "versionName|versionCode|pkgFlags|signatures" > check/5_package.txt 2>&1 || true
+            adb shell run-as io.github.on404.worklog ls > check/6_run_as.txt 2>&1 || true
+            adb logcat -d -b crash > check/7_crash_log.txt 2>&1 || true
+      - uses: actions/download-artifact@v4
+        with:
+          name: android6
+          path: check
+      - name: Verify results
+        run: |
+          grep -q Success check/1_install.txt
+          grep -q Success check/4_update_install.txt
+          test -s check/3_pid.txt
+          grep -q "not debuggable" check/6_run_as.txt
+          test ! -s check/7_crash_log.txt
+          grep -q Success check/0_install_previous.txt
+          grep -q Success check/a23_1_install.txt
+          test -s check/a23_3_pid.txt
+          test ! -s check/a23_4_crash_log.txt
+          echo "OK" > check/RESULT.txt
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -oE "versionName=[0-9.]+" check/5_package.txt | head -1 | cut -d= -f2)
+          gh release delete "v${VERSION}" --yes || true   # re-release of the same version
+          gh release create "v${VERSION}" WorkLog.apk WorkLog.aab WorkLog-wear.apk --target "${GITHUB_SHA}" --latest \
+            --title "Work Log ${VERSION}" --notes-file RELEASE_NOTES.md
+      - name: Save check results to 'ci-output'
+        if: always()
+        run: |
+          git clone -q --depth 1 --branch ci-output "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" /tmp/ci || exit 0
+          rm -rf /tmp/ci/release-check && mkdir -p /tmp/ci/release-check && cp -r check/. /tmp/ci/release-check/ || true
+          cd /tmp/ci
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Release check for ${GITHUB_SHA}" && git push -q origin ci-output
+      - name: Delete the old 'release' branch
+        if: github.ref == 'refs/heads/release'
+        run: git push origin --delete release
