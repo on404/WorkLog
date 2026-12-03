@@ -39,10 +39,10 @@ class SessionCodecTest {
         assertEquals(emptyList<WorkSession>(), SessionCodec.decode(SessionCodec.encode(emptyList())))
     }
 
-    @Test fun aboutTenBytesAnEntry() {
+    @Test fun aboutElevenBytesAnEntry() {
         val list = (0 until 5000).map { i -> WorkSession(i + 1L, t0 + i * 43_200_000L, t0 + i * 43_200_000L + 4 * 3_600_000L) }
         val size = SessionCodec.encode(list).size
-        assertTrue("$size bytes", size < 5000 * 11)
+        assertTrue("$size bytes", size < 5000 * 12)   // 1 byte of it says "no note, main job"
         assertEquals(list.map { it.checkIn to it.checkOut }, SessionCodec.decode(SessionCodec.encode(list)).map { it.checkIn to it.checkOut })
     }
 
