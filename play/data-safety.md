@@ -4,7 +4,7 @@
 | Question | Answer |
 |---|---|
 | Does your app collect or share any of the required user data types? | **No** |
-| Why | Everything stays on the device. No INTERNET permission, no SDK sends data. Data processed only on the device is not "collected" in Play's definition. |
+| Why | Everything stays on the device. No INTERNET permission, no SDK sends data. Data processed only on the device is not "collected" in Play's definition. This includes payslips and their numbers (3.4): kept in the app's private storage, excluded from Android's device backup. The watch app only exchanges status with the user's own paired watch through Google Play services. |
 | Is all user data encrypted in transit? | Not applicable (nothing is transmitted) |
 | Can users request that data is deleted? | Users delete data in the app, by clearing app storage or uninstalling |
 
@@ -26,5 +26,5 @@ If Play rejects it, the fallback is to publish without background location: remo
 | Target audience | 18+ (adults at work) — avoids the Families policy |
 | News app | No |
 | Government app | No |
-| Financial features | None |
+| Financial features | None (the app estimates a tax refund on the device; it doesn't provide financial services, loans or payments) |
 | Health | None |
