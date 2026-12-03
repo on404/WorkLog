@@ -951,7 +951,7 @@ class WorkLogDeviceTest {
     // ---------- demo data left on the device for screenshots (runs last) ----------
 
     @Test fun r1_wallpaperColours_wholeApp() {
-        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 31)
+        if (android.os.Build.VERSION.SDK_INT < 31) return      // wallpaper colours: Android 12+
         val st = SettingsStore(ctx)
         st.saveProfile(st.profile.copy(wallpaperColors = true))
         store.put(WorkSession(0, System.currentTimeMillis() - 3 * hour, System.currentTimeMillis() - hour))
