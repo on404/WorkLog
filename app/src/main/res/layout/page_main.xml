@@ -116,35 +116,63 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Status pill -->
+    <!-- Status pill, and while at work a "Break" button beside it (always in view) -->
     <LinearLayout
-        android:id="@+id/statusChip"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
+        android:layout_marginStart="16dp"
         android:layout_marginTop="20dp"
-        android:background="@drawable/bg_chip"
+        android:layout_marginEnd="16dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="8dp">
+        android:orientation="horizontal">
 
-        <View
-            android:id="@+id/statusDot"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/dot" />
-
-        <TextView
-            android:id="@+id/statusText"
+        <LinearLayout
+            android:id="@+id/statusChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/manrope_bold"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp" />
+            android:layout_weight="1"
+            android:background="@drawable/bg_chip"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="8dp">
+
+            <View
+                android:id="@+id/statusDot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/dot" />
+
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/manrope_bold"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/breakButton"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="38dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="14dp"
+            android:text="@string/take_break"
+            android:visibility="gone"
+            app:icon="@drawable/ic_coffee"
+            app:iconPadding="6dp" />
     </LinearLayout>
 
     <!-- The button with its living blob; takes all the free space and stays centred -->
@@ -249,17 +277,5 @@
         android:text="@string/long_press_hint"
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />
-
-    <!-- While at work: take a break (checks out; "End break" checks in again) -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/breakButton"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:minHeight="40dp"
-        android:text="@string/take_break"
-        android:visibility="gone"
-        app:icon="@drawable/ic_coffee" />
 </LinearLayout>
 </androidx.core.widget.NestedScrollView>
