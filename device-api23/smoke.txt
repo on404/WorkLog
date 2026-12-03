@@ -1,0 +1,21 @@
+== QA (shrunk release build) ==
+PASS  app opens (main button found)
+PASS  tap the big button: checked out -> in
+PASS  tap again: back to checked out
+== Security: SKIPPED here (adb runs as root on this test image, so it can open anything;
+   the same checks run on the Android 11, 16 and 17 images where adb is a normal user) ==
+== QA: break ==
+PASS  take a break: checked out
+PASS  button says END BREAK
+PASS  end the break: checked in again
+== QA: pages, settings, downloads ==
+PASS  settings page opens
+PASS  Pay & tax opens from Settings
+PASS  battery saver mode is offered
+PASS  download offers PDF / Excel / CSV
+PASS  PDF report saved
+PASS  Excel file saved
+PASS  tap a calendar day: day actions
+PASS  add entry opens the entry sheet
+INFO  cold start: TotalTime: 1337
+PASS  no crashes during the whole run

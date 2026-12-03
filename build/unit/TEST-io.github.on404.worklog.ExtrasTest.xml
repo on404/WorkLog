@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.on404.worklog.ExtrasTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T17:56:03.933Z" hostname="runnervm5g69j" time="0.157">
+  <properties/>
+  <testcase name="israeliHolidays_matchTheCalendar" classname="io.github.on404.worklog.ExtrasTest" time="0.056"/>
+  <testcase name="daysOff_lowerTheWeeklyGoal" classname="io.github.on404.worklog.ExtrasTest" time="0.033"/>
+  <testcase name="earnings_byJobRate" classname="io.github.on404.worklog.ExtrasTest" time="0.005"/>
+  <testcase name="overlap_detection" classname="io.github.on404.worklog.ExtrasTest" time="0.001"/>
+  <testcase name="daysOff_encodeDecode" classname="io.github.on404.worklog.ExtrasTest" time="0.061"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

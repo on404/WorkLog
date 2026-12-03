@@ -1,0 +1,430 @@
+/home/runner/work/WorkLog/WorkLog/app/src/main/AndroidManifest.xml:30: Warning: Attribute localeConfig is only used in API level 33 and higher (current min is 23) [UnusedAttribute]
+        android:localeConfig="@xml/locales_config"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:6: Warning: Attribute fontStyle is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_regular" android:fontStyle="normal" android:fontWeight="400"
+                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:6: Warning: Attribute fontWeight is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_regular" android:fontStyle="normal" android:fontWeight="400"
+                                                                          ~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:6: Warning: Attribute font is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_regular" android:fontStyle="normal" android:fontWeight="400"
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:8: Warning: Attribute fontStyle is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_semibold" android:fontStyle="normal" android:fontWeight="600"
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:8: Warning: Attribute fontWeight is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_semibold" android:fontStyle="normal" android:fontWeight="600"
+                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:8: Warning: Attribute font is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_semibold" android:fontStyle="normal" android:fontWeight="600"
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:10: Warning: Attribute fontStyle is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_bold" android:fontStyle="normal" android:fontWeight="700"
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:10: Warning: Attribute fontWeight is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_bold" android:fontStyle="normal" android:fontWeight="700"
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:10: Warning: Attribute font is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_bold" android:fontStyle="normal" android:fontWeight="700"
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:12: Warning: Attribute fontStyle is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_extrabold" android:fontStyle="normal" android:fontWeight="800"
+                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:12: Warning: Attribute fontWeight is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_extrabold" android:fontStyle="normal" android:fontWeight="800"
+                                                                            ~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/font/manrope.xml:12: Warning: Attribute font is only used in API level 26 and higher (current min is 23) [UnusedAttribute]
+    <font android:font="@font/manrope_extrabold" android:fontStyle="normal" android:fontWeight="800"
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedAttribute":
+   This check finds attributes set in XML files that were introduced in a
+   version newer than the oldest version targeted by your application (with
+   the minSdkVersion attribute).
+
+   This is not an error; the application will simply ignore the attribute.
+   However, if the attribute is important to the appearance or functionality
+   of your application, you should consider finding an alternative way to
+   achieve the same result with only available attributes, and then you can
+   optionally create a copy of the layout in a layout-vNN folder which will be
+   used on API NN or higher where you can take advantage of the newer
+   attribute.
+
+   Note: This check does not only apply to attributes. For example, some tags
+   can be unused too, such as the new <tag> element in layouts introduced in
+   API 21.
+
+/home/runner/work/WorkLog/WorkLog/app/build.gradle.kts:100: Warning: A newer version of com.google.android.gms:play-services-wearable than 19.0.0 is available: 20.0.1 [GradleDependency]
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "GradleDependency":
+   This detector looks for usages of libraries where the version you are using
+   is not the current stable release. Using older versions is fine, and there
+   are cases where you deliberately want to stick with an older version.
+   However, you may simply not be aware that a more recent version is
+   available, and that is what this lint check helps find.
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values/strings.xml:213: Warning: Formatting %d followed by words ("sessions"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="report_day_total">Day total · %d sessions</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values/strings.xml:437: Warning: Formatting %d followed by words ("work"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="pay_travel">Travel: %1$d work days · %2$s</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values/strings.xml:541: Warning: Formatting %d followed by words ("months"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="tax_reason_part_year">• Payslips for only %d months: if you didn\'t work the rest of the year, tax was taken as if you earned this all year — a common reason for a refund.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "PluralsCandidate":
+   This lint check looks for potential errors in internationalization where
+   you have translated a message which involves a quantity and it looks like
+   other parts of the string may need grammatical changes.
+
+   For example, rather than something like this:
+     <string name="try_again">Try again in %d seconds.</string>
+   you should be using a plural:
+      <plurals name="try_again">
+           <item quantity="one">Try again in %d second</item>
+           <item quantity="other">Try again in %d seconds</item>
+       </plurals>
+   This will ensure that in other languages the right set of translations are
+   provided for the different quantity classes.
+
+   (This check depends on some heuristics, so it may not accurately determine
+   whether a string really should be a quantity. You can use tools:ignore to
+   filter out false positives.
+
+   https://developer.android.com/guide/topics/resources/string-resource.html#Plurals
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:602: Warning: Inconsistent number of arguments in formatting string settings_shift_percent; found both 0 here and 1 in values/strings.xml [StringFormatCount]
+    <string name="settings_shift_percent">% משעה רגילה</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    /home/runner/work/WorkLog/WorkLog/app/src/main/res/values/strings.xml:573: Conflicting number of arguments (1) here
+
+   Explanation for issues of type "StringFormatCount":
+   When a formatted string takes arguments, it usually needs to reference the
+   same arguments in all translations (or all arguments if there are no
+   translations.
+
+   There are cases where this is not the case, so this issue is a warning
+   rather than an error by default. However, this usually happens when a
+   language is not translated or updated correctly.
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:28: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="status_checked_out_sessions">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:38: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="day_sessions">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:85: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="week_subtitle_partial">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:97: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="forecast_days">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:118: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="month_forecast">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:224: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="report_incomplete">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:235: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="backup_saved">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:246: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="restore_question">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:252: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="restore_skipped">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:260: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="restore_done_replace">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:266: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="restore_done_merge">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:319: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="widget_month_summary">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:327: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="widget_entries_more">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:430: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="workplace_spots">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:436: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="place_row">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:442: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="auto_state_places">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:503: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="import_found">
+    ^
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values-iw/strings.xml:509: Warning: For language "iw" (Hebrew) the following quantities are not relevant: many [UnusedQuantity]
+    <plurals name="import_done">
+    ^
+
+   Explanation for issues of type "UnusedQuantity":
+   Android defines a number of different quantity strings, such as zero, one,
+   few and many. However, many languages do not distinguish grammatically
+   between all these different quantities.
+
+   This lint check looks at the quantity strings defined for each translation
+   and flags any quantity strings that are unused (because the language does
+   not make that quantity distinction, and Android will therefore not look it
+   up).
+
+   For example, in Chinese, only the other quantity is used, so even if you
+   provide translations for zero and one, these strings will not be returned
+   when getQuantityString() is called, even with 0 or 1.
+
+   https://developer.android.com/guide/topics/resources/string-resource.html#Plurals
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/AndroidManifest.xml:30: Warning: The language iw (Hebrew) is present in this project, but not declared in the localeConfig resource [UnusedTranslation]
+        android:localeConfig="@xml/locales_config"
+                              ~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedTranslation":
+   If an application defines a translation for a language which is not
+   included in the app's localeConfig file (when declared in the manifest),
+   that language will be "unused"; it will not be presented to the user.
+   Usually this means you have forgotten to include it in the locale config
+   file.
+
+   https://developer.android.com/about/versions/13/features/app-languages
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/dialog_payslip.xml:33: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+        <LinearLayout
+         ~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/dialog_payslip.xml:105: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+        <LinearLayout
+         ~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/settings_content.xml:358: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+                <LinearLayout
+                 ~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/settings_content.xml:609: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+                <LinearLayout
+                 ~~~~~~~~~~~~
+
+   Explanation for issues of type "DisableBaselineAlignment":
+   When a LinearLayout is used to distribute the space proportionally between
+   nested layouts, the baseline alignment property should be turned off to
+   make the layout computation faster.
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/page_main.xml:132: Warning: Use a layout_width of 0dp instead of wrap_content for better performance [InefficientWeight]
+            android:layout_width="wrap_content"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "InefficientWeight":
+   When only a single widget in a LinearLayout defines a weight, it is more
+   efficient to assign a width/height of 0dp to it since it will absorb all
+   the remaining space anyway. With a declared width/height of 0dp it does not
+   have to measure its own size first.
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout-land/page_month.xml:82: Warning: Nested weights are bad for performance [NestedWeights]
+            android:layout_weight="1" />
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout-land/page_week.xml:61: Warning: Nested weights are bad for performance [NestedWeights]
+            android:layout_weight="1">
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "NestedWeights":
+   Layout weights require a widget to be measured twice. When a LinearLayout
+   with non-zero weights is nested inside another LinearLayout with non-zero
+   weights, then the number of measurements increase exponentially.
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/activity_pay.xml:8: Warning: Possible overdraw: Root element paints background ?attr/wlBg with a theme that also paints a background (inferred theme is @style/Theme.WorkLog) [Overdraw]
+    android:background="?attr/wlBg"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/activity_settings.xml:7: Warning: Possible overdraw: Root element paints background ?attr/wlBg with a theme that also paints a background (inferred theme is @style/Theme.WorkLog) [Overdraw]
+    android:background="?attr/wlBg"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "Overdraw":
+   If you set a background drawable on a root view, then you should use a
+   custom theme where the theme background is null. Otherwise, the theme
+   background will be painted first, only to have your custom background
+   completely cover it; this is called "overdraw".
+
+   NOTE: This detector relies on figuring out which layouts are associated
+   with which activities based on scanning the Java code, and it's currently
+   doing that using an inexact pattern matching algorithm. Therefore, it can
+   incorrectly conclude which activity the layout is associated with and then
+   wrongly complain that a background-theme is hidden.
+
+   If you want your custom background on multiple pages, then you should
+   consider making a custom theme with your custom background and just using
+   that theme instead of a root element background.
+
+   Of course it's possible that your custom drawable is translucent and you
+   want it to be mixed with the background. However, you will get better
+   performance if you pre-mix the background with your drawable and use that
+   resulting image or color as a custom theme background instead.
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values/strings.xml:350: Warning: The resource R.string.earnings_overtime appears to be unused [UnusedResources]
+    <string name="earnings_overtime">Earned this month: %1$s · Overtime %2$s</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values/strings.xml:364: Warning: The resource R.string.stale_title appears to be unused [UnusedResources]
+    <string name="stale_title">Still checked in?</string>
+            ~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/values/strings.xml:367: Warning: The resource R.string.stale_later appears to be unused [UnusedResources]
+    <string name="stale_later">Later</string>
+            ~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedResources":
+   Unused resources make applications larger and slow down builds.
+
+
+   The unused resource check can ignore tests. If you want to include
+   resources that are only referenced from tests, consider packaging them in a
+   test source set instead.
+
+   You can include test sources in the unused resource check by setting the
+   system property lint.unused-resources.include-tests=true, and to exclude
+   them (usually for performance reasons), use
+   lint.unused-resources.exclude-tests=true.
+
+   Available options:
+
+   **skip-libraries** (default is true):
+   Whether the unused resource check should skip reporting unused resources in libraries.
+
+   Many libraries will declare resources that are part of the library surface; other modules depending on the library will also reference the resources. To avoid reporting all these resources as unused (in the context of a library), the unused resource check normally skips reporting unused resources in libraries. Instead, run the unused resource check on the consuming app module (along with `checkDependencies=true`).
+
+   However, there are cases where you want to check that all the resources declared in a library are used; in that case, you can disable the skip option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UnusedResources">
+           <option name="skip-libraries" value="true" />
+       </issue>
+   </lint>
+   ```
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/settings_content.xml:609: Warning: settings_content.xml has more than 80 views, bad for performance [TooManyViews]
+                <LinearLayout
+                 ~~~~~~~~~~~~
+
+   Explanation for issues of type "TooManyViews":
+   Using too many views in a single layout is bad for performance. Consider
+   using compound drawables or other tricks for reducing the number of views
+   in this layout.
+
+   The maximum view count defaults to 80 but can be configured with the
+   environment variable ANDROID_LINT_MAX_VIEW_COUNT.
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/java/io/github/on404/worklog/AutoBackup.kt:54: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+                Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                ~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/java/io/github/on404/worklog/AutoBackup.kt:81: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+            val tree = Uri.parse(folder)
+                       ~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/java/io/github/on404/worklog/PayActivity.kt:318: Warning: Use the KTX function createBitmap instead? [UseKtx]
+                        Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/java/io/github/on404/worklog/PayActivity.kt:444: Warning: Use the KTX extension function String.toUri instead? [UseKtx]
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(if (he) FORM_135_HE else FORM_135_EN)))
+                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseKtx":
+   The Android KTX libraries decorates the Android platform SDK as well as
+   various libraries with more convenient extension functions available from
+   Kotlin, allowing you to use default parameters, named parameters, and
+   more.
+
+   Available options:
+
+   **remove-defaults** (default is true):
+   Whether to skip arguments that match the defaults provided by the extension.
+
+   Extensions often provide default values for some of the parameters. For example:
+   ```kotlin
+   fun Path.readLines(charset: Charset = Charsets.UTF_8): List<String> { return Files.readAllLines(this, charset) }
+   ```
+   This lint check will by default automatically omit parameters that match the default, so if your code was calling
+
+   ```kotlin
+   Files.readAllLines(file, Charset.UTF_8)
+   ```
+   lint would replace this with
+   ```kotlin
+   file.readLines()
+   ```
+   rather than
+
+   ```kotlin
+   file.readLines(Charset.UTF_8
+   ```
+   You can turn this behavior off using this option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="remove-defaults" value="true" />
+       </issue>
+   </lint>
+   ```
+
+   **require-present** (default is true):
+   Whether to only offer extensions already available.
+
+   This option lets you only have lint suggest extension replacements if those extensions are already available on the class path (in other words, you're already depending on the library containing the extension method.)
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="require-present" value="true" />
+       </issue>
+   </lint>
+   ```
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/java/io/github/on404/worklog/PayActivity.kt:348: Warning: Number formatting does not take into account locale settings. Consider using String.format instead. [SetTextI18n]
+        monthIn.setText((f.month ?: slip.month).toString())
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/java/io/github/on404/worklog/PayActivity.kt:349: Warning: Number formatting does not take into account locale settings. Consider using String.format instead. [SetTextI18n]
+        yearIn.setText((f.year ?: slip.year).toString())
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/java/io/github/on404/worklog/SettingsUi.kt:287: Warning: Number formatting does not take into account locale settings. Consider using String.format instead. [SetTextI18n]
+        scope.setText(p0.jobScope.toString())
+                      ~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/java/io/github/on404/worklog/YearView.kt:101: Warning: Number formatting does not take into account locale settings. Consider using String.format instead. [SetTextI18n]
+            title.text = shown.toString()
+                         ~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SetTextI18n":
+   When calling TextView#setText
+   * Never call Number#toString() to format numbers; it will not handle
+   fraction separators and locale-specific digits properly. Consider using
+   String#format with proper format specifications (%d or %f) instead.
+   * Do not pass a string literal (e.g. "Hello") to display text. Hardcoded
+   text can not be properly translated to other languages. Consider using
+   Android resource strings instead.
+   * Do not build messages by concatenating text chunks. Such messages can not
+   be properly translated.
+
+   https://developer.android.com/guide/topics/resources/localization.html
+
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/widget_week.xml:33: Warning: When you define paddingStart you should probably also define paddingEnd for right-to-left symmetry [RtlSymmetry]
+            android:paddingStart="8dp"
+            ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/widget_week_compact.xml:33: Warning: When you define paddingStart you should probably also define paddingEnd for right-to-left symmetry [RtlSymmetry]
+            android:paddingStart="8dp"
+            ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/WorkLog/WorkLog/app/src/main/res/layout/widget_week_tall.xml:31: Warning: When you define paddingStart you should probably also define paddingEnd for right-to-left symmetry [RtlSymmetry]
+            android:paddingStart="8dp"
+            ~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "RtlSymmetry":
+   If you specify padding or margin on the left side of a layout, you should
+   probably also specify padding on the right side (and vice versa) for
+   right-to-left layout symmetry.
+
+0 errors, 61 warnings

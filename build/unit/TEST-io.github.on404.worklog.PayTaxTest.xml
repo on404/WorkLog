@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.on404.worklog.PayTaxTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-03T17:56:04.105Z" hostname="runnervm5g69j" time="0.117">
+  <properties/>
+  <testcase name="tax2026_bracketsAndCredits" classname="io.github.on404.worklog.PayTaxTest" time="0.002"/>
+  <testcase name="shortDay_andWeeklyLimit" classname="io.github.on404.worklog.PayTaxTest" time="0.009"/>
+  <testcase name="monthlySalary_overtimeAndGlobal" classname="io.github.on404.worklog.PayTaxTest" time="0.013"/>
+  <testcase name="leaveBalance_growsAndUses" classname="io.github.on404.worklog.PayTaxTest" time="0.002"/>
+  <testcase name="eveningAndNightRates_amount_andOverlap" classname="io.github.on404.worklog.PayTaxTest" time="0.003"/>
+  <testcase name="monthlySalary_getsTheNightExtraToo" classname="io.github.on404.worklog.PayTaxTest" time="0.003"/>
+  <testcase name="eveningAndNightRates_percent" classname="io.github.on404.worklog.PayTaxTest" time="0.001"/>
+  <testcase name="nightShift_isAFullDayAfter7Hours" classname="io.github.on404.worklog.PayTaxTest" time="0.0"/>
+  <testcase name="restDay_150_andPartTimeExtraHours" classname="io.github.on404.worklog.PayTaxTest" time="0.005"/>
+  <testcase name="payslipText_isRead" classname="io.github.on404.worklog.PayTaxTest" time="0.058"/>
+  <testcase name="overtime_125_then_150" classname="io.github.on404.worklog.PayTaxTest" time="0.0"/>
+  <testcase name="import_csv_ownReportAndHebrew" classname="io.github.on404.worklog.PayTaxTest" time="0.015"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

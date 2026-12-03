@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.on404.worklog.SessionCodecTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-03T17:56:04.234Z" hostname="runnervm5g69j" time="0.063">
+  <properties/>
+  <testcase name="aboutElevenBytesAnEntry" classname="io.github.on404.worklog.SessionCodecTest" time="0.046"/>
+  <testcase name="roundTrip_isExact" classname="io.github.on404.worklog.SessionCodecTest" time="0.004"/>
+  <testcase name="damage_isAlwaysNoticed" classname="io.github.on404.worklog.SessionCodecTest" time="0.012"/>
+  <testcase name="version1File_isStillRead" classname="io.github.on404.worklog.SessionCodecTest" time="0.0"/>
+  <testcase name="empty_roundTrip" classname="io.github.on404.worklog.SessionCodecTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

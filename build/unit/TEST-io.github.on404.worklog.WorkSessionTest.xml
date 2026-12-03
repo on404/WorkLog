@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.on404.worklog.WorkSessionTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-03T17:56:04.347Z" hostname="runnervm5g69j" time="0.016">
+  <properties/>
+  <testcase name="completeSession_duration" classname="io.github.on404.worklog.WorkSessionTest" time="0.0"/>
+  <testcase name="checkOutOnly_hasNoDuration_andUsesCheckOutDay" classname="io.github.on404.worklog.WorkSessionTest" time="0.0"/>
+  <testcase name="activeOnlyWithin24Hours" classname="io.github.on404.worklog.WorkSessionTest" time="0.0"/>
+  <testcase name="activeSession_picksNewestOpen" classname="io.github.on404.worklog.WorkSessionTest" time="0.001"/>
+  <testcase name="summary_countsDaysOnce_andSkipsIncomplete" classname="io.github.on404.worklog.WorkSessionTest" time="0.0"/>
+  <testcase name="formatting" classname="io.github.on404.worklog.WorkSessionTest" time="0.012"/>
+  <testcase name="emptyMonth_summary" classname="io.github.on404.worklog.WorkSessionTest" time="0.001"/>
+  <testcase name="nightShift_crossesMidnight_belongsToCheckInDay" classname="io.github.on404.worklog.WorkSessionTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

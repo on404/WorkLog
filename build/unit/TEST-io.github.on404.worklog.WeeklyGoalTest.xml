@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.on404.worklog.WeeklyGoalTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-03T17:56:04.310Z" hostname="runnervm5g69j" time="0.03">
+  <properties/>
+  <testcase name="noWorkDaysLeftInMonth_zeroGoal" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.001"/>
+  <testcase name="monthGoal_workDaysTimesDailyShare" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.0"/>
+  <testcase name="monthProgress_currentMonth" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.002"/>
+  <testcase name="monthProgress_pastMonth" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.001"/>
+  <testcase name="lastWorkDay_noDaysAfter" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.0"/>
+  <testcase name="workDays_fromWeekStart" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.0"/>
+  <testcase name="ifYouStopNow_spreadsRestOverRemainingDays" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.0"/>
+  <testcase name="todayGoal_staysFixedWhileWorking_andIsReached" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.002"/>
+  <testcase name="behindSchedule_raisesTodaysGoal" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.002"/>
+  <testcase name="defaultWeekStart_byLocale" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.0"/>
+  <testcase name="firstDay_goalIsWeekDividedByDays" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.001"/>
+  <testcase name="monthEnd_shortWeek" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.0"/>
+  <testcase name="dayOff_hasNoGoal_butWorkStillCounts" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.001"/>
+  <testcase name="newMonth_counterRestarts" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.0"/>
+  <testcase name="dailyTotals_andDailyShare" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.002"/>
+  <testcase name="monthGoal_equalsSumOfWeeklyGoals" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.004"/>
+  <testcase name="incompleteEntries_notCounted" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.0"/>
+  <testcase name="sixDayWeek_monthBoundary" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.002"/>
+  <testcase name="mondayWeek_sundayBelongsToPreviousWeek" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.001"/>
+  <testcase name="goals_roundedUpToWholeMinutes" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.002"/>
+  <testcase name="monthStartsOnMonday_goalIs42MinusOneDay" classname="io.github.on404.worklog.WeeklyGoalTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

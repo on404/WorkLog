@@ -1,0 +1,40 @@
+== QA (shrunk release build) ==
+PASS  app opens (main button found)
+PASS  tap the big button: checked out -> in
+PASS  tap again: back to checked out
+== Security: other apps can't check you in or out ==
+PASS  private shortcut screen refuses outside callers
+      am start ShortcutActivity: Starting: Intent { act=io.github.on404.worklog.action.SHORTCUT_TOGGLE cmp=io.github.on404.worklog/.ShortcutActivity }  Exception occurred while executing 'start
+PASS  toggle action sent to the main screen does nothing
+PASS  widget/notification buttons can't be pressed from outside
+PASS  fake 'phone restarted' message is refused or harmless
+      am broadcast BOOT_COMPLETED: Broadcasting: Intent { act=android.intent.action.BOOT_COMPLETED flg=0x400000 cmp=io.github.on404.worklog/.RescheduleReceiver }  Exception occurred while executi
+PASS  report files can't be read through the app's file provider
+      content query fileprovider: Error while accessing provider:io.github.on404.worklog.fileprovider java.lang.SecurityException: Permission Denial: opening provider androidx.core.content.FileP
+PASS  Quick Settings tile can only be used by the system
+      am startservice tile: Starting service: Intent { cmp=io.github.on404.worklog/.CheckInTileService } Error: Requires permission android.permission.BIND_QUICK_SETTINGS_TILE 
+PASS  fake widget updates with made-up ids don't crash it
+== Security: the app's data stays private ==
+PASS  not debuggable (run-as refused)
+      run-as: run-as: package not debuggable: io.github.on404.worklog 
+PASS  app files not readable from outside
+      ls app files: ls: /data/data/io.github.on404.worklog/files: Permission denied 
+PASS  no DEBUGGABLE flag
+PASS  no internet permission
+== QA: break ==
+PASS  take a break: checked out
+PASS  button says END BREAK
+PASS  end the break: checked in again
+== QA: pages, settings, downloads ==
+PASS  settings page opens
+PASS  Pay & tax opens from Settings
+PASS  battery saver mode is offered
+PASS  download offers PDF / Excel / CSV
+PASS  PDF report saved
+PASS  Excel file saved
+PASS  tap a calendar day: day actions
+PASS  add entry opens the entry sheet
+== QA: colours from the wallpaper ==
+PASS  wallpaper colours on and off without problems
+INFO  cold start: TotalTime: 1722
+PASS  no crashes during the whole run

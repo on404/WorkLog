@@ -1,0 +1,3039 @@
+{
+    "$schema" : "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+    "version" : "2.1.0",
+    "runs" : [
+        {
+            "tool": {
+                "driver": {
+                    "name": "Android Lint",
+                    "fullName": "Android Lint (in gradle)",
+                    "version": "9.4.0",
+                    "semanticVersion": "9.4.0",
+                    "organization": "Google",
+                    "informationUri": "https://developer.android.com/studio/write/lint",
+                    "fullDescription": {
+                        "text": "Static analysis originally for Android source code but now performing general analysis"
+                    },
+                    "language": "en-US",
+                    "rules": [
+                        {
+                            "id": "DisableBaselineAlignment",
+                            "shortDescription": {
+                                "text": "Missing baselineAligned attribute",
+                                "markdown": "Missing `baselineAligned` attribute"
+                            },
+                            "fullDescription": {
+                                "text": "When a LinearLayout is used to distribute the space proportionally between nested layouts, the baseline alignment property should be turned off to make the layout computation faster.",
+                                "markdown": "When a `LinearLayout` is used to distribute the space proportionally between nested layouts, the baseline alignment property should be turned off to make the layout computation faster."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "GradleDependency",
+                            "shortDescription": {
+                                "text": "Obsolete Gradle Dependency"
+                            },
+                            "fullDescription": {
+                                "text": "This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 70
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "InefficientWeight",
+                            "shortDescription": {
+                                "text": "Inefficient layout weight"
+                            },
+                            "fullDescription": {
+                                "text": "When only a single widget in a LinearLayout defines a weight, it is more efficient to assign a width/height of 0dp to it since it will absorb all the remaining space anyway. With a declared width/height of 0dp it does not have to measure its own size first.",
+                                "markdown": "When only a single widget in a `LinearLayout` defines a weight, it is more efficient to assign a width/height of `0dp` to it since it will absorb all the remaining space anyway. With a declared width/height of `0dp` it does not have to measure its own size first."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "NestedWeights",
+                            "shortDescription": {
+                                "text": "Nested layout weights"
+                            },
+                            "fullDescription": {
+                                "text": "Layout weights require a widget to be measured twice. When a LinearLayout with non-zero weights is nested inside another LinearLayout with non-zero weights, then the number of measurements increase exponentially.",
+                                "markdown": "Layout weights require a widget to be measured twice. When a `LinearLayout` with non-zero weights is nested inside another `LinearLayout` with non-zero weights, then the number of measurements increase exponentially."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "Overdraw",
+                            "shortDescription": {
+                                "text": "Overdraw: Painting regions more than once"
+                            },
+                            "fullDescription": {
+                                "text": "If you set a background drawable on a root view, then you should use a custom theme where the theme background is null. Otherwise, the theme background will be painted first, only to have your custom background completely cover it; this is called \"overdraw\".\n\nNOTE: This detector relies on figuring out which layouts are associated with which activities based on scanning the Java code, and it's currently doing that using an inexact pattern matching algorithm. Therefore, it can incorrectly conclude which activity the layout is associated with and then wrongly complain that a background-theme is hidden.\n\nIf you want your custom background on multiple pages, then you should consider making a custom theme with your custom background and just using that theme instead of a root element background.\n\nOf course it's possible that your custom drawable is translucent and you want it to be mixed with the background. However, you will get better performance if you pre-mix the background with your drawable and use that resulting image or color as a custom theme background instead."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "PluralsCandidate",
+                            "shortDescription": {
+                                "text": "Potential Plurals"
+                            },
+                            "fullDescription": {
+                                "text": "This lint check looks for potential errors in internationalization where you have translated a message which involves a quantity and it looks like other parts of the string may need grammatical changes.\n\nFor example, rather than something like this:\n  <string name=\"try_again\">Try again in %d seconds.</string>\nyou should be using a plural:\n   <plurals name=\"try_again\">\n        <item quantity=\"one\">Try again in %d second</item>\n        <item quantity=\"other\">Try again in %d seconds</item>\n    </plurals>\nThis will ensure that in other languages the right set of translations are provided for the different quantity classes.\n\n(This check depends on some heuristics, so it may not accurately determine whether a string really should be a quantity. You can use tools:ignore to filter out false positives.",
+                                "markdown": "This lint check looks for potential errors in internationalization where you have translated a message which involves a quantity and it looks like other parts of the string may need grammatical changes.\n\nFor example, rather than something like this:\n```xml\n  <string name=\"try_again\">Try again in %d seconds.</string>\n```\nyou should be using a plural:\n```xml\n   <plurals name=\"try_again\">\n        <item quantity=\"one\">Try again in %d second</item>\n        <item quantity=\"other\">Try again in %d seconds</item>\n    </plurals>\n```\nThis will ensure that in other languages the right set of translations are provided for the different quantity classes.\n\n(This check depends on some heuristics, so it may not accurately determine whether a string really should be a quantity. You can use tools:ignore to filter out false positives."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 60
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Messages",
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "RtlSymmetry",
+                            "shortDescription": {
+                                "text": "Padding and margin symmetry"
+                            },
+                            "fullDescription": {
+                                "text": "If you specify padding or margin on the left side of a layout, you should probably also specify padding on the right side (and vice versa) for right-to-left layout symmetry."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 50
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Bidirectional Text",
+                                    "Internationalization"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "SetTextI18n",
+                            "shortDescription": {
+                                "text": "TextView Internationalization"
+                            },
+                            "fullDescription": {
+                                "text": "When calling TextView#setText\n* Never call Number#toString() to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using String#format with proper format specifications (%d or %f) instead.\n* Do not pass a string literal (e.g. \"Hello\") to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.\n* Do not build messages by concatenating text chunks. Such messages can not be properly translated.",
+                                "markdown": "When calling `TextView#setText`\n* Never call `Number#toString()` to format numbers; it will not handle fraction separators and locale-specific digits properly. Consider using `String#format` with proper format specifications (`%d` or `%f`) instead.\n* Do not pass a string literal (e.g. \"Hello\") to display text. Hardcoded text can not be properly translated to other languages. Consider using Android resource strings instead.\n* Do not build messages by concatenating text chunks. Such messages can not be properly translated."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 50
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Internationalization"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "StringFormatCount",
+                            "shortDescription": {
+                                "text": "Formatting argument types incomplete or inconsistent"
+                            },
+                            "fullDescription": {
+                                "text": "When a formatted string takes arguments, it usually needs to reference the same arguments in all translations (or all arguments if there are no translations.\n\nThere are cases where this is not the case, so this issue is a warning rather than an error by default. However, this usually happens when a language is not translated or updated correctly."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 60
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Messages",
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "TooManyViews",
+                            "shortDescription": {
+                                "text": "Layout has too many views"
+                            },
+                            "fullDescription": {
+                                "text": "Using too many views in a single layout is bad for performance. Consider using compound drawables or other tricks for reducing the number of views in this layout.\n\nThe maximum view count defaults to 80 but can be configured with the environment variable ANDROID_LINT_MAX_VIEW_COUNT.",
+                                "markdown": "Using too many views in a single layout is bad for performance. Consider using compound drawables or other tricks for reducing the number of views in this layout.\n\nThe maximum view count defaults to 80 but can be configured with the environment variable `ANDROID_LINT_MAX_VIEW_COUNT`."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 100
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "UnusedAttribute",
+                            "shortDescription": {
+                                "text": "Attribute unused on older versions"
+                            },
+                            "fullDescription": {
+                                "text": "This check finds attributes set in XML files that were introduced in a version newer than the oldest version targeted by your application (with the minSdkVersion attribute).\n\nThis is not an error; the application will simply ignore the attribute. However, if the attribute is important to the appearance or functionality of your application, you should consider finding an alternative way to achieve the same result with only available attributes, and then you can optionally create a copy of the layout in a layout-vNN folder which will be used on API NN or higher where you can take advantage of the newer attribute.\n\nNote: This check does not only apply to attributes. For example, some tags can be unused too, such as the new <tag> element in layouts introduced in API 21.",
+                                "markdown": "This check finds attributes set in XML files that were introduced in a version newer than the oldest version targeted by your application (with the `minSdkVersion` attribute).\n\nThis is not an error; the application will simply ignore the attribute. However, if the attribute is important to the appearance or functionality of your application, you should consider finding an alternative way to achieve the same result with only available attributes, and then you can optionally create a copy of the layout in a layout-vNN folder which will be used on API NN or higher where you can take advantage of the newer attribute.\n\nNote: This check does not only apply to attributes. For example, some tags can be unused too, such as the new `<tag>` element in layouts introduced in API 21."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 50
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "UnusedQuantity",
+                            "shortDescription": {
+                                "text": "Unused quantity translations"
+                            },
+                            "fullDescription": {
+                                "text": "Android defines a number of different quantity strings, such as zero, one, few and many. However, many languages do not distinguish grammatically between all these different quantities.\n\nThis lint check looks at the quantity strings defined for each translation and flags any quantity strings that are unused (because the language does not make that quantity distinction, and Android will therefore not look it up).\n\nFor example, in Chinese, only the other quantity is used, so even if you provide translations for zero and one, these strings will not be returned when getQuantityString() is called, even with 0 or 1.",
+                                "markdown": "Android defines a number of different quantity strings, such as `zero`, `one`, `few` and `many`. However, many languages do not distinguish grammatically between all these different quantities.\n\nThis lint check looks at the quantity strings defined for each translation and flags any quantity strings that are unused (because the language does not make that quantity distinction, and Android will therefore not look it up).\n\nFor example, in Chinese, only the `other` quantity is used, so even if you provide translations for `zero` and `one`, these strings will **not** be returned when `getQuantityString()` is called, even with `0` or `1`."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Messages",
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "UnusedResources",
+                            "shortDescription": {
+                                "text": "Unused resources"
+                            },
+                            "fullDescription": {
+                                "text": "Unused resources make applications larger and slow down builds.\n\n\nThe unused resource check can ignore tests. If you want to include resources that are only referenced from tests, consider packaging them in a test source set instead.\n\nYou can include test sources in the unused resource check by setting the system property lint.unused-resources.include-tests=true, and to exclude them (usually for performance reasons), use lint.unused-resources.exclude-tests=true.\n",
+                                "markdown": "Unused resources make applications larger and slow down builds.\n\n\nThe unused resource check can ignore tests. If you want to include resources that are only referenced from tests, consider packaging them in a test source set instead.\n\nYou can include test sources in the unused resource check by setting the system property `lint.unused-resources.include-tests=true`, and to exclude them (usually for performance reasons), use `lint.unused-resources.exclude-tests=true`.\n"
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 80
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Performance"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "UnusedTranslation",
+                            "shortDescription": {
+                                "text": "Unused Translation"
+                            },
+                            "fullDescription": {
+                                "text": "If an application defines a translation for a language which is not included in the app's localeConfig file (when declared in the manifest), that language will be \"unused\"; it will not be presented to the user. Usually this means you have forgotten to include it in the locale config file.",
+                                "markdown": "If an application defines a translation for a language which is not included in the app's `localeConfig` file (when declared in the manifest), that language will be \"unused\"; it will not be presented to the user. Usually this means you have forgotten to include it in the locale config file."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 90
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Messages",
+                                    "Correctness"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "UseKtx",
+                            "shortDescription": {
+                                "text": "Use KTX extension function"
+                            },
+                            "fullDescription": {
+                                "text": "The Android KTX libraries decorates the Android platform SDK as well as various libraries with more convenient extension functions available from Kotlin, allowing you to use default parameters, named parameters, and more."
+                            },
+                            "defaultConfiguration": {
+                                "level": "warning",
+                                "rank": 50
+                            },
+                            "properties": {
+                                "tags": [
+                                    "Productivity"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            },
+            "originalUriBaseIds": {
+                "%SRCROOT%": {
+                    "uri": "file:///home/runner/work/WorkLog/WorkLog/"
+                }
+            },
+            "results": [
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute localeConfig is only used in API level 33 and higher (current min is 23)",
+                        "markdown": "Attribute `localeConfig` is only used in API level 33 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/AndroidManifest.xml"
+                                },
+                                "region": {
+                                    "startLine": 30,
+                                    "startColumn": 9,
+                                    "endLine": 30,
+                                    "endColumn": 51,
+                                    "charOffset": 1886,
+                                    "charLength": 42,
+                                    "snippet": {
+                                        "text": "android:localeConfig=\"@xml/locales_config\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 28,
+                                    "endLine": 33,
+                                    "snippet": {
+                                        "text": "        android:roundIcon=\"@mipmap/ic_launcher_round\"\n        android:label=\"@string/app_name\"\n        android:localeConfig=\"@xml/locales_config\"\n        android:supportsRtl=\"true\"\n        android:theme=\"@style/Theme.WorkLog\">\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "4b8541e399f83de9"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute fontStyle is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `fontStyle` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 6,
+                                    "startColumn": 48,
+                                    "endLine": 6,
+                                    "endColumn": 74,
+                                    "charOffset": 404,
+                                    "charLength": 26,
+                                    "snippet": {
+                                        "text": "android:fontStyle=\"normal\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 4,
+                                    "endLine": 9,
+                                    "snippet": {
+                                        "text": "<font-family xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    xmlns:app=\"http://schemas.android.com/apk/res-auto\">\n    <font android:font=\"@font/manrope_regular\" android:fontStyle=\"normal\" android:fontWeight=\"400\"\n        app:font=\"@font/manrope_regular\" app:fontStyle=\"normal\" app:fontWeight=\"400\" />\n    <font android:font=\"@font/manrope_semibold\" android:fontStyle=\"normal\" android:fontWeight=\"600\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9ffadfc139803826"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute fontWeight is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `fontWeight` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 6,
+                                    "startColumn": 75,
+                                    "endLine": 6,
+                                    "endColumn": 99,
+                                    "charOffset": 431,
+                                    "charLength": 24,
+                                    "snippet": {
+                                        "text": "android:fontWeight=\"400\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 4,
+                                    "endLine": 9,
+                                    "snippet": {
+                                        "text": "<font-family xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    xmlns:app=\"http://schemas.android.com/apk/res-auto\">\n    <font android:font=\"@font/manrope_regular\" android:fontStyle=\"normal\" android:fontWeight=\"400\"\n        app:font=\"@font/manrope_regular\" app:fontStyle=\"normal\" app:fontWeight=\"400\" />\n    <font android:font=\"@font/manrope_semibold\" android:fontStyle=\"normal\" android:fontWeight=\"600\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9ffadfc139803826"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute font is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `font` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 6,
+                                    "startColumn": 11,
+                                    "endLine": 6,
+                                    "endColumn": 47,
+                                    "charOffset": 367,
+                                    "charLength": 36,
+                                    "snippet": {
+                                        "text": "android:font=\"@font/manrope_regular\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 4,
+                                    "endLine": 9,
+                                    "snippet": {
+                                        "text": "<font-family xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    xmlns:app=\"http://schemas.android.com/apk/res-auto\">\n    <font android:font=\"@font/manrope_regular\" android:fontStyle=\"normal\" android:fontWeight=\"400\"\n        app:font=\"@font/manrope_regular\" app:fontStyle=\"normal\" app:fontWeight=\"400\" />\n    <font android:font=\"@font/manrope_semibold\" android:fontStyle=\"normal\" android:fontWeight=\"600\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9ffadfc139803826"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute fontStyle is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `fontStyle` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 8,
+                                    "startColumn": 49,
+                                    "endLine": 8,
+                                    "endColumn": 75,
+                                    "charOffset": 592,
+                                    "charLength": 26,
+                                    "snippet": {
+                                        "text": "android:fontStyle=\"normal\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 6,
+                                    "endLine": 11,
+                                    "snippet": {
+                                        "text": "    <font android:font=\"@font/manrope_regular\" android:fontStyle=\"normal\" android:fontWeight=\"400\"\n        app:font=\"@font/manrope_regular\" app:fontStyle=\"normal\" app:fontWeight=\"400\" />\n    <font android:font=\"@font/manrope_semibold\" android:fontStyle=\"normal\" android:fontWeight=\"600\"\n        app:font=\"@font/manrope_semibold\" app:fontStyle=\"normal\" app:fontWeight=\"600\" />\n    <font android:font=\"@font/manrope_bold\" android:fontStyle=\"normal\" android:fontWeight=\"700\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "cd6f9e14c801e0a0"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute fontWeight is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `fontWeight` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 8,
+                                    "startColumn": 76,
+                                    "endLine": 8,
+                                    "endColumn": 100,
+                                    "charOffset": 619,
+                                    "charLength": 24,
+                                    "snippet": {
+                                        "text": "android:fontWeight=\"600\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 6,
+                                    "endLine": 11,
+                                    "snippet": {
+                                        "text": "    <font android:font=\"@font/manrope_regular\" android:fontStyle=\"normal\" android:fontWeight=\"400\"\n        app:font=\"@font/manrope_regular\" app:fontStyle=\"normal\" app:fontWeight=\"400\" />\n    <font android:font=\"@font/manrope_semibold\" android:fontStyle=\"normal\" android:fontWeight=\"600\"\n        app:font=\"@font/manrope_semibold\" app:fontStyle=\"normal\" app:fontWeight=\"600\" />\n    <font android:font=\"@font/manrope_bold\" android:fontStyle=\"normal\" android:fontWeight=\"700\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "cd6f9e14c801e0a0"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute font is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `font` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 8,
+                                    "startColumn": 11,
+                                    "endLine": 8,
+                                    "endColumn": 48,
+                                    "charOffset": 554,
+                                    "charLength": 37,
+                                    "snippet": {
+                                        "text": "android:font=\"@font/manrope_semibold\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 6,
+                                    "endLine": 11,
+                                    "snippet": {
+                                        "text": "    <font android:font=\"@font/manrope_regular\" android:fontStyle=\"normal\" android:fontWeight=\"400\"\n        app:font=\"@font/manrope_regular\" app:fontStyle=\"normal\" app:fontWeight=\"400\" />\n    <font android:font=\"@font/manrope_semibold\" android:fontStyle=\"normal\" android:fontWeight=\"600\"\n        app:font=\"@font/manrope_semibold\" app:fontStyle=\"normal\" app:fontWeight=\"600\" />\n    <font android:font=\"@font/manrope_bold\" android:fontStyle=\"normal\" android:fontWeight=\"700\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "cd6f9e14c801e0a0"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute fontStyle is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `fontStyle` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 10,
+                                    "startColumn": 45,
+                                    "endLine": 10,
+                                    "endColumn": 71,
+                                    "charOffset": 777,
+                                    "charLength": 26,
+                                    "snippet": {
+                                        "text": "android:fontStyle=\"normal\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 8,
+                                    "endLine": 13,
+                                    "snippet": {
+                                        "text": "    <font android:font=\"@font/manrope_semibold\" android:fontStyle=\"normal\" android:fontWeight=\"600\"\n        app:font=\"@font/manrope_semibold\" app:fontStyle=\"normal\" app:fontWeight=\"600\" />\n    <font android:font=\"@font/manrope_bold\" android:fontStyle=\"normal\" android:fontWeight=\"700\"\n        app:font=\"@font/manrope_bold\" app:fontStyle=\"normal\" app:fontWeight=\"700\" />\n    <font android:font=\"@font/manrope_extrabold\" android:fontStyle=\"normal\" android:fontWeight=\"800\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "80cb81a8a39b84a8"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute fontWeight is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `fontWeight` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 10,
+                                    "startColumn": 72,
+                                    "endLine": 10,
+                                    "endColumn": 96,
+                                    "charOffset": 804,
+                                    "charLength": 24,
+                                    "snippet": {
+                                        "text": "android:fontWeight=\"700\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 8,
+                                    "endLine": 13,
+                                    "snippet": {
+                                        "text": "    <font android:font=\"@font/manrope_semibold\" android:fontStyle=\"normal\" android:fontWeight=\"600\"\n        app:font=\"@font/manrope_semibold\" app:fontStyle=\"normal\" app:fontWeight=\"600\" />\n    <font android:font=\"@font/manrope_bold\" android:fontStyle=\"normal\" android:fontWeight=\"700\"\n        app:font=\"@font/manrope_bold\" app:fontStyle=\"normal\" app:fontWeight=\"700\" />\n    <font android:font=\"@font/manrope_extrabold\" android:fontStyle=\"normal\" android:fontWeight=\"800\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "80cb81a8a39b84a8"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute font is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `font` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 10,
+                                    "startColumn": 11,
+                                    "endLine": 10,
+                                    "endColumn": 44,
+                                    "charOffset": 743,
+                                    "charLength": 33,
+                                    "snippet": {
+                                        "text": "android:font=\"@font/manrope_bold\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 8,
+                                    "endLine": 13,
+                                    "snippet": {
+                                        "text": "    <font android:font=\"@font/manrope_semibold\" android:fontStyle=\"normal\" android:fontWeight=\"600\"\n        app:font=\"@font/manrope_semibold\" app:fontStyle=\"normal\" app:fontWeight=\"600\" />\n    <font android:font=\"@font/manrope_bold\" android:fontStyle=\"normal\" android:fontWeight=\"700\"\n        app:font=\"@font/manrope_bold\" app:fontStyle=\"normal\" app:fontWeight=\"700\" />\n    <font android:font=\"@font/manrope_extrabold\" android:fontStyle=\"normal\" android:fontWeight=\"800\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "80cb81a8a39b84a8"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute fontStyle is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `fontStyle` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 12,
+                                    "startColumn": 50,
+                                    "endLine": 12,
+                                    "endColumn": 76,
+                                    "charOffset": 963,
+                                    "charLength": 26,
+                                    "snippet": {
+                                        "text": "android:fontStyle=\"normal\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 10,
+                                    "endLine": 15,
+                                    "snippet": {
+                                        "text": "    <font android:font=\"@font/manrope_bold\" android:fontStyle=\"normal\" android:fontWeight=\"700\"\n        app:font=\"@font/manrope_bold\" app:fontStyle=\"normal\" app:fontWeight=\"700\" />\n    <font android:font=\"@font/manrope_extrabold\" android:fontStyle=\"normal\" android:fontWeight=\"800\"\n        app:font=\"@font/manrope_extrabold\" app:fontStyle=\"normal\" app:fontWeight=\"800\" />\n</font-family>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "652b71c54014284b"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute fontWeight is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `fontWeight` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 12,
+                                    "startColumn": 77,
+                                    "endLine": 12,
+                                    "endColumn": 101,
+                                    "charOffset": 990,
+                                    "charLength": 24,
+                                    "snippet": {
+                                        "text": "android:fontWeight=\"800\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 10,
+                                    "endLine": 15,
+                                    "snippet": {
+                                        "text": "    <font android:font=\"@font/manrope_bold\" android:fontStyle=\"normal\" android:fontWeight=\"700\"\n        app:font=\"@font/manrope_bold\" app:fontStyle=\"normal\" app:fontWeight=\"700\" />\n    <font android:font=\"@font/manrope_extrabold\" android:fontStyle=\"normal\" android:fontWeight=\"800\"\n        app:font=\"@font/manrope_extrabold\" app:fontStyle=\"normal\" app:fontWeight=\"800\" />\n</font-family>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "652b71c54014284b"
+                    }
+                },
+                {
+                    "ruleId": "UnusedAttribute",
+                    "ruleIndex": 10,
+                    "message": {
+                        "text": "Attribute font is only used in API level 26 and higher (current min is 23)",
+                        "markdown": "Attribute `font` is only used in API level 26 and higher (current min is 23)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/font/manrope.xml"
+                                },
+                                "region": {
+                                    "startLine": 12,
+                                    "startColumn": 11,
+                                    "endLine": 12,
+                                    "endColumn": 49,
+                                    "charOffset": 924,
+                                    "charLength": 38,
+                                    "snippet": {
+                                        "text": "android:font=\"@font/manrope_extrabold\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 10,
+                                    "endLine": 15,
+                                    "snippet": {
+                                        "text": "    <font android:font=\"@font/manrope_bold\" android:fontStyle=\"normal\" android:fontWeight=\"700\"\n        app:font=\"@font/manrope_bold\" app:fontStyle=\"normal\" app:fontWeight=\"700\" />\n    <font android:font=\"@font/manrope_extrabold\" android:fontStyle=\"normal\" android:fontWeight=\"800\"\n        app:font=\"@font/manrope_extrabold\" app:fontStyle=\"normal\" app:fontWeight=\"800\" />\n</font-family>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "652b71c54014284b"
+                    }
+                },
+                {
+                    "ruleId": "GradleDependency",
+                    "ruleIndex": 1,
+                    "message": {
+                        "text": "A newer version of com.google.android.gms:play-services-wearable than 19.0.0 is available: 20.0.1"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/build.gradle.kts"
+                                },
+                                "region": {
+                                    "startLine": 100,
+                                    "startColumn": 20,
+                                    "endLine": 100,
+                                    "endColumn": 74,
+                                    "charOffset": 3689,
+                                    "charLength": 54,
+                                    "snippet": {
+                                        "text": "\"com.google.android.gms:play-services-wearable:19.0.0\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 98,
+                                    "endLine": 103,
+                                    "snippet": {
+                                        "text": "    implementation(\"com.google.android.gms:play-services-location:21.4.0\")\n    // Only for the optional Wear OS tile (idle until a watch with WorkLog says hello)\n    implementation(\"com.google.android.gms:play-services-wearable:19.0.0\")\n    // Installs the start-up profile (src/main/baseline-prof.txt) so the app opens faster\n    implementation(\"androidx.profileinstaller:profileinstaller:1.4.1\")\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Change to 20.0.1"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/build.gradle.kts"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 100,
+                                                "startColumn": 67,
+                                                "charOffset": 3736,
+                                                "endLine": 100,
+                                                "endColumn": 73,
+                                                "charLength": 6
+                                            },
+                                            "insertedContent": {
+                                                "text": "20.0.1\n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "08994572394e5d00"
+                    }
+                },
+                {
+                    "ruleId": "PluralsCandidate",
+                    "ruleIndex": 5,
+                    "message": {
+                        "text": "Formatting %d followed by words (\"sessions\"): This should probably be a plural rather than a string"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 213,
+                                    "startColumn": 5,
+                                    "endLine": 213,
+                                    "endColumn": 69,
+                                    "charOffset": 12207,
+                                    "charLength": 64,
+                                    "snippet": {
+                                        "text": "<string name=\"report_day_total\">Day total · %d sessions</string>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 211,
+                                    "endLine": 216,
+                                    "snippet": {
+                                        "text": "    <string name=\"report_col_decimal\">Hours (decimal)</string>\n    <string name=\"report_no_entries\">No entries for this month.</string>\n    <string name=\"report_day_total\">Day total · %d sessions</string>\n    <string name=\"report_missing\">— missing</string>\n    <string name=\"report_summary\">Summary</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "b81e28e2c47b3d97"
+                    }
+                },
+                {
+                    "ruleId": "PluralsCandidate",
+                    "ruleIndex": 5,
+                    "message": {
+                        "text": "Formatting %d followed by words (\"work\"): This should probably be a plural rather than a string"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 437,
+                                    "startColumn": 5,
+                                    "endLine": 437,
+                                    "endColumn": 69,
+                                    "charOffset": 27926,
+                                    "charLength": 64,
+                                    "snippet": {
+                                        "text": "<string name=\"pay_travel\">Travel: %1$d work days · %2$s</string>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 435,
+                                    "endLine": 440,
+                                    "snippet": {
+                                        "text": "    <string name=\"pay_scope\">You worked %1$d%% of full time (job scope %2$d%%)</string>\n    <string name=\"pay_estimate\">Estimated pay: %s</string>\n    <string name=\"pay_travel\">Travel: %1$d work days · %2$s</string>\n    <string name=\"pay_rules_hint\">Full time: %1$s h a week; overtime after %2$s h a day (one hour less on the last work day). Change in Settings → Pay.</string>\n    <string name=\"month_overtime\">Overtime: %1$s at 125%% · %2$s at 150%%</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9117fe9c1189f1c7"
+                    }
+                },
+                {
+                    "ruleId": "PluralsCandidate",
+                    "ruleIndex": 5,
+                    "message": {
+                        "text": "Formatting %d followed by words (\"months\"): This should probably be a plural rather than a string"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 541,
+                                    "startColumn": 5,
+                                    "endLine": 541,
+                                    "endColumn": 199,
+                                    "charOffset": 36154,
+                                    "charLength": 194,
+                                    "snippet": {
+                                        "text": "<string name=\"tax_reason_part_year\">• Payslips for only %d months: if you didn\\'t work the rest of the year, tax was taken as if you earned this all year — a common reason for a refund.</string>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 539,
+                                    "endLine": 544,
+                                    "snippet": {
+                                        "text": "    <string name=\"tax_in_progress\">The year isn\\'t over. So far the difference is %s; check again in January.</string>\n    <string name=\"tax_unknown_year\">Tax brackets for this year aren\\'t in the app: use the Tax Authority\\'s simulator.</string>\n    <string name=\"tax_reason_part_year\">• Payslips for only %d months: if you didn\\'t work the rest of the year, tax was taken as if you earned this all year — a common reason for a refund.</string>\n    <string name=\"tax_reason_two_employers\">• More than one employer: without a tax coordination (תיאום מס) the second job is often taxed at the top rate.</string>\n    <string name=\"tax_reason_points\">• Your payslips used %1$s credit points; you say you have %2$s.</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "c0f13f137425f52b"
+                    }
+                },
+                {
+                    "ruleId": "StringFormatCount",
+                    "ruleIndex": 8,
+                    "message": {
+                        "text": "Inconsistent number of arguments in formatting string settings_shift_percent; found both 0 here and 1 in values/strings.xml",
+                        "markdown": "Inconsistent number of arguments in formatting string `settings_shift_percent`; found both 0 here and 1 in values/strings.xml"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 602,
+                                    "startColumn": 5,
+                                    "endLine": 602,
+                                    "endColumn": 64,
+                                    "charOffset": 39161,
+                                    "charLength": 59,
+                                    "snippet": {
+                                        "text": "<string name=\"settings_shift_percent\">% משעה רגילה</string>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 600,
+                                    "endLine": 605,
+                                    "snippet": {
+                                        "text": "    <!-- evening and night pay -->\n    <string name=\"settings_shift_title\">תוספת ערב ולילה</string>\n    <string name=\"settings_shift_percent\">% משעה רגילה</string>\n    <string name=\"settings_shift_amount\">סכום לשעה</string>\n    <string name=\"settings_evening_times\">ערב %1$s–%2$s</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "relatedLocations": [
+                        {
+                            "id": 1,
+                            "message": {
+                                "text": "Conflicting number of arguments (1) here"
+                            },
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 573,
+                                    "startColumn": 5,
+                                    "endLine": 573,
+                                    "endColumn": 65,
+                                    "charOffset": 40117,
+                                    "charLength": 60,
+                                    "snippet": {
+                                        "text": "<string name=\"settings_shift_percent\">% of the hour</string>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 571,
+                                    "endLine": 576,
+                                    "snippet": {
+                                        "text": "    <!-- evening and night pay -->\n    <string name=\"settings_shift_title\">Evening and night pay</string>\n    <string name=\"settings_shift_percent\">% of the hour</string>\n    <string name=\"settings_shift_amount\">Amount per hour</string>\n    <string name=\"settings_evening_times\">Evening %1$s–%2$s</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9953ab1e345fcbe0"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 28,
+                                    "startColumn": 5,
+                                    "endLine": 33,
+                                    "endColumn": 15,
+                                    "charOffset": 1206,
+                                    "charLength": 322,
+                                    "snippet": {
+                                        "text": "<plurals name=\"status_checked_out_sessions\">\n        <item quantity=\"one\">נרשמה יציאה · משמרת אחת היום</item>\n        <item quantity=\"two\">נרשמה יציאה · %d משמרות היום</item>\n        <item quantity=\"many\">נרשמה יציאה · %d משמרות היום</item>\n        <item quantity=\"other\">נרשמה יציאה · %d משמרות היום</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 26,
+                                    "endLine": 36,
+                                    "snippet": {
+                                        "text": "    <string name=\"status_not_checked_in\">לא נרשמה כניסה</string>\n    <string name=\"hint_start\">לחצו על הכפתור כשאתם מתחילים לעבוד</string>\n    <plurals name=\"status_checked_out_sessions\">\n        <item quantity=\"one\">נרשמה יציאה · משמרת אחת היום</item>\n        <item quantity=\"two\">נרשמה יציאה · %d משמרות היום</item>\n        <item quantity=\"many\">נרשמה יציאה · %d משמרות היום</item>\n        <item quantity=\"other\">נרשמה יציאה · %d משמרות היום</item>\n    </plurals>\n    <string name=\"hint_break\">בהפסקה? לחצו כדי להיכנס שוב</string>\n    <string name=\"status_checked_in_at\">כניסה ב־%s</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9de11919a06e53cf"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 38,
+                                    "startColumn": 5,
+                                    "endLine": 43,
+                                    "endColumn": 15,
+                                    "charOffset": 1687,
+                                    "charLength": 231,
+                                    "snippet": {
+                                        "text": "<plurals name=\"day_sessions\">\n        <item quantity=\"one\">משמרת אחת</item>\n        <item quantity=\"two\">%d משמרות</item>\n        <item quantity=\"many\">%d משמרות</item>\n        <item quantity=\"other\">%d משמרות</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 36,
+                                    "endLine": 46,
+                                    "snippet": {
+                                        "text": "\n    <!-- Entries list -->\n    <plurals name=\"day_sessions\">\n        <item quantity=\"one\">משמרת אחת</item>\n        <item quantity=\"two\">%d משמרות</item>\n        <item quantity=\"many\">%d משמרות</item>\n        <item quantity=\"other\">%d משמרות</item>\n    </plurals>\n    <string name=\"day_break\">הפסקה %s</string>\n    <string name=\"session_range\">%1$s  ←  %2$s</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "4a4fba908ad7b834"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 85,
+                                    "startColumn": 5,
+                                    "endLine": 90,
+                                    "endColumn": 15,
+                                    "charOffset": 3966,
+                                    "charLength": 368,
+                                    "snippet": {
+                                        "text": "<plurals name=\"week_subtitle_partial\">\n        <item quantity=\"one\">%1$s · %2$d מתוך יום עבודה %3$d בחודש הזה</item>\n        <item quantity=\"two\">%1$s · %2$d מתוך %3$d ימי עבודה בחודש הזה</item>\n        <item quantity=\"many\">%1$s · %2$d מתוך %3$d ימי עבודה בחודש הזה</item>\n        <item quantity=\"other\">%1$s · %2$d מתוך %3$d ימי עבודה בחודש הזה</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 83,
+                                    "endLine": 93,
+                                    "snippet": {
+                                        "text": "    <string name=\"week_title\">השבוע</string>\n    <string name=\"week_subtitle\">%1$s · %2$s</string>\n    <plurals name=\"week_subtitle_partial\">\n        <item quantity=\"one\">%1$s · %2$d מתוך יום עבודה %3$d בחודש הזה</item>\n        <item quantity=\"two\">%1$s · %2$d מתוך %3$d ימי עבודה בחודש הזה</item>\n        <item quantity=\"many\">%1$s · %2$d מתוך %3$d ימי עבודה בחודש הזה</item>\n        <item quantity=\"other\">%1$s · %2$d מתוך %3$d ימי עבודה בחודש הזה</item>\n    </plurals>\n    <string name=\"week_of_target\">מתוך %s</string>\n    <string name=\"today_goal\">היעד להיום</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "facc565546663482"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 97,
+                                    "startColumn": 5,
+                                    "endLine": 102,
+                                    "endColumn": 15,
+                                    "charOffset": 4624,
+                                    "charLength": 486,
+                                    "snippet": {
+                                        "text": "<plurals name=\"forecast_days\">\n        <item quantity=\"one\">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום העבודה האחרון.</item>\n        <item quantity=\"two\">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n        <item quantity=\"many\">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n        <item quantity=\"other\">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 95,
+                                    "endLine": 105,
+                                    "snippet": {
+                                        "text": "    <string name=\"goal_done\">הושלם ✓</string>\n    <string name=\"settings\">הגדרות</string>\n    <plurals name=\"forecast_days\">\n        <item quantity=\"one\">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום העבודה האחרון.</item>\n        <item quantity=\"two\">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n        <item quantity=\"many\">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n        <item quantity=\"other\">אם תפסיקו עכשיו: נשארו %1$s השבוע, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n    </plurals>\n    <string name=\"forecast_last_day\">אם תפסיקו עכשיו, יחסרו לכם %1$s מתוך %2$s השבוע.</string>\n    <string name=\"forecast_reached\">היעד השבועי הושג 🎉</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "1c793247b77bf06b"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 118,
+                                    "startColumn": 5,
+                                    "endLine": 123,
+                                    "endColumn": 15,
+                                    "charOffset": 5988,
+                                    "charLength": 487,
+                                    "snippet": {
+                                        "text": "<plurals name=\"month_forecast\">\n        <item quantity=\"one\">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום העבודה האחרון.</item>\n        <item quantity=\"two\">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n        <item quantity=\"many\">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n        <item quantity=\"other\">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 116,
+                                    "endLine": 126,
+                                    "snippet": {
+                                        "text": "\n    <!-- Monthly goal (app only) -->\n    <plurals name=\"month_forecast\">\n        <item quantity=\"one\">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום העבודה האחרון.</item>\n        <item quantity=\"two\">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n        <item quantity=\"many\">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n        <item quantity=\"other\">אם תפסיקו עכשיו: נשארו %1$s החודש, כלומר %2$s ביום ב־%3$d ימי העבודה הבאים.</item>\n    </plurals>\n    <string name=\"month_forecast_last_day\">אם תפסיקו עכשיו, יחסרו לכם %s החודש.</string>\n    <string name=\"month_reached\">היעד החודשי הושג 🎉</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "d39f7fb175889933"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 224,
+                                    "startColumn": 5,
+                                    "endLine": 229,
+                                    "endColumn": 15,
+                                    "charOffset": 12328,
+                                    "charLength": 395,
+                                    "snippet": {
+                                        "text": "<plurals name=\"report_incomplete\">\n        <item quantity=\"one\">רשומה אחת לא שלמה (חסרה כניסה או יציאה) לא נספרה</item>\n        <item quantity=\"two\">%d רשומות לא שלמות (חסרה כניסה או יציאה) לא נספרו</item>\n        <item quantity=\"many\">%d רשומות לא שלמות (חסרה כניסה או יציאה) לא נספרו</item>\n        <item quantity=\"other\">%d רשומות לא שלמות (חסרה כניסה או יציאה) לא נספרו</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 222,
+                                    "endLine": 232,
+                                    "snippet": {
+                                        "text": "    <string name=\"report_total_hours\">סך שעות העבודה</string>\n    <string name=\"report_hours_unit\">ש׳</string>\n    <plurals name=\"report_incomplete\">\n        <item quantity=\"one\">רשומה אחת לא שלמה (חסרה כניסה או יציאה) לא נספרה</item>\n        <item quantity=\"two\">%d רשומות לא שלמות (חסרה כניסה או יציאה) לא נספרו</item>\n        <item quantity=\"many\">%d רשומות לא שלמות (חסרה כניסה או יציאה) לא נספרו</item>\n        <item quantity=\"other\">%d רשומות לא שלמות (חסרה כניסה או יציאה) לא נספרו</item>\n    </plurals>\n    <string name=\"report_page\">עמוד %d</string>\n\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "664c705063d240c0"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 235,
+                                    "startColumn": 5,
+                                    "endLine": 240,
+                                    "endColumn": 15,
+                                    "charOffset": 12891,
+                                    "charLength": 287,
+                                    "snippet": {
+                                        "text": "<plurals name=\"backup_saved\">\n        <item quantity=\"one\">הגיבוי נשמר (רשומה אחת)</item>\n        <item quantity=\"two\">הגיבוי נשמר (%d רשומות)</item>\n        <item quantity=\"many\">הגיבוי נשמר (%d רשומות)</item>\n        <item quantity=\"other\">הגיבוי נשמר (%d רשומות)</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 233,
+                                    "endLine": 243,
+                                    "snippet": {
+                                        "text": "    <string name=\"backup\">גיבוי</string>\n    <string name=\"restore\">שחזור</string>\n    <plurals name=\"backup_saved\">\n        <item quantity=\"one\">הגיבוי נשמר (רשומה אחת)</item>\n        <item quantity=\"two\">הגיבוי נשמר (%d רשומות)</item>\n        <item quantity=\"many\">הגיבוי נשמר (%d רשומות)</item>\n        <item quantity=\"other\">הגיבוי נשמר (%d רשומות)</item>\n    </plurals>\n    <string name=\"backup_failed\">לא ניתן לשמור את הגיבוי: %s</string>\n    <string name=\"backup_err_not_backup\">הקובץ הזה אינו גיבוי של יומן עבודה</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "d5395e77006f9d7c"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 246,
+                                    "startColumn": 5,
+                                    "endLine": 251,
+                                    "endColumn": 15,
+                                    "charOffset": 13588,
+                                    "charLength": 725,
+                                    "snippet": {
+                                        "text": "<plurals name=\"restore_question\">\n        <item quantity=\"one\">בגיבוי יש רשומה אחת. כרגע יש לכם %2$d.\\n\\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>\n        <item quantity=\"two\">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\\n\\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>\n        <item quantity=\"many\">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\\n\\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>\n        <item quantity=\"other\">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\\n\\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 244,
+                                    "endLine": 254,
+                                    "snippet": {
+                                        "text": "    <string name=\"backup_err_too_big\">הקובץ גדול מדי בשביל גיבוי של יומן עבודה</string>\n    <string name=\"restore_title\">לשחזר את הגיבוי?</string>\n    <plurals name=\"restore_question\">\n        <item quantity=\"one\">בגיבוי יש רשומה אחת. כרגע יש לכם %2$d.\\n\\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>\n        <item quantity=\"two\">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\\n\\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>\n        <item quantity=\"many\">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\\n\\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>\n        <item quantity=\"other\">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\\n\\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>\n    </plurals>\n    <plurals name=\"restore_skipped\">\n        <item quantity=\"one\">רשומה אחת בקובץ אינה תקינה ותדולג.</item>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "c56b3f91dec9ca30"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 252,
+                                    "startColumn": 5,
+                                    "endLine": 257,
+                                    "endColumn": 15,
+                                    "charOffset": 14318,
+                                    "charLength": 340,
+                                    "snippet": {
+                                        "text": "<plurals name=\"restore_skipped\">\n        <item quantity=\"one\">רשומה אחת בקובץ אינה תקינה ותדולג.</item>\n        <item quantity=\"two\">%d רשומות בקובץ אינן תקינות וידולגו.</item>\n        <item quantity=\"many\">%d רשומות בקובץ אינן תקינות וידולגו.</item>\n        <item quantity=\"other\">%d רשומות בקובץ אינן תקינות וידולגו.</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 250,
+                                    "endLine": 260,
+                                    "snippet": {
+                                        "text": "        <item quantity=\"other\">בגיבוי יש %1$d רשומות. כרגע יש לכם %2$d.\\n\\nהחלפה: הגיבוי במקום הרשומות וההגדרות הנוכחיות.\\nהוספה: שמירת שלכם והוספת הרשומות החסרות.</item>\n    </plurals>\n    <plurals name=\"restore_skipped\">\n        <item quantity=\"one\">רשומה אחת בקובץ אינה תקינה ותדולג.</item>\n        <item quantity=\"two\">%d רשומות בקובץ אינן תקינות וידולגו.</item>\n        <item quantity=\"many\">%d רשומות בקובץ אינן תקינות וידולגו.</item>\n        <item quantity=\"other\">%d רשומות בקובץ אינן תקינות וידולגו.</item>\n    </plurals>\n    <string name=\"restore_replace\">החלפה</string>\n    <string name=\"restore_merge\">הוספה</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "254d591625130ab2"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 260,
+                                    "startColumn": 5,
+                                    "endLine": 265,
+                                    "endColumn": 15,
+                                    "charOffset": 14761,
+                                    "charLength": 267,
+                                    "snippet": {
+                                        "text": "<plurals name=\"restore_done_replace\">\n        <item quantity=\"one\">שוחזרה רשומה אחת</item>\n        <item quantity=\"two\">שוחזרו %d רשומות</item>\n        <item quantity=\"many\">שוחזרו %d רשומות</item>\n        <item quantity=\"other\">שוחזרו %d רשומות</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 258,
+                                    "endLine": 268,
+                                    "snippet": {
+                                        "text": "    <string name=\"restore_replace\">החלפה</string>\n    <string name=\"restore_merge\">הוספה</string>\n    <plurals name=\"restore_done_replace\">\n        <item quantity=\"one\">שוחזרה רשומה אחת</item>\n        <item quantity=\"two\">שוחזרו %d רשומות</item>\n        <item quantity=\"many\">שוחזרו %d רשומות</item>\n        <item quantity=\"other\">שוחזרו %d רשומות</item>\n    </plurals>\n    <plurals name=\"restore_done_merge\">\n        <item quantity=\"one\">נוספה רשומה אחת</item>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "ea2411ff887eec8f"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 266,
+                                    "startColumn": 5,
+                                    "endLine": 271,
+                                    "endColumn": 15,
+                                    "charOffset": 15033,
+                                    "charLength": 261,
+                                    "snippet": {
+                                        "text": "<plurals name=\"restore_done_merge\">\n        <item quantity=\"one\">נוספה רשומה אחת</item>\n        <item quantity=\"two\">נוספו %d רשומות</item>\n        <item quantity=\"many\">נוספו %d רשומות</item>\n        <item quantity=\"other\">נוספו %d רשומות</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 264,
+                                    "endLine": 274,
+                                    "snippet": {
+                                        "text": "        <item quantity=\"other\">שוחזרו %d רשומות</item>\n    </plurals>\n    <plurals name=\"restore_done_merge\">\n        <item quantity=\"one\">נוספה רשומה אחת</item>\n        <item quantity=\"two\">נוספו %d רשומות</item>\n        <item quantity=\"many\">נוספו %d רשומות</item>\n        <item quantity=\"other\">נוספו %d רשומות</item>\n    </plurals>\n    <string name=\"restore_undone\">השחזור בוטל</string>\n\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "71d9e687c0fb715e"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 319,
+                                    "startColumn": 5,
+                                    "endLine": 324,
+                                    "endColumn": 15,
+                                    "charOffset": 18840,
+                                    "charLength": 330,
+                                    "snippet": {
+                                        "text": "<plurals name=\"widget_month_summary\">\n        <item quantity=\"one\">יום עבודה אחד · %2$s · יעד %3$s</item>\n        <item quantity=\"two\">%1$d ימי עבודה · %2$s · יעד %3$s</item>\n        <item quantity=\"many\">%1$d ימי עבודה · %2$s · יעד %3$s</item>\n        <item quantity=\"other\">%1$d ימי עבודה · %2$s · יעד %3$s</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 317,
+                                    "endLine": 327,
+                                    "snippet": {
+                                        "text": "    <string name=\"widget_week_today\">היום %1$s · נשארו %2$s</string>\n    <string name=\"widget_week_today_done\">היום %s · הושלם ✓</string>\n    <plurals name=\"widget_month_summary\">\n        <item quantity=\"one\">יום עבודה אחד · %2$s · יעד %3$s</item>\n        <item quantity=\"two\">%1$d ימי עבודה · %2$s · יעד %3$s</item>\n        <item quantity=\"many\">%1$d ימי עבודה · %2$s · יעד %3$s</item>\n        <item quantity=\"other\">%1$d ימי עבודה · %2$s · יעד %3$s</item>\n    </plurals>\n    <string name=\"widget_entries_title\">היום</string>\n    <string name=\"widget_entries_empty\">אין עדיין רשומות היום</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "7e2b6043ee4ca5de"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 327,
+                                    "startColumn": 5,
+                                    "endLine": 332,
+                                    "endColumn": 15,
+                                    "charOffset": 19300,
+                                    "charLength": 230,
+                                    "snippet": {
+                                        "text": "<plurals name=\"widget_entries_more\">\n        <item quantity=\"one\">ועוד %d</item>\n        <item quantity=\"two\">ועוד %d</item>\n        <item quantity=\"many\">ועוד %d</item>\n        <item quantity=\"other\">ועוד %d</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 325,
+                                    "endLine": 335,
+                                    "snippet": {
+                                        "text": "    <string name=\"widget_entries_title\">היום</string>\n    <string name=\"widget_entries_empty\">אין עדיין רשומות היום</string>\n    <plurals name=\"widget_entries_more\">\n        <item quantity=\"one\">ועוד %d</item>\n        <item quantity=\"two\">ועוד %d</item>\n        <item quantity=\"many\">ועוד %d</item>\n        <item quantity=\"other\">ועוד %d</item>\n    </plurals>\n    <string name=\"widget_week_line\">השבוע %1$s מתוך %2$s</string>\n    <string name=\"widget_month_short\">%1$s מתוך %2$s</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "9154fc2af0bf1409"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 430,
+                                    "startColumn": 5,
+                                    "endLine": 435,
+                                    "endColumn": 15,
+                                    "charOffset": 26294,
+                                    "charLength": 234,
+                                    "snippet": {
+                                        "text": "<plurals name=\"workplace_spots\">\n        <item quantity=\"one\">נקודה אחת</item>\n        <item quantity=\"two\">%d נקודות</item>\n        <item quantity=\"many\">%d נקודות</item>\n        <item quantity=\"other\">%d נקודות</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 428,
+                                    "endLine": 438,
+                                    "snippet": {
+                                        "text": "    <string name=\"workplace_job_is\">עבודה: %s</string>\n    <string name=\"workplace_tip\">טיפ: אזור גדול מזהה אתכם מוקדם יותר, אבל עלול לרשום כניסה כשאתם רק בסביבה.</string>\n    <plurals name=\"workplace_spots\">\n        <item quantity=\"one\">נקודה אחת</item>\n        <item quantity=\"two\">%d נקודות</item>\n        <item quantity=\"many\">%d נקודות</item>\n        <item quantity=\"other\">%d נקודות</item>\n    </plurals>\n    <plurals name=\"place_row\">\n        <item quantity=\"one\">%1$s · נקודה אחת · %3$d מ׳</item>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "6fa6a5b3fb98ecb2"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 436,
+                                    "startColumn": 5,
+                                    "endLine": 441,
+                                    "endColumn": 15,
+                                    "charOffset": 26533,
+                                    "charLength": 302,
+                                    "snippet": {
+                                        "text": "<plurals name=\"place_row\">\n        <item quantity=\"one\">%1$s · נקודה אחת · %3$d מ׳</item>\n        <item quantity=\"two\">%1$s · %2$d נקודות · %3$d מ׳</item>\n        <item quantity=\"many\">%1$s · %2$d נקודות · %3$d מ׳</item>\n        <item quantity=\"other\">%1$s · %2$d נקודות · %3$d מ׳</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 434,
+                                    "endLine": 444,
+                                    "snippet": {
+                                        "text": "        <item quantity=\"other\">%d נקודות</item>\n    </plurals>\n    <plurals name=\"place_row\">\n        <item quantity=\"one\">%1$s · נקודה אחת · %3$d מ׳</item>\n        <item quantity=\"two\">%1$s · %2$d נקודות · %3$d מ׳</item>\n        <item quantity=\"many\">%1$s · %2$d נקודות · %3$d מ׳</item>\n        <item quantity=\"other\">%1$s · %2$d נקודות · %3$d מ׳</item>\n    </plurals>\n    <plurals name=\"auto_state_places\">\n        <item quantity=\"one\">פועל — מקום עבודה אחד</item>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "ada00ddeecc7181e"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 442,
+                                    "startColumn": 5,
+                                    "endLine": 447,
+                                    "endColumn": 15,
+                                    "charOffset": 26840,
+                                    "charLength": 287,
+                                    "snippet": {
+                                        "text": "<plurals name=\"auto_state_places\">\n        <item quantity=\"one\">פועל — מקום עבודה אחד</item>\n        <item quantity=\"two\">פועל — %d מקומות עבודה</item>\n        <item quantity=\"many\">פועל — %d מקומות עבודה</item>\n        <item quantity=\"other\">פועל — %d מקומות עבודה</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 440,
+                                    "endLine": 450,
+                                    "snippet": {
+                                        "text": "        <item quantity=\"other\">%1$s · %2$d נקודות · %3$d מ׳</item>\n    </plurals>\n    <plurals name=\"auto_state_places\">\n        <item quantity=\"one\">פועל — מקום עבודה אחד</item>\n        <item quantity=\"two\">פועל — %d מקומות עבודה</item>\n        <item quantity=\"many\">פועל — %d מקומות עבודה</item>\n        <item quantity=\"other\">פועל — %d מקומות עבודה</item>\n    </plurals>\n    <string name=\"report_col_note\">הערה</string>\n    <!-- 3.4 -->\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "0ed2328268d870c0"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 503,
+                                    "startColumn": 5,
+                                    "endLine": 508,
+                                    "endColumn": 15,
+                                    "charOffset": 31497,
+                                    "charLength": 383,
+                                    "snippet": {
+                                        "text": "<plurals name=\"import_found\">\n        <item quantity=\"one\">נמצאה רשומה אחת. רשומות שכבר קיימות לא יתווספו.</item>\n        <item quantity=\"two\">נמצאו %d רשומות. רשומות שכבר קיימות לא יתווספו.</item>\n        <item quantity=\"many\">נמצאו %d רשומות. רשומות שכבר קיימות לא יתווספו.</item>\n        <item quantity=\"other\">נמצאו %d רשומות. רשומות שכבר קיימות לא יתווספו.</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 501,
+                                    "endLine": 511,
+                                    "snippet": {
+                                        "text": "    <string name=\"import_add\">להוסיף</string>\n    <string name=\"import_failed\">לא נמצאו תאריכים ושעות בקובץ. השתמשו בקובץ CSV או Excel עם עמודות תאריך, כניסה ויציאה.</string>\n    <plurals name=\"import_found\">\n        <item quantity=\"one\">נמצאה רשומה אחת. רשומות שכבר קיימות לא יתווספו.</item>\n        <item quantity=\"two\">נמצאו %d רשומות. רשומות שכבר קיימות לא יתווספו.</item>\n        <item quantity=\"many\">נמצאו %d רשומות. רשומות שכבר קיימות לא יתווספו.</item>\n        <item quantity=\"other\">נמצאו %d רשומות. רשומות שכבר קיימות לא יתווספו.</item>\n    </plurals>\n    <plurals name=\"import_done\">\n        <item quantity=\"one\">נוספה רשומה אחת</item>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "56e66dd50ff8c320"
+                    }
+                },
+                {
+                    "ruleId": "UnusedQuantity",
+                    "ruleIndex": 11,
+                    "message": {
+                        "text": "For language \"iw\" (Hebrew) the following quantities are not relevant: many",
+                        "markdown": "For language \"iw\" (Hebrew) the following quantities are not relevant: `many`"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values-iw/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 509,
+                                    "startColumn": 5,
+                                    "endLine": 514,
+                                    "endColumn": 15,
+                                    "charOffset": 31885,
+                                    "charLength": 254,
+                                    "snippet": {
+                                        "text": "<plurals name=\"import_done\">\n        <item quantity=\"one\">נוספה רשומה אחת</item>\n        <item quantity=\"two\">נוספו %d רשומות</item>\n        <item quantity=\"many\">נוספו %d רשומות</item>\n        <item quantity=\"other\">נוספו %d רשומות</item>\n    </plurals>"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 507,
+                                    "endLine": 517,
+                                    "snippet": {
+                                        "text": "        <item quantity=\"other\">נמצאו %d רשומות. רשומות שכבר קיימות לא יתווספו.</item>\n    </plurals>\n    <plurals name=\"import_done\">\n        <item quantity=\"one\">נוספה רשומה אחת</item>\n        <item quantity=\"two\">נוספו %d רשומות</item>\n        <item quantity=\"many\">נוספו %d רשומות</item>\n        <item quantity=\"other\">נוספו %d רשומות</item>\n    </plurals>\n    <string name=\"smart_start_title\">עוד לא נרשמה כניסה</string>\n    <string name=\"smart_start_text\">בדרך כלל מתחילים בסביבות %s.</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "a189eae086449abf"
+                    }
+                },
+                {
+                    "ruleId": "UnusedTranslation",
+                    "ruleIndex": 13,
+                    "message": {
+                        "text": "The language iw (Hebrew) is present in this project, but not declared in the localeConfig resource",
+                        "markdown": "The language `iw (Hebrew)` is present in this project, but not declared in the `localeConfig` resource"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/AndroidManifest.xml"
+                                },
+                                "region": {
+                                    "startLine": 30,
+                                    "startColumn": 31,
+                                    "endLine": 30,
+                                    "endColumn": 50,
+                                    "charOffset": 1908,
+                                    "charLength": 19,
+                                    "snippet": {
+                                        "text": "@xml/locales_config"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 28,
+                                    "endLine": 33,
+                                    "snippet": {
+                                        "text": "        android:roundIcon=\"@mipmap/ic_launcher_round\"\n        android:label=\"@string/app_name\"\n        android:localeConfig=\"@xml/locales_config\"\n        android:supportsRtl=\"true\"\n        android:theme=\"@style/Theme.WorkLog\">\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Add iw to locales_config.xml"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/xml/locales_config.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 5,
+                                                "startColumn": 33,
+                                                "charOffset": 261
+                                            },
+                                            "insertedContent": {
+                                                "text": "\n    <locale android:name=\"iw\"/>\n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "4b8541e399f83de9"
+                    }
+                },
+                {
+                    "ruleId": "DisableBaselineAlignment",
+                    "ruleIndex": 0,
+                    "message": {
+                        "text": "Set android:baselineAligned=\"false\" on this element for better performance",
+                        "markdown": "Set `android:baselineAligned=\"false\"` on this element for better performance"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/dialog_payslip.xml"
+                                },
+                                "region": {
+                                    "startLine": 33,
+                                    "startColumn": 10,
+                                    "endLine": 33,
+                                    "endColumn": 22,
+                                    "charOffset": 1206,
+                                    "charLength": 12,
+                                    "snippet": {
+                                        "text": "LinearLayout"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 31,
+                                    "endLine": 36,
+                                    "snippet": {
+                                        "text": "            android:textSize=\"13sp\" />\n\n        <LinearLayout\n            android:layout_width=\"match_parent\"\n            android:layout_height=\"wrap_content\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set baselineAligned=\"false\""
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/dialog_payslip.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 36,
+                                                "startColumn": 13,
+                                                "charOffset": 1328
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:baselineAligned=\"false\" \n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "b562ea1d86321785"
+                    }
+                },
+                {
+                    "ruleId": "DisableBaselineAlignment",
+                    "ruleIndex": 0,
+                    "message": {
+                        "text": "Set android:baselineAligned=\"false\" on this element for better performance",
+                        "markdown": "Set `android:baselineAligned=\"false\"` on this element for better performance"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/dialog_payslip.xml"
+                                },
+                                "region": {
+                                    "startLine": 105,
+                                    "startColumn": 10,
+                                    "endLine": 105,
+                                    "endColumn": 22,
+                                    "charOffset": 4527,
+                                    "charLength": 12,
+                                    "snippet": {
+                                        "text": "LinearLayout"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 103,
+                                    "endLine": 108,
+                                    "snippet": {
+                                        "text": "        </com.google.android.material.textfield.TextInputLayout>\n\n        <LinearLayout\n            android:layout_width=\"match_parent\"\n            android:layout_height=\"wrap_content\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set baselineAligned=\"false\""
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/dialog_payslip.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 108,
+                                                "startColumn": 13,
+                                                "charOffset": 4649
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:baselineAligned=\"false\" \n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "89623def7217b7f1"
+                    }
+                },
+                {
+                    "ruleId": "DisableBaselineAlignment",
+                    "ruleIndex": 0,
+                    "message": {
+                        "text": "Set android:baselineAligned=\"false\" on this element for better performance",
+                        "markdown": "Set `android:baselineAligned=\"false\"` on this element for better performance"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/settings_content.xml"
+                                },
+                                "region": {
+                                    "startLine": 358,
+                                    "startColumn": 18,
+                                    "endLine": 358,
+                                    "endColumn": 30,
+                                    "charOffset": 17354,
+                                    "charLength": 12,
+                                    "snippet": {
+                                        "text": "LinearLayout"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 356,
+                                    "endLine": 361,
+                                    "snippet": {
+                                        "text": "                    android:textColor=\"@color/text_secondary\"\n                    android:textSize=\"13sp\" />\n                <LinearLayout\n                    android:layout_width=\"match_parent\"\n                    android:layout_height=\"wrap_content\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set baselineAligned=\"false\""
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/settings_content.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 361,
+                                                "startColumn": 21,
+                                                "charOffset": 17500
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:baselineAligned=\"false\" \n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "5a53c86e8d1e8bef"
+                    }
+                },
+                {
+                    "ruleId": "DisableBaselineAlignment",
+                    "ruleIndex": 0,
+                    "message": {
+                        "text": "Set android:baselineAligned=\"false\" on this element for better performance",
+                        "markdown": "Set `android:baselineAligned=\"false\"` on this element for better performance"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/settings_content.xml"
+                                },
+                                "region": {
+                                    "startLine": 609,
+                                    "startColumn": 18,
+                                    "endLine": 609,
+                                    "endColumn": 30,
+                                    "charOffset": 30732,
+                                    "charLength": 12,
+                                    "snippet": {
+                                        "text": "LinearLayout"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 607,
+                                    "endLine": 612,
+                                    "snippet": {
+                                        "text": "                    android:text=\"@string/settings_leave_from\"\n                    app:icon=\"@drawable/ic_calendar\" />\n                <LinearLayout\n                    android:layout_width=\"match_parent\"\n                    android:layout_height=\"wrap_content\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Set baselineAligned=\"false\""
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/res/layout/settings_content.xml"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 612,
+                                                "startColumn": 21,
+                                                "charOffset": 30878
+                                            },
+                                            "insertedContent": {
+                                                "text": "android:baselineAligned=\"false\" \n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "960c29dbaaaba5d0"
+                    }
+                },
+                {
+                    "ruleId": "InefficientWeight",
+                    "ruleIndex": 2,
+                    "message": {
+                        "text": "Use a layout_width of 0dp instead of wrap_content for better performance",
+                        "markdown": "Use a `layout_width` of `0dp` instead of `wrap_content` for better performance"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/page_main.xml"
+                                },
+                                "region": {
+                                    "startLine": 132,
+                                    "startColumn": 13,
+                                    "endLine": 132,
+                                    "endColumn": 48,
+                                    "charOffset": 5115,
+                                    "charLength": 35,
+                                    "snippet": {
+                                        "text": "android:layout_width=\"wrap_content\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 130,
+                                    "endLine": 135,
+                                    "snippet": {
+                                        "text": "        <LinearLayout\n            android:id=\"@+id/statusChip\"\n            android:layout_width=\"wrap_content\"\n            android:layout_height=\"wrap_content\"\n            android:layout_weight=\"1\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "2c72abfc5d4b3ab2"
+                    }
+                },
+                {
+                    "ruleId": "NestedWeights",
+                    "ruleIndex": 3,
+                    "message": {
+                        "text": "Nested weights are bad for performance"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout-land/page_month.xml"
+                                },
+                                "region": {
+                                    "startLine": 82,
+                                    "startColumn": 13,
+                                    "endLine": 82,
+                                    "endColumn": 38,
+                                    "charOffset": 2976,
+                                    "charLength": 25,
+                                    "snippet": {
+                                        "text": "android:layout_weight=\"1\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 80,
+                                    "endLine": 85,
+                                    "snippet": {
+                                        "text": "            android:layout_height=\"0dp\"\n            android:layout_marginTop=\"10dp\"\n            android:layout_weight=\"1\" />\n\n    </LinearLayout>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "d435f782330d27a7"
+                    }
+                },
+                {
+                    "ruleId": "NestedWeights",
+                    "ruleIndex": 3,
+                    "message": {
+                        "text": "Nested weights are bad for performance"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout-land/page_week.xml"
+                                },
+                                "region": {
+                                    "startLine": 61,
+                                    "startColumn": 13,
+                                    "endLine": 61,
+                                    "endColumn": 38,
+                                    "charOffset": 2362,
+                                    "charLength": 25,
+                                    "snippet": {
+                                        "text": "android:layout_weight=\"1\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 59,
+                                    "endLine": 64,
+                                    "snippet": {
+                                        "text": "            android:layout_width=\"match_parent\"\n            android:layout_height=\"0dp\"\n            android:layout_weight=\"1\">\n\n            <com.google.android.material.progressindicator.CircularProgressIndicator\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "c962f3bc91205c59"
+                    }
+                },
+                {
+                    "ruleId": "Overdraw",
+                    "ruleIndex": 4,
+                    "message": {
+                        "text": "Possible overdraw: Root element paints background ?attr/wlBg with a theme that also paints a background (inferred theme is @style/Theme.WorkLog)",
+                        "markdown": "Possible overdraw: Root element paints background `?attr/wlBg` with a theme that also paints a background (inferred theme is `@style/Theme.WorkLog`)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_pay.xml"
+                                },
+                                "region": {
+                                    "startLine": 8,
+                                    "startColumn": 5,
+                                    "endLine": 8,
+                                    "endColumn": 36,
+                                    "charOffset": 375,
+                                    "charLength": 31,
+                                    "snippet": {
+                                        "text": "android:background=\"?attr/wlBg\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 6,
+                                    "endLine": 11,
+                                    "snippet": {
+                                        "text": "    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\"\n    android:background=\"?attr/wlBg\"\n    android:orientation=\"vertical\">\n\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "256db436cf4fb982"
+                    }
+                },
+                {
+                    "ruleId": "Overdraw",
+                    "ruleIndex": 4,
+                    "message": {
+                        "text": "Possible overdraw: Root element paints background ?attr/wlBg with a theme that also paints a background (inferred theme is @style/Theme.WorkLog)",
+                        "markdown": "Possible overdraw: Root element paints background `?attr/wlBg` with a theme that also paints a background (inferred theme is `@style/Theme.WorkLog`)"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/activity_settings.xml"
+                                },
+                                "region": {
+                                    "startLine": 7,
+                                    "startColumn": 5,
+                                    "endLine": 7,
+                                    "endColumn": 36,
+                                    "charOffset": 288,
+                                    "charLength": 31,
+                                    "snippet": {
+                                        "text": "android:background=\"?attr/wlBg\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 5,
+                                    "endLine": 10,
+                                    "snippet": {
+                                        "text": "    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\"\n    android:background=\"?attr/wlBg\"\n    android:orientation=\"vertical\">\n\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "256db436cf4fb982"
+                    }
+                },
+                {
+                    "ruleId": "UnusedResources",
+                    "ruleIndex": 12,
+                    "message": {
+                        "text": "The resource R.string.earnings_overtime appears to be unused",
+                        "markdown": "The resource `R.string.earnings_overtime` appears to be unused"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 350,
+                                    "startColumn": 13,
+                                    "endLine": 350,
+                                    "endColumn": 37,
+                                    "charOffset": 21604,
+                                    "charLength": 24,
+                                    "snippet": {
+                                        "text": "name=\"earnings_overtime\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 348,
+                                    "endLine": 353,
+                                    "snippet": {
+                                        "text": "    <string name=\"report_signature\">Signature: ______________________</string>\n    <string name=\"earnings\">Earned this month: %s</string>\n    <string name=\"earnings_overtime\">Earned this month: %1$s · Overtime %2$s</string>\n    <string name=\"day_add_entry\">Add an entry</string>\n    <string name=\"day_mark_vacation\">Mark as vacation</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "413a4a68bc104039"
+                    }
+                },
+                {
+                    "ruleId": "UnusedResources",
+                    "ruleIndex": 12,
+                    "message": {
+                        "text": "The resource R.string.stale_title appears to be unused",
+                        "markdown": "The resource `R.string.stale_title` appears to be unused"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 364,
+                                    "startColumn": 13,
+                                    "endLine": 364,
+                                    "endColumn": 31,
+                                    "charOffset": 22771,
+                                    "charLength": 18,
+                                    "snippet": {
+                                        "text": "name=\"stale_title\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 362,
+                                    "endLine": 367,
+                                    "snippet": {
+                                        "text": "    <string name=\"tips_body\">• Tap the big button when you start and finish work.\\n• Long-press it to check in or out at another time.\\n• Swipe left for your week, month and all entries.\\n• Tap a day in the month calendar to add an entry or mark a vacation or sick day.\\n• ⚙ Settings: your work week, automatic check-in at work, battery saver mode and backups.</string>\n    <string name=\"tips_ok\">Let\\'s go</string>\n    <string name=\"stale_title\">Still checked in?</string>\n    <string name=\"stale_msg\">You checked in on %1$s at %2$s and didn\\'t check out. Add the check-out time so the hours count.</string>\n    <string name=\"stale_fix\">Add check-out</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "f8ac43bb6d465070"
+                    }
+                },
+                {
+                    "ruleId": "UnusedResources",
+                    "ruleIndex": 12,
+                    "message": {
+                        "text": "The resource R.string.stale_later appears to be unused",
+                        "markdown": "The resource `R.string.stale_later` appears to be unused"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/values/strings.xml"
+                                },
+                                "region": {
+                                    "startLine": 367,
+                                    "startColumn": 13,
+                                    "endLine": 367,
+                                    "endColumn": 31,
+                                    "charOffset": 23016,
+                                    "charLength": 18,
+                                    "snippet": {
+                                        "text": "name=\"stale_later\""
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 365,
+                                    "endLine": 370,
+                                    "snippet": {
+                                        "text": "    <string name=\"stale_msg\">You checked in on %1$s at %2$s and didn\\'t check out. Add the check-out time so the hours count.</string>\n    <string name=\"stale_fix\">Add check-out</string>\n    <string name=\"stale_later\">Later</string>\n    <string name=\"done\">Done</string>\n    <string name=\"back\">Back</string>\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "3f3bf8a176b0762d"
+                    }
+                },
+                {
+                    "ruleId": "TooManyViews",
+                    "ruleIndex": 9,
+                    "message": {
+                        "text": "settings_content.xml has more than 80 views, bad for performance",
+                        "markdown": "`settings_content.xml` has more than 80 views, bad for performance"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/settings_content.xml"
+                                },
+                                "region": {
+                                    "startLine": 609,
+                                    "startColumn": 18,
+                                    "endLine": 609,
+                                    "endColumn": 30,
+                                    "charOffset": 30732,
+                                    "charLength": 12,
+                                    "snippet": {
+                                        "text": "LinearLayout"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 607,
+                                    "endLine": 612,
+                                    "snippet": {
+                                        "text": "                    android:text=\"@string/settings_leave_from\"\n                    app:icon=\"@drawable/ic_calendar\" />\n                <LinearLayout\n                    android:layout_width=\"match_parent\"\n                    android:layout_height=\"wrap_content\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "960c29dbaaaba5d0"
+                    }
+                },
+                {
+                    "ruleId": "UseKtx",
+                    "ruleIndex": 14,
+                    "message": {
+                        "text": "Use the KTX extension function String.toUri instead?",
+                        "markdown": "Use the KTX extension function `String.toUri` instead?"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/io/github/on404/worklog/AutoBackup.kt"
+                                },
+                                "region": {
+                                    "startLine": 54,
+                                    "startColumn": 17,
+                                    "endLine": 54,
+                                    "endColumn": 34,
+                                    "charOffset": 1987,
+                                    "charLength": 17,
+                                    "snippet": {
+                                        "text": "Uri.parse(folder)"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 52,
+                                    "endLine": 57,
+                                    "snippet": {
+                                        "text": "        if (folder.isNotEmpty()) try {\n            c.contentResolver.releasePersistableUriPermission(\n                Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION\n            )\n        } catch (e: Exception) { /* already gone */ }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace with the toUri extension function"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/java/io/github/on404/worklog/AutoBackup.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 54,
+                                                "startColumn": 17,
+                                                "charOffset": 1987,
+                                                "endLine": 54,
+                                                "endColumn": 34,
+                                                "charLength": 17
+                                            },
+                                            "insertedContent": {
+                                                "text": "folder.toUri()\n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "d4f6bef6e4e1b06a"
+                    }
+                },
+                {
+                    "ruleId": "UseKtx",
+                    "ruleIndex": 14,
+                    "message": {
+                        "text": "Use the KTX extension function String.toUri instead?",
+                        "markdown": "Use the KTX extension function `String.toUri` instead?"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/io/github/on404/worklog/AutoBackup.kt"
+                                },
+                                "region": {
+                                    "startLine": 81,
+                                    "startColumn": 24,
+                                    "endLine": 81,
+                                    "endColumn": 41,
+                                    "charOffset": 3086,
+                                    "charLength": 17,
+                                    "snippet": {
+                                        "text": "Uri.parse(folder)"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 79,
+                                    "endLine": 84,
+                                    "snippet": {
+                                        "text": "        if (folder.isEmpty()) return false\n        return try {\n            val tree = Uri.parse(folder)\n            val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))\n            val existing = children(c, tree)\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace with the toUri extension function"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/java/io/github/on404/worklog/AutoBackup.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 81,
+                                                "startColumn": 24,
+                                                "charOffset": 3086,
+                                                "endLine": 81,
+                                                "endColumn": 41,
+                                                "charLength": 17
+                                            },
+                                            "insertedContent": {
+                                                "text": "folder.toUri()\n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "2f8a3ac91b6c7354"
+                    }
+                },
+                {
+                    "ruleId": "UseKtx",
+                    "ruleIndex": 14,
+                    "message": {
+                        "text": "Use the KTX function createBitmap instead?",
+                        "markdown": "Use the KTX function `createBitmap` instead?"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/io/github/on404/worklog/PayActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 318,
+                                    "startColumn": 25,
+                                    "endLine": 318,
+                                    "endColumn": 75,
+                                    "charOffset": 17195,
+                                    "charLength": 50,
+                                    "snippet": {
+                                        "text": "Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 316,
+                                    "endLine": 321,
+                                    "snippet": {
+                                        "text": "                        val w = 1000\n                        val h = (w.toFloat() * page.height / page.width).toInt().coerceIn(1, 3000)\n                        Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {\n                            it.eraseColor(Color.WHITE)\n                            page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace with the createBitmap function"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/java/io/github/on404/worklog/PayActivity.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 318,
+                                                "startColumn": 25,
+                                                "charOffset": 17195,
+                                                "endLine": 318,
+                                                "endColumn": 75,
+                                                "charLength": 50
+                                            },
+                                            "insertedContent": {
+                                                "text": "createBitmap(w, h)\n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "2b7ce4a5b2624f5c"
+                    }
+                },
+                {
+                    "ruleId": "UseKtx",
+                    "ruleIndex": 14,
+                    "message": {
+                        "text": "Use the KTX extension function String.toUri instead?",
+                        "markdown": "Use the KTX extension function `String.toUri` instead?"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/io/github/on404/worklog/PayActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 444,
+                                    "startColumn": 62,
+                                    "endLine": 444,
+                                    "endColumn": 109,
+                                    "charOffset": 24001,
+                                    "charLength": 47,
+                                    "snippet": {
+                                        "text": "Uri.parse(if (he) FORM_135_HE else FORM_135_EN)"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 442,
+                                    "endLine": 447,
+                                    "snippet": {
+                                        "text": "                val he = locale.language == \"iw\" || locale.language == \"he\"\n                try {\n                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(if (he) FORM_135_HE else FORM_135_EN)))\n                } catch (e: ActivityNotFoundException) {\n                    snack(getString(R.string.no_browser))\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "fixes": [
+                        {
+                            "description": {
+                                "text": "Replace with the toUri extension function"
+                            },
+                            "artifactChanges": [
+                                {
+                                    "artifactLocation": {
+                                        "uriBaseId": "%SRCROOT%",
+                                        "uri": "app/src/main/java/io/github/on404/worklog/PayActivity.kt"
+                                    },
+                                    "replacements": [
+                                        {
+                                            "deletedRegion": {
+                                                "startLine": 444,
+                                                "startColumn": 62,
+                                                "charOffset": 24001,
+                                                "endLine": 444,
+                                                "endColumn": 109,
+                                                "charLength": 47
+                                            },
+                                            "insertedContent": {
+                                                "text": "if (he) FORM_135_HE else FORM_135_EN.toUri()\n"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "0174ff0ede685b2a"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 7,
+                    "message": {
+                        "text": "Number formatting does not take into account locale settings. Consider using String.format instead.",
+                        "markdown": "Number formatting does not take into account locale settings. Consider using `String.format` instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/io/github/on404/worklog/PayActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 348,
+                                    "startColumn": 25,
+                                    "endLine": 348,
+                                    "endColumn": 59,
+                                    "charOffset": 18689,
+                                    "charLength": 34,
+                                    "snippet": {
+                                        "text": "(f.month ?: slip.month).toString()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 346,
+                                    "endLine": 351,
+                                    "snippet": {
+                                        "text": "        val pointsIn = v.findViewById<EditText>(R.id.slipPoints)\n        val f = found ?: PayslipReader.Found()\n        monthIn.setText((f.month ?: slip.month).toString())\n        yearIn.setText((f.year ?: slip.year).toString())\n        employerIn.setText(slip.employer)\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "ef1aa85ac22f66e0"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 7,
+                    "message": {
+                        "text": "Number formatting does not take into account locale settings. Consider using String.format instead.",
+                        "markdown": "Number formatting does not take into account locale settings. Consider using `String.format` instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/io/github/on404/worklog/PayActivity.kt"
+                                },
+                                "region": {
+                                    "startLine": 349,
+                                    "startColumn": 24,
+                                    "endLine": 349,
+                                    "endColumn": 56,
+                                    "charOffset": 18748,
+                                    "charLength": 32,
+                                    "snippet": {
+                                        "text": "(f.year ?: slip.year).toString()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 347,
+                                    "endLine": 352,
+                                    "snippet": {
+                                        "text": "        val f = found ?: PayslipReader.Found()\n        monthIn.setText((f.month ?: slip.month).toString())\n        yearIn.setText((f.year ?: slip.year).toString())\n        employerIn.setText(slip.employer)\n        (f.gross ?: slip.gross.takeIf { it > 0 })?.let { grossIn.setText(plain(it)) }\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "e010ab400d524483"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 7,
+                    "message": {
+                        "text": "Number formatting does not take into account locale settings. Consider using String.format instead.",
+                        "markdown": "Number formatting does not take into account locale settings. Consider using `String.format` instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/io/github/on404/worklog/SettingsUi.kt"
+                                },
+                                "region": {
+                                    "startLine": 287,
+                                    "startColumn": 23,
+                                    "endLine": 287,
+                                    "endColumn": 45,
+                                    "charOffset": 15202,
+                                    "charLength": 22,
+                                    "snippet": {
+                                        "text": "p0.jobScope.toString()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 285,
+                                    "endLine": 290,
+                                    "snippet": {
+                                        "text": "        val fare = v.findViewById<TextInputEditText>(R.id.fareInput)\n        val rest = v.findViewById<MaterialButtonToggleGroup>(R.id.restDayGroup)\n        scope.setText(p0.jobScope.toString())\n        fullWeek.setText(plain(p0.fullWeekHours))\n        dayLimit.setText(plain(p0.dayLimitHours))\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "ce2ac957d5adc91c"
+                    }
+                },
+                {
+                    "ruleId": "SetTextI18n",
+                    "ruleIndex": 7,
+                    "message": {
+                        "text": "Number formatting does not take into account locale settings. Consider using String.format instead.",
+                        "markdown": "Number formatting does not take into account locale settings. Consider using `String.format` instead."
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/java/io/github/on404/worklog/YearView.kt"
+                                },
+                                "region": {
+                                    "startLine": 101,
+                                    "startColumn": 26,
+                                    "endLine": 101,
+                                    "endColumn": 42,
+                                    "charOffset": 4975,
+                                    "charLength": 16,
+                                    "snippet": {
+                                        "text": "shown.toString()"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 99,
+                                    "endLine": 104,
+                                    "snippet": {
+                                        "text": "        var shown = year\n        fun render() {\n            title.text = shown.toString()\n            next.isEnabled = shown < LocalDate.now().year\n            next.alpha = if (next.isEnabled) 1f else 0.35f\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "a6b8bba245ae88c2"
+                    }
+                },
+                {
+                    "ruleId": "RtlSymmetry",
+                    "ruleIndex": 6,
+                    "message": {
+                        "text": "When you define paddingStart you should probably also define paddingEnd for right-to-left symmetry",
+                        "markdown": "When you define `paddingStart` you should probably also define `paddingEnd` for right-to-left symmetry"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/widget_week.xml"
+                                },
+                                "region": {
+                                    "startLine": 33,
+                                    "startColumn": 13,
+                                    "endLine": 33,
+                                    "endColumn": 33,
+                                    "charOffset": 1186,
+                                    "charLength": 20,
+                                    "snippet": {
+                                        "text": "android:paddingStart"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 31,
+                                    "endLine": 36,
+                                    "snippet": {
+                                        "text": "            android:id=\"@+id/w_week_range\"\n            android:layout_width=\"wrap_content\"\n            android:paddingStart=\"8dp\"\n            android:layout_height=\"wrap_content\"\n            android:maxLines=\"1\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "3326fca3912a4241"
+                    }
+                },
+                {
+                    "ruleId": "RtlSymmetry",
+                    "ruleIndex": 6,
+                    "message": {
+                        "text": "When you define paddingStart you should probably also define paddingEnd for right-to-left symmetry",
+                        "markdown": "When you define `paddingStart` you should probably also define `paddingEnd` for right-to-left symmetry"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/widget_week_compact.xml"
+                                },
+                                "region": {
+                                    "startLine": 33,
+                                    "startColumn": 13,
+                                    "endLine": 33,
+                                    "endColumn": 33,
+                                    "charOffset": 1194,
+                                    "charLength": 20,
+                                    "snippet": {
+                                        "text": "android:paddingStart"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 31,
+                                    "endLine": 36,
+                                    "snippet": {
+                                        "text": "            android:id=\"@+id/w_week_range\"\n            android:layout_width=\"wrap_content\"\n            android:paddingStart=\"8dp\"\n            android:layout_height=\"wrap_content\"\n            android:maxLines=\"1\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "3326fca3912a4241"
+                    }
+                },
+                {
+                    "ruleId": "RtlSymmetry",
+                    "ruleIndex": 6,
+                    "message": {
+                        "text": "When you define paddingStart you should probably also define paddingEnd for right-to-left symmetry",
+                        "markdown": "When you define `paddingStart` you should probably also define `paddingEnd` for right-to-left symmetry"
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uriBaseId": "%SRCROOT%",
+                                    "uri": "app/src/main/res/layout/widget_week_tall.xml"
+                                },
+                                "region": {
+                                    "startLine": 31,
+                                    "startColumn": 13,
+                                    "endLine": 31,
+                                    "endColumn": 33,
+                                    "charOffset": 1133,
+                                    "charLength": 20,
+                                    "snippet": {
+                                        "text": "android:paddingStart"
+                                    }
+                                },
+                                "contextRegion": {
+                                    "startLine": 29,
+                                    "endLine": 34,
+                                    "snippet": {
+                                        "text": "            android:id=\"@+id/w_week_range\"\n            android:layout_width=\"wrap_content\"\n            android:paddingStart=\"8dp\"\n            android:layout_height=\"wrap_content\"\n            android:maxLines=\"1\"\n"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "sourceContext/v1": "3326fca3912a4241"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,16 @@
+checked ./device-api30/downloads/work_report_2026-11.pdf
+checked ./device-api30/downloads/work_report_2026-12_Clinic.pdf
+checked ./device-api30/downloads/work_report_2026-12.pdf
+checked ./device-api30/downloads/work_report_2026-09.pdf
+checked ./device-api23/downloads/app-files/Documents/work_report_2026-11.pdf
+checked ./device-api23/downloads/app-files/Documents/work_report_2026-12_Clinic.pdf
+checked ./device-api23/downloads/app-files/Documents/work_report_2026-12.pdf
+checked ./device-api23/downloads/app-files/Documents/work_report_2026-09.pdf
+checked ./device-api36-small/downloads/work_report_2026-11.pdf
+checked ./device-api36-small/downloads/work_report_2026-12_Clinic.pdf
+checked ./device-api36-small/downloads/work_report_2026-12.pdf
+checked ./device-api36-small/downloads/work_report_2026-09.pdf
+checked ./device-api37/downloads/work_report_2026-11.pdf
+checked ./device-api37/downloads/work_report_2026-12_Clinic.pdf
+checked ./device-api37/downloads/work_report_2026-12.pdf
+checked ./device-api37/downloads/work_report_2026-09.pdf

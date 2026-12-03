@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="57" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-03T17:58:09" hostname="localhost">
+  <testsuite name="io.github.on404.worklog.WorkLogDeviceTest" tests="57" failures="0" errors="0" skipped="0" time="51.487" timestamp="2026-12-03T17:58:09" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="a1_checkInOut_multipleSessionsSameDay" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.019" />
+    <testcase name="a2_checkInOnly_thenCheckOutOnly_areJoined" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.026" />
+    <testcase name="a3_checkOutOnly_thenCheckInOnly_areJoined" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.019" />
+    <testcase name="a4_checkOutOnly_isNotJoinedToOldCheckIn" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.016" />
+    <testcase name="a5_corruptData_doesNotCrash_andIsBackedUp" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.017" />
+    <testcase name="a6_deleteAndUpdate" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.011" />
+    <testcase name="a7_oldStorage_isMovedOver_once" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.021" />
+    <testcase name="a8_storage_isSmall" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.024" />
+    <testcase name="b1_pdf_isValid_andMultiPage" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.060" />
+    <testcase name="b2_pdf_emptyMonth_stillValid" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.018" />
+    <testcase name="b3_export_toDownloads_twice" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.304" />
+    <testcase name="c1_ui_checkInAndOutTwice" classname="io.github.on404.worklog.WorkLogDeviceTest" time="6.026" />
+    <testcase name="c2_ui_survivesRotationAndRecreate" classname="io.github.on404.worklog.WorkLogDeviceTest" time="2.129" />
+    <testcase name="d1_notification_whenTodaysGoalIsPassed" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.815" />
+    <testcase name="d2_alarm_setForWhenGoalWillBeReached" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.012" />
+    <testcase name="d3_noAlarm_whenNotificationsOff" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.009" />
+    <testcase name="d4_ui_settingsChangeWeek" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.856" />
+    <testcase name="e1_ui_swipeThroughPages_backReturnsToMain" classname="io.github.on404.worklog.WorkLogDeviceTest" time="3.014" />
+    <testcase name="f1_widgets_everySize_buildInflateAndRender" classname="io.github.on404.worklog.WorkLogDeviceTest" time="1.779" />
+    <testcase name="f2_widget_button_checksInAndOut" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.027" />
+    <testcase name="f3_widget_opensRequestedPage" classname="io.github.on404.worklog.WorkLogDeviceTest" time="1.443" />
+    <testcase name="f4_widgets_manyEntries_showMoreLine" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.463" />
+    <testcase name="g1_timerNotification_whileCheckedIn_withCheckOutButton" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.064" />
+    <testcase name="g2_timerNotification_canBeTurnedOff" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.572" />
+    <testcase name="g3_forgotToCheckOut_reminder_onceAndSnooze" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.325" />
+    <testcase name="g4_reminderOff_noAlarm" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.009" />
+    <testcase name="h1_backup_roundTrip_andValidation" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.012" />
+    <testcase name="h2_restore_replace_merge_undo" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.022" />
+    <testcase name="i1_excelAndCsv_export" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.061" />
+    <testcase name="j1_autoCheckIn_arriveLeave_undo_debounce" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.116" />
+    <testcase name="j2_autoCheckIn_offByDefault_notReady" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.041" />
+    <testcase name="k1_shortcut_togglesWithoutOpeningTheApp" classname="io.github.on404.worklog.WorkLogDeviceTest" time="1.735" />
+    <testcase name="k2_otherApps_cantToggleThroughTheMainScreen" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.927" />
+    <testcase name="l1_hebrew_strings_rtl_pdf_durations" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.066" />
+    <testcase name="l2_hebrew_widgets_render" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.564" />
+    <testcase name="l3_inAppLanguage_hebrew_andBack_onEveryAndroid" classname="io.github.on404.worklog.WorkLogDeviceTest" time="1.943" />
+    <testcase name="m1_widgetBitmaps_withinBudget_atEverySize" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.048" />
+    <testcase name="n1_widgetPreviews" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.900" />
+    <testcase name="o1_battery_state_followsTheSystem" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.059" />
+    <testcase name="o2_noWidgets_noWakeUps" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.029" />
+    <testcase name="o3_settings_showBatteryState" classname="io.github.on404.worklog.WorkLogDeviceTest" time="1.790" />
+    <testcase name="o4_settings_saveAtOnce_ecoAndPay" classname="io.github.on404.worklog.WorkLogDeviceTest" time="1.615" />
+    <testcase name="q1_entrySheet_opensFromAdd" classname="io.github.on404.worklog.WorkLogDeviceTest" time="2.268" />
+    <testcase name="q2_break_endBreak" classname="io.github.on404.worklog.WorkLogDeviceTest" time="3.539" />
+    <testcase name="q3_jobs_checkInForCurrentJob_andReportFilter" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.405" />
+    <testcase name="q4_zones_severalSpots_checkOutOnlyAfterLeavingAll" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.129" />
+    <testcase name="q5_autoBackup_offByDefault_watchIdle" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.050" />
+    <testcase name="q6_daysOff_heatmapTap_and_week" classname="io.github.on404.worklog.WorkLogDeviceTest" time="1.136" />
+    <testcase name="r1_wallpaperColours_wholeApp" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.015" />
+    <testcase name="t1_payPage_refundCheck" classname="io.github.on404.worklog.WorkLogDeviceTest" time="1.058" />
+    <testcase name="t2_jobScope_extraHoursAndOvertime" classname="io.github.on404.worklog.WorkLogDeviceTest" time="1.116" />
+    <testcase name="t3_protectedBackup_needsThePassword" classname="io.github.on404.worklog.WorkLogDeviceTest" time="4.874" />
+    <testcase name="t4_import_csv_addsOnlyNewEntries" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.016" />
+    <testcase name="t5_smartReminders_learnTheUsualStart" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.018" />
+    <testcase name="t6_yearSheet_andSettingsPage" classname="io.github.on404.worklog.WorkLogDeviceTest" time="4.146" />
+    <testcase name="z_seedDemoDataAndExportLastMonth" classname="io.github.on404.worklog.WorkLogDeviceTest" time="0.259" />
+    <testcase name="zz_accessibility_everyPage" classname="io.github.on404.worklog.WorkLogDeviceTest" time="4.452" />
+  </testsuite>
+</testsuites>
