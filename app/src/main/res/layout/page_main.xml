@@ -1,12 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Page 1: check in / out. Fits the screen, no scrolling. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Page 1: check in / out. Fits the screen; only with very large text on a small phone
+     it scrolls a little, so the big button always keeps a comfortable size. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/pageMain"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:overScrollMode="never"
     android:paddingBottom="56dp">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
 
     <LinearLayout
         android:id="@+id/header"
@@ -144,7 +152,8 @@
         android:id="@+id/buttonBox"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:minHeight="140dp">
 
         <io.github.on404.worklog.BlobView
             android:id="@+id/blobView"
@@ -253,3 +262,4 @@
         android:visibility="gone"
         app:icon="@drawable/ic_coffee" />
 </LinearLayout>
+</androidx.core.widget.NestedScrollView>
