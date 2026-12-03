@@ -46,6 +46,11 @@ class EntryEditor(
         sheet.setContentView(v)
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         sheet.behavior.skipCollapsed = true
+        // the keyboard opens only when the note is tapped (it would hide the Save button)
+        sheet.window?.setSoftInputMode(
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
 
         var day = day0
         var inT = in0

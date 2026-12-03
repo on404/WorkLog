@@ -314,7 +314,7 @@
     <string name="widget_sample_hours" translatable="false">4h 00m</string>
     <string name="widget_sample_percent" formatted="false" translatable="false">48%</string>
     <!-- 3.3: breaks, jobs, entry sheet, days off, pay, workplaces, battery saver, backups -->
-    <string name="take_break">Take a break</string>
+    <string name="take_break">Break</string>
     <string name="btn_end_break">END BREAK</string>
     <string name="status_on_break">On a break since %s</string>
     <string name="hint_end_break">Tap the button when you\'re back</string>
