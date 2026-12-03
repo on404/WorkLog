@@ -198,6 +198,10 @@ if [ "$SDK" -ge 31 ]; then
   wallpaper_switch                                               # off again for the other pictures
   check "wallpaper colours on and off without problems" '[ "$(crashes)" = "0" ]'
 fi
+# How fast the app opens from cold (for information; the start-up profile makes it faster)
+adb shell am force-stop $PKG; sleep 2
+echo "INFO  cold start: $(adb shell am start -W -n $PKG/.MainActivity 2>/dev/null | grep -E '^TotalTime' | tr -d '\r')" >> "$R"
+sleep 3
 check "no crashes during the whole run" '[ "$(crashes)" = "0" ]'
 
 adb logcat -d -b crash > "$OUT/smoke_crash_log.txt" 2>&1 || true

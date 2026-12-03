@@ -59,6 +59,9 @@ class WorkLogDeviceTest {
         ctx.getSharedPreferences("auto_check_in", Context.MODE_PRIVATE).edit().clear().commit()
         ctx.getSharedPreferences("wear", Context.MODE_PRIVATE).edit().clear().commit()
         ctx.getSharedPreferences("auto_backup", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("smart_reminders", Context.MODE_PRIVATE).edit().clear().commit()
+        BackupPassword.set(ctx, null)
+        PayslipStore(ctx).replaceAll(emptyList(), emptyMap())
         // the first-run tips were seen (they would cover the screen in the UI tests)
         SettingsStore(ctx).saveProfile(Profile(tipsSeen = true))
         Durations.hebrew = false
@@ -980,6 +983,111 @@ class WorkLogDeviceTest {
         }
     }
 
+    // ---------- 3.4: pay rules, payslips and tax, protected backups, import, reminders ----------
+
+    @Test fun t1_payPage_refundCheck() {
+        val pay = PayslipStore(ctx)
+        // six months of 2025 at one employer: tax was taken as if for a whole year
+        for (m in 1..6) pay.put(Payslip(0, 2025, m, "Acme", 15_000.0, 1_400.0, 2.25))
+        pay.putYear(TaxYear(2025, 2.25, 1_000.0))
+        val check = pay.check(2025, java.time.LocalDate.of(2026, 12, 3))!!
+        assertTrue(check.partYear)
+        assertTrue("refund ${check.refund}", check.refund > 5_000)
+        ActivityScenario.launch(PayActivity::class.java).use {
+            waitUntilDisplayed(R.id.payColumn)
+            onView(withText(containsString("Tax refund check 2025"))).perform(androidx.test.espresso.action.ViewActions.scrollTo())
+            onView(withText(containsString("You may get back"))).perform(androidx.test.espresso.action.ViewActions.scrollTo())
+            onView(withText(containsString("only 6 months"))).check(matches(isDisplayed()))
+        }
+    }
+
+    @Test fun t2_jobScope_extraHoursAndOvertime() {
+        val st = SettingsStore(ctx)
+        st.saveProfile(st.profile.copy(jobScope = 50, hourlyRate = 60.0))
+        val today = java.time.LocalDate.now()
+        val start = today.atStartOfDay().minusDays(0).toEpochMillis() + 7 * hour
+        store.put(WorkSession(0, start - 24 * hour, start - 24 * hour + 11 * hour))
+        val b = PayCalc.forMonth(store.all(), st.load(), st.profile, YearMonth.now())
+        if (YearMonth.from(today.minusDays(1)) == YearMonth.now() && today.minusDays(1).dayOfWeek.value != st.profile.restDay) {
+            assertTrue(b.overtimeMs > 0)
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_MONTH, false) }
+            waitUntilDisplayed(R.id.monthHeatmap)
+            sc.onActivity { a -> assertEquals(View.VISIBLE, a.findViewById<View>(R.id.earningsText).visibility) }
+        }
+    }
+
+    @Test fun t3_protectedBackup_needsThePassword() {
+        store.put(WorkSession(0, System.currentTimeMillis() - 5 * hour, System.currentTimeMillis() - hour, note = "secret"))
+        BackupPassword.set(ctx, "correct horse")
+        assertEquals("correct horse", BackupPassword.get(ctx))
+        val bytes = DataBackup.backupBytes(ctx)
+        assertTrue(CryptoBox.isEncrypted(bytes))
+        assertFalse(String(bytes, Charsets.ISO_8859_1).contains("secret"))
+        assertNull(CryptoBox.decrypt(bytes, "wrong"))
+        val back = DataBackup.parse(String(CryptoBox.decrypt(bytes, "correct horse")!!, Charsets.UTF_8))
+        assertEquals("secret", back.sessions.single().note)
+        // reading a protected file without the saved password asks for it
+        val f = File(ctx.cacheDir, "protected.json").apply { writeBytes(bytes) }
+        BackupPassword.set(ctx, null)
+        try {
+            DataBackup.read(ctx, android.net.Uri.fromFile(f))
+            throw AssertionError("should need the password")
+        } catch (e: DataBackup.NeedPassword) {
+            assertFalse(e.wrong)
+        }
+        assertEquals(1, DataBackup.read(ctx, android.net.Uri.fromFile(f), "correct horse").sessions.size)
+        f.delete()
+    }
+
+    @Test fun t4_import_csv_addsOnlyNewEntries() {
+        val day = java.time.LocalDate.now().minusDays(3)
+        val d = "%02d/%02d/%d".format(day.dayOfMonth, day.monthValue, day.year)
+        val f = File(ctx.cacheDir, "hours.csv").apply { writeText("Date,Check in,Check out,Note\n$d,08:00,16:00,From the old app\n$d,17:00,19:00,\n") }
+        val r = Importer.read(ctx, android.net.Uri.fromFile(f))
+        assertEquals(2, r.sessions.size)
+        assertEquals(2, Importer.apply(ctx, r))
+        assertEquals(0, Importer.apply(ctx, r))                       // twice: nothing new
+        assertEquals("From the old app", store.all().first { it.note != null }.note)
+        f.delete()
+    }
+
+    @Test fun t5_smartReminders_learnTheUsualStart() {
+        val today = java.time.LocalDate.now()
+        for (w in 1..4) {
+            val d = today.minusWeeks(w.toLong())
+            store.put(WorkSession(0, d.atTime(8, 10).toEpochMillis(), d.atTime(17, 0).toEpochMillis()))
+        }
+        val (start, end) = SmartReminders.usual(store.all(), today.dayOfWeek, today)
+        assertEquals(LocalTime.of(8, 10), start)
+        assertEquals(LocalTime.of(17, 0), end)
+        val st = SettingsStore(ctx)
+        st.saveProfile(st.profile.copy(smartReminders = true))
+        SmartReminders.reschedule(ctx)                                   // must not crash, with or without a due reminder
+    }
+
+    @Test fun t6_yearSheet_andSettingsPage() {
+        store.put(WorkSession(0, System.currentTimeMillis() - 30 * hour, System.currentTimeMillis() - 22 * hour))
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(MainActivity.PAGE_MONTH, false) }
+            waitUntilDisplayed(R.id.yearButton)
+            onView(withId(R.id.yearButton)).perform(click())
+            onView(withText(containsString("Work days"))).check(matches(isDisplayed()))
+            Espresso.pressBack()
+        }
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            onView(withId(R.id.scopeInput)).perform(androidx.test.espresso.action.ViewActions.scrollTo(),
+                androidx.test.espresso.action.ViewActions.replaceText("80"))
+            assertEquals(80, SettingsStore(ctx).profile.jobScope)
+            assertEquals((42 * 0.8 * 60).toInt(), SettingsStore(ctx).load().weeklyTargetMinutes)
+            onView(withId(R.id.lockSwitch)).perform(androidx.test.espresso.action.ViewActions.scrollTo())
+            onView(withId(R.id.importButton)).perform(androidx.test.espresso.action.ViewActions.scrollTo()).check(matches(isDisplayed()))
+        }
+    }
+
     @Test fun z_seedDemoDataAndExportLastMonth() {
         val prev = YearMonth.now().minusMonths(1)
         var d = prev.atDay(1)
@@ -1002,5 +1110,32 @@ class WorkLogDeviceTest {
         store.checkIn(now - 2 * hour)
 
         ReportExporter.export(ctx, prev, store.sessionsIn(prev))
+    }
+
+    /** A view action that does nothing: performing it runs the accessibility checks on the whole screen. */
+    private val look = object : androidx.test.espresso.ViewAction {
+        override fun getConstraints(): org.hamcrest.Matcher<View> = isDisplayed()
+        override fun getDescription() = "accessibility check"
+        override fun perform(uiController: androidx.test.espresso.UiController, view: View) {}
+    }
+
+    /** Runs last (the checks stay on once enabled): touch targets, labels and text contrast on every page. */
+    @Test fun zz_accessibility_everyPage() {
+        androidx.test.espresso.accessibility.AccessibilityChecks.enable().setRunChecksFromRootView(true)
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            waitUntilDisplayed(R.id.mainButton)
+            onView(withId(R.id.pager)).perform(look)
+            for (page in listOf(MainActivity.PAGE_WEEK, MainActivity.PAGE_MONTH, MainActivity.PAGE_ENTRIES)) {
+                sc.onActivity { it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager).setCurrentItem(page, false) }
+                Thread.sleep(400)
+                onView(withId(R.id.pager)).perform(look)
+            }
+        }
+        ActivityScenario.launch(SettingsActivity::class.java).use {
+            onView(withId(R.id.settingsScroll)).perform(look)
+        }
+        ActivityScenario.launch(PayActivity::class.java).use {
+            onView(withId(R.id.payScroll)).perform(look)
+        }
     }
 }

@@ -19,8 +19,8 @@ android {
         applicationId = "io.github.on404.worklog"
         minSdk = 30         // Wear OS 3
         targetSdk = 36
-        versionCode = 300015
-        versionName = "3.3.1"
+        versionCode = 300016
+        versionName = "3.4"
     }
 
     signingConfigs {
@@ -72,5 +72,6 @@ dependencies {
     implementation("androidx.wear.tiles:tiles:1.6.0")
     implementation("androidx.wear.protolayout:protolayout:1.4.0")
     implementation("androidx.concurrent:concurrent-futures:1.2.0")
+    implementation("androidx.wear.watchface:watchface-complications-data-source:1.2.1")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
 }

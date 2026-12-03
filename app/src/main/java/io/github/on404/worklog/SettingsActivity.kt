@@ -16,6 +16,7 @@ import com.google.android.material.snackbar.Snackbar
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var root: View
+    private val lock = AppLock(this)
     private val ui = SettingsUi(this, { msg, action, onAction -> snack(msg, action, onAction) }) {
         AppSync.onDataChanged(applicationContext)
     }
@@ -44,8 +45,19 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        lock.onStart()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        lock.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
+        lock.onResume()
         ui.onResume()
         if (AutoCheckIn.isEnabled(this)) AutoCheckIn.register(applicationContext)
     }

@@ -27,12 +27,22 @@ object DataBackup {
 
     fun fileName(today: LocalDate = LocalDate.now()) = "worklog-backup-$today.json"
 
-    class Contents(val sessions: List<WorkSession>, val settings: GoalSettings?, val skipped: Int, val profile: Profile? = null)
+    class Contents(
+        val sessions: List<WorkSession>, val settings: GoalSettings?, val skipped: Int, val profile: Profile? = null,
+        /** Payslip numbers and tax-year answers (not the payslip pictures). */
+        val payslips: Pair<List<Payslip>, Map<Int, TaxYear>>? = null
+    )
+
+    /** The file is protected with a password and none (or a wrong one) was given. */
+    class NeedPassword(val wrong: Boolean) : Exception()
 
     /** The reason a file could not be read, shown to the user. */
     class BadBackup(val reason: Int) : Exception()
 
-    fun toJson(sessions: List<WorkSession>, settings: GoalSettings, profile: Profile? = null): String {
+    fun toJson(
+        sessions: List<WorkSession>, settings: GoalSettings, profile: Profile? = null,
+        payslips: Pair<List<Payslip>, Map<Int, TaxYear>>? = null
+    ): String {
         val list = JSONArray()
         sessions.sortedBy { it.time }.forEach { s ->
             list.put(JSONObject().apply {
@@ -65,8 +75,19 @@ object DataBackup {
                     put("jobs", JSONArray().apply {
                         p.jobs.forEach { j -> put(JSONObject().apply { put("id", j.id); put("name", j.name); put("rate", j.hourlyRate) }) }
                     })
+                    put("jobScope", p.jobScope)
+                    put("fullWeekHours", p.fullWeekHours)
+                    put("dayLimitHours", p.dayLimitHours)
+                    put("restDay", p.restDay)
+                    put("travelFare", p.travelFare)
+                    put("vacationPerYear", p.vacationPerYear)
+                    put("sickPerMonth", p.sickPerMonth)
+                    put("leaveFrom", p.leaveFrom)
+                    put("vacationStart", p.vacationStart)
+                    put("sickStart", p.sickStart)
                 })
             }
+            payslips?.let { put("pay", PayslipStore.toJson(it.first, it.second)) }
             put("sessions", list)
         }.toString(1)
     }
@@ -130,7 +151,8 @@ object DataBackup {
             } else skipped++
         }
         return Contents(sessions, root.optJSONObject("settings")?.let(::parseSettings), skipped,
-            root.optJSONObject("profile")?.let(::parseProfile))
+            root.optJSONObject("profile")?.let(::parseProfile),
+            root.optJSONObject("pay")?.let { runCatching { PayslipStore.parse(it) }.getOrNull() })
     }
 
     private fun parseSettings(o: JSONObject): GoalSettings? {
@@ -158,22 +180,44 @@ object DataBackup {
             Job(id, j.optString("name", "").take(40), j.optDouble("rate", 0.0).takeIf { it.isFinite() && it in 0.0..100000.0 } ?: 0.0)
         }.take(20)
         val rate = o.optDouble("hourlyRate", 0.0)
+        fun num(key: String, def: Double, range: ClosedFloatingPointRange<Double>) =
+            o.optDouble(key, def).takeIf { it.isFinite() && it in range } ?: def
+        val d = Profile()
         return Profile(
             name = o.optString("name", "").take(80),
             employer = o.optString("employer", "").take(80),
             hourlyRate = if (rate.isFinite() && rate in 0.0..100000.0) rate else 0.0,
             weeklyTotals = o.optBoolean("weeklyTotals", false),
-            jobs = list
+            jobs = list,
+            jobScope = o.optInt("jobScope", 100).coerceIn(1, 100),
+            fullWeekHours = num("fullWeekHours", d.fullWeekHours, 1.0..80.0),
+            dayLimitHours = num("dayLimitHours", d.dayLimitHours, 1.0..16.0),
+            restDay = o.optInt("restDay", d.restDay).coerceIn(1, 7),
+            travelFare = num("travelFare", 0.0, 0.0..1000.0),
+            vacationPerYear = num("vacationPerYear", 0.0, 0.0..60.0),
+            sickPerMonth = num("sickPerMonth", d.sickPerMonth, 0.0..5.0),
+            leaveFrom = o.optString("leaveFrom", "").takeIf { runCatching { LocalDate.parse(it) }.isSuccess } ?: "",
+            vacationStart = num("vacationStart", 0.0, -365.0..365.0),
+            sickStart = num("sickStart", 0.0, -365.0..365.0)
         )
     }
 
+    /** Everything as backup bytes; protected with the backup password when one is set. */
+    fun backupBytes(context: Context): ByteArray {
+        val pay = PayslipStore(context)
+        val json = toJson(WorkStore(context).all(), SettingsStore(context).load(), SettingsStore(context).profile, pay.all() to pay.years())
+        val password = BackupPassword.get(context)
+        return if (password.isNullOrEmpty()) json.toByteArray() else CryptoBox.encrypt(json.toByteArray(), password)
+    }
+
     fun write(context: Context, uri: Uri) {
-        val json = toJson(WorkStore(context).all(), SettingsStore(context).load(), SettingsStore(context).profile)
-        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray()) }
+        val bytes = backupBytes(context)
+        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
             ?: throw IllegalStateException("Could not write the file")
     }
 
-    fun read(context: Context, uri: Uri): Contents {
+    /** Reads a backup; a protected one needs [password] (or the saved backup password). */
+    fun read(context: Context, uri: Uri, password: String? = null): Contents {
         val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
             val buf = java.io.ByteArrayOutputStream()
             val chunk = ByteArray(64 * 1024)
@@ -185,6 +229,11 @@ object DataBackup {
             }
             buf.toByteArray()
         } ?: throw BadBackup(R.string.backup_err_not_backup)
+        if (CryptoBox.isEncrypted(bytes)) {
+            val pw = password ?: BackupPassword.get(context) ?: throw NeedPassword(wrong = false)
+            val plain = CryptoBox.decrypt(bytes, pw) ?: throw NeedPassword(wrong = password != null)
+            return parse(String(plain, Charsets.UTF_8))
+        }
         return parse(String(bytes, Charsets.UTF_8))
     }
 
@@ -215,13 +264,25 @@ object DataBackup {
     fun apply(context: Context, contents: Contents, replace: Boolean): Int {
         saveUndo(context)
         val store = WorkStore(context)
+        contents.payslips?.let { (slips, years) ->
+            val pay = PayslipStore(context)
+            if (replace) pay.replaceAll(slips.map { it.copy(file = "") }, years)
+            else {
+                val have = pay.all().map { Triple(it.year, it.month, it.employer.trim().lowercase()) }.toSet()
+                slips.filter { Triple(it.year, it.month, it.employer.trim().lowercase()) !in have }.forEach { pay.put(it.copy(id = 0, file = "")) }
+                years.values.forEach { y -> if (y.year !in pay.years()) pay.putYear(y) }
+            }
+        }
         return if (replace) {
             store.replaceAll(contents.sessions)
             contents.settings?.let { SettingsStore(context).save(it) }
             contents.profile?.let { p ->
                 val store = SettingsStore(context)
                 store.saveProfile(store.profile.copy(name = p.name, employer = p.employer, hourlyRate = p.hourlyRate,
-                    weeklyTotals = p.weeklyTotals, jobs = p.jobs))
+                    weeklyTotals = p.weeklyTotals, jobs = p.jobs, jobScope = p.jobScope, fullWeekHours = p.fullWeekHours,
+                    dayLimitHours = p.dayLimitHours, restDay = p.restDay, travelFare = p.travelFare,
+                    vacationPerYear = p.vacationPerYear, sickPerMonth = p.sickPerMonth, leaveFrom = p.leaveFrom,
+                    vacationStart = p.vacationStart, sickStart = p.sickStart))
             }
             contents.sessions.size
         } else {

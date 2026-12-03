@@ -144,6 +144,7 @@ class MainActivity : AppCompatActivity() {
     }
     private val entriesList = EntriesList(this) { editor.edit(it) }
     private val reportUi = ReportUi(this, { snack(it) }) { refreshBanner() }
+    private val lock = AppLock(this)
 
     /** The colour choice this screen was built with (changed in Settings: rebuild with the new one). */
     private var builtWithWallpaper = false
@@ -214,6 +215,8 @@ class MainActivity : AppCompatActivity() {
         mainButton.setOnClickListener { onMainButton() }
         mainButton.setOnLongClickListener { onMainButtonLongPress(); true }
         prevMonth.setOnClickListener { showPreviousMonth() }
+        view<View>(R.id.yearButton).setOnClickListener { YearSheet(this).show(shownMonth.year) }
+        earningsText.setOnClickListener { startActivity(Intent(this, PayActivity::class.java)) }
         nextMonth.setOnClickListener { showNextMonth() }
         entriesPrev.setOnClickListener { showPreviousMonth() }
         entriesNext.setOnClickListener { showNextMonth() }
@@ -477,8 +480,14 @@ class MainActivity : AppCompatActivity() {
         outState.putString(KEY_MONTH, shownMonth.toString())
     }
 
+    override fun onStart() {
+        super.onStart()
+        lock.onStart()
+    }
+
     override fun onResume() {
         super.onResume()
+        lock.onResume()
         if (Look.isOn(this) != builtWithWallpaper) {
             recreate()
             return
@@ -497,6 +506,11 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(ticker)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        lock.onStop()
     }
 
     // ---------------- Check in / out ----------------
@@ -828,17 +842,23 @@ class MainActivity : AppCompatActivity() {
         editor.add(day, profile.currentJob)
 
     /** Pay and overtime for the month (only when an hourly rate is set). Never in the report. */
-    private fun bindEarnings(list: List<WorkSession>) {
+    /**
+     * Pay, overtime and job scope for the month (app only). Shown when there is something to say:
+     * an hourly rate, part-time, overtime, travel or leave balances. Tap: the Pay & tax page.
+     */
+    private fun bindEarnings(@Suppress("UNUSED_PARAMETER") list: List<WorkSession>) {
+        val b = PayCalc.forMonth(sessions, settings, profile, shownMonth)
         val hasRate = profile.hourlyRate > 0 || profile.jobs.any { it.hourlyRate > 0 }
-        if (!hasRate) {
-            earningsText.visibility = View.GONE
-            return
+        val lines = mutableListOf<String>()
+        if (hasRate) lines += getString(R.string.earnings, Money.format(Math.round(b.pay).toDouble(), locale))
+        if (b.overtimeMs >= 60_000) lines += getString(R.string.month_overtime, formatDuration(b.ot125Ms + b.rest175Ms), formatDuration(b.ot150Ms + b.rest200Ms))
+        if (profile.jobScope < 100) b.actualScope?.let { lines += getString(R.string.pay_scope, it, profile.jobScope) }
+        if (profile.travelFare > 0 && b.workDays > 0) lines += getString(R.string.pay_travel, b.workDays, Money.format(PayCalc.travel(b, profile), locale))
+        if (shownMonth == YearMonth.now()) Leave.balance(settings, profile)?.let { l ->
+            lines += getString(R.string.leave_line, Money.format(Math.round(l.vacation * 10) / 10.0, locale), Money.format(Math.round(l.sick * 10) / 10.0, locale))
         }
-        val m = computeMonth(sessions, settings, shownMonth, LocalDateTime.now())
-        val pay = Money.format(earnings(list, profile), locale)
-        earningsText.text = if (m.extraMillis >= 60_000) getString(R.string.earnings_overtime, pay, formatDuration(m.extraMillis))
-        else getString(R.string.earnings, pay)
-        earningsText.visibility = View.VISIBLE
+        earningsText.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
+        earningsText.text = lines.joinToString("\n")
     }
 
     /** Tap a calendar day: add an entry, or mark it as vacation, sick or a holiday. */

@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Re-set the goal alarm after the phone restarts -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Android 16+: the running time as a "Live Update" chip in the status bar -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- Optional auto check-in by location (off unless the user turns it on in Settings) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -48,6 +50,13 @@
             android:label="@string/settings"
             android:parentActivityName=".MainActivity"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <!-- Pay & tax: hours by pay rules, payslips, the tax refund check -->
+        <activity
+            android:name=".PayActivity"
+            android:exported="false"
+            android:label="@string/pay_tax_title"
+            android:parentActivityName=".MainActivity" />
 
         <!-- "Check in / out" app-icon shortcut: not exported, only the launcher's shortcut can start it -->
         <activity

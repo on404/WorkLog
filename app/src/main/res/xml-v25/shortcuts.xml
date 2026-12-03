@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Long-press the app icon (Android 7.1+) -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Voice: "Hey Google, open check in on WorkLog" (Google Assistant App Actions) -->
+    <capability android:name="actions.intent.OPEN_APP_FEATURE">
+        <intent
+            android:action="io.github.on404.worklog.action.SHORTCUT_TOGGLE"
+            android:targetClass="io.github.on404.worklog.ShortcutActivity"
+            android:targetPackage="io.github.on404.worklog">
+            <parameter
+                android:name="feature"
+                android:key="feature" />
+        </intent>
+    </capability>
+
     <shortcut
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_toggle"
@@ -11,6 +23,11 @@
             android:action="io.github.on404.worklog.action.SHORTCUT_TOGGLE"
             android:targetClass="io.github.on404.worklog.ShortcutActivity"
             android:targetPackage="io.github.on404.worklog" />
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="@array/voice_toggle" />
+        </capability-binding>
     </shortcut>
     <shortcut
         android:enabled="true"

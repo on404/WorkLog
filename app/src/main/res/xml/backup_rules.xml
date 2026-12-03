@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 6-11 device backup: entries and settings yes, the workplace location never -->
+<!-- Android 6-11 device backup: entries and settings yes; the workplace location, payslips and the backup password never -->
 <full-backup-content>
     <exclude domain="sharedpref" path="auto_check_in.xml" />
+    <exclude domain="sharedpref" path="privacy.xml" />
+    <exclude domain="file" path="payslips/" />
+    <exclude domain="file" path="payslips.json" />
 </full-backup-content>

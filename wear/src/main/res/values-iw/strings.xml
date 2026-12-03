@@ -11,4 +11,6 @@
     <string name="open_phone">פתחו את WorkLog בטלפון פעם אחת</string>
     <string name="no_phone">הטלפון לא מחובר</string>
     <string name="sent">נשלח לטלפון</string>
+    <string name="complication_title">היום</string>
+    <string name="complication_desc">WorkLog: שעות היום</string>
 </resources>

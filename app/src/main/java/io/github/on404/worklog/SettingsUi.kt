@@ -72,6 +72,11 @@ class SettingsUi(
             refreshAll?.invoke()
         }
 
+    private val importPicker =
+        activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) importFrom(uri)
+        }
+
     private val foregroundLocation =
         activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
             if (result[Manifest.permission.ACCESS_FINE_LOCATION] == true) continueLocationSetup()
@@ -240,6 +245,103 @@ class SettingsUi(
         }
         v.findViewById<View>(R.id.jobsButton).setOnClickListener { openJobs { refreshAll?.invoke() } }
 
+        // ---- pay rules: job scope, overtime, rest day, travel ----
+        val scope = v.findViewById<TextInputEditText>(R.id.scopeInput)
+        val scopeHint = v.findViewById<TextView>(R.id.scopeHint)
+        val fullWeek = v.findViewById<TextInputEditText>(R.id.fullWeekInput)
+        val dayLimit = v.findViewById<TextInputEditText>(R.id.dayLimitInput)
+        val fare = v.findViewById<TextInputEditText>(R.id.fareInput)
+        val rest = v.findViewById<MaterialButtonToggleGroup>(R.id.restDayGroup)
+        scope.setText(p0.jobScope.toString())
+        fullWeek.setText(plain(p0.fullWeekHours))
+        dayLimit.setText(plain(p0.dayLimitHours))
+        if (p0.travelFare > 0) fare.setText(plain(p0.travelFare))
+        v.findViewById<Button>(R.id.restFri).text = DayOfWeek.FRIDAY.getDisplayName(TextStyle.SHORT, locale)
+        v.findViewById<Button>(R.id.restSat).text = DayOfWeek.SATURDAY.getDisplayName(TextStyle.SHORT, locale)
+        v.findViewById<Button>(R.id.restSun).text = DayOfWeek.SUNDAY.getDisplayName(TextStyle.SHORT, locale)
+        rest.check(when (p0.restDay) { 5 -> R.id.restFri; 7 -> R.id.restSun; else -> R.id.restSat })
+        fun scopeText() {
+            val p = settingsStore.profile
+            scopeHint.text = activity.getString(R.string.settings_scope_hint, plain(p.fullWeekHours), plain(p.fullWeekHours * p.jobScope / 100.0))
+        }
+        scopeText()
+        fun dbl(t: CharSequence?) = t?.toString()?.replace(',', '.')?.toDoubleOrNull()
+        scope.doAfterTextChanged { t ->
+            val n = t?.toString()?.toIntOrNull() ?: return@doAfterTextChanged
+            if (n !in 1..100) return@doAfterTextChanged
+            val before = settingsStore.profile.jobScope
+            saveProfile { it.copy(jobScope = n) }
+            // the week's hours follow the job scope (they can still be changed by hand)
+            if (n != before) hours.setText(plain(Math.round(settingsStore.profile.fullWeekHours * n / 100.0 * 10) / 10.0))
+            scopeText()
+        }
+        fullWeek.doAfterTextChanged { t -> dbl(t)?.takeIf { it in 1.0..80.0 }?.let { w -> saveProfile { it.copy(fullWeekHours = w) }; scopeText() } }
+        dayLimit.doAfterTextChanged { t -> dbl(t)?.takeIf { it in 1.0..16.0 }?.let { d -> saveProfile { it.copy(dayLimitHours = d) } } }
+        fare.doAfterTextChanged { t -> (dbl(t) ?: 0.0).takeIf { it in 0.0..1000.0 }?.let { f -> saveProfile { it.copy(travelFare = f) } } }
+        rest.addOnButtonCheckedListener { _, id, on ->
+            if (on) saveProfile { it.copy(restDay = when (id) { R.id.restFri -> 5; R.id.restSun -> 7; else -> 6 }) }
+        }
+        v.findViewById<View>(R.id.payTaxButton).setOnClickListener { activity.startActivity(Intent(activity, PayActivity::class.java)) }
+
+        // ---- vacation and sick days ----
+        val vacYear = v.findViewById<TextInputEditText>(R.id.vacYearInput)
+        val vacStart = v.findViewById<TextInputEditText>(R.id.vacStartInput)
+        val sickStart = v.findViewById<TextInputEditText>(R.id.sickStartInput)
+        val leaveFrom = v.findViewById<MaterialButton>(R.id.leaveFromButton)
+        val leaveStatus = v.findViewById<TextView>(R.id.leaveStatus)
+        if (p0.vacationPerYear > 0) vacYear.setText(plain(p0.vacationPerYear))
+        if (p0.vacationStart != 0.0) vacStart.setText(plain(p0.vacationStart))
+        if (p0.sickStart != 0.0) sickStart.setText(plain(p0.sickStart))
+        fun leaveText() {
+            val p = settingsStore.profile
+            val from = runCatching { java.time.LocalDate.parse(p.leaveFrom) }.getOrNull()
+            leaveFrom.text = if (from == null) activity.getString(R.string.settings_leave_from)
+            else activity.getString(R.string.settings_leave_from_date, from.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)))
+            val b = Leave.balance(settingsStore.load(), p)
+            leaveStatus.visibility = if (b == null) View.GONE else View.VISIBLE
+            if (b != null) leaveStatus.text = activity.getString(R.string.leave_line, Money.format(Math.round(b.vacation * 10) / 10.0, locale), Money.format(Math.round(b.sick * 10) / 10.0, locale))
+        }
+        leaveText()
+        vacYear.doAfterTextChanged { t -> (dbl(t) ?: 0.0).takeIf { it in 0.0..60.0 }?.let { d -> saveProfile { it.copy(vacationPerYear = d) }; leaveText() } }
+        vacStart.doAfterTextChanged { t -> (dbl(t) ?: 0.0).takeIf { it in -365.0..365.0 }?.let { d -> saveProfile { it.copy(vacationStart = d) }; leaveText() } }
+        sickStart.doAfterTextChanged { t -> (dbl(t) ?: 0.0).takeIf { it in -365.0..365.0 }?.let { d -> saveProfile { it.copy(sickStart = d) }; leaveText() } }
+        leaveFrom.setOnClickListener {
+            val cur = runCatching { java.time.LocalDate.parse(settingsStore.profile.leaveFrom) }.getOrNull() ?: java.time.LocalDate.now()
+            android.app.DatePickerDialog(activity, { _, y, m, d ->
+                saveProfile { it.copy(leaveFrom = java.time.LocalDate.of(y, m + 1, d).toString()) }
+                if (settingsStore.profile.vacationPerYear <= 0) vacYear.setText(if (settingsStore.load().workDaysPerWeek == 6) "14" else "12")
+                leaveText()
+            }, cur.year, cur.monthValue - 1, cur.dayOfMonth).apply { datePicker.maxDate = System.currentTimeMillis() }.show()
+        }
+
+        // ---- smart reminders, privacy, import ----
+        val smart = v.findViewById<MaterialSwitch>(R.id.smartSwitch)
+        smart.isChecked = p0.smartReminders
+        smart.setOnCheckedChangeListener { _, on ->
+            saveProfile { it.copy(smartReminders = on) }
+            SmartReminders.reschedule(activity.applicationContext)
+            if (on) askNotificationPermissionIfNeeded(true)
+        }
+        val lockSwitch = v.findViewById<MaterialSwitch>(R.id.lockSwitch)
+        lockSwitch.isChecked = p0.appLock
+        lockSwitch.setOnCheckedChangeListener { sw, on ->
+            if (on && !AppLock.canLock(activity)) {
+                sw.isChecked = false
+                snack(activity.getString(R.string.lock_needs_screen_lock), null, null)
+                return@setOnCheckedChangeListener
+            }
+            saveProfile { it.copy(appLock = on) }
+        }
+        v.findViewById<View>(R.id.backupPasswordButton).setOnClickListener { editBackupPassword { refreshAll?.invoke() } }
+        v.findViewById<View>(R.id.importButton).setOnClickListener {
+            try {
+                importPicker.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream"))
+            } catch (e: android.content.ActivityNotFoundException) {
+                snack(activity.getString(R.string.import_failed), null, null)
+            }
+        }
+
         // ---- automatic, battery, data ----
         v.findViewById<View>(R.id.autoButton).setOnClickListener { openLocationDialog { refreshAll?.invoke() } }
         v.findViewById<View>(R.id.batteryButton).setOnClickListener {
@@ -294,6 +396,9 @@ class SettingsUi(
             if (autoBackup.isChecked != on) autoBackup.isChecked = on
             v.findViewById<View>(R.id.backupNowButton).visibility = if (on) View.VISIBLE else View.GONE
             v.findViewById<TextView>(R.id.autoBackupStatus).text = AutoBackup.status(activity)
+            v.findViewById<TextView>(R.id.backupPasswordStatus).setText(
+                if (BackupPassword.isSet(activity)) R.string.backup_password_on else R.string.backup_password_off
+            )
         }
         refreshAll?.invoke()
     }
@@ -412,9 +517,11 @@ class SettingsUi(
         }
     }
 
-    private fun readBackup(uri: Uri) {
+    private fun readBackup(uri: Uri, password: String? = null) {
         val contents = try {
-            DataBackup.read(activity, uri)
+            DataBackup.read(activity, uri, password)
+        } catch (e: DataBackup.NeedPassword) {
+            return askBackupPassword(e.wrong) { readBackup(uri, it) }
         } catch (e: DataBackup.BadBackup) {
             return snack(activity.getString(e.reason), null, null)
         } catch (e: Exception) {
@@ -445,6 +552,81 @@ class SettingsUi(
                 snack(activity.getString(R.string.restore_undone), null, null)
             }
         }
+    }
+
+    // ---------------- backup password and import ----------------
+
+    private fun passwordField(hint: Int) = TextInputEditText(activity).apply {
+        this.hint = activity.getString(hint)
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+    }
+
+    private fun askBackupPassword(wrong: Boolean, then: (String) -> Unit) {
+        val input = passwordField(R.string.backup_password)
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.backup_password_needed)
+            .setMessage(if (wrong) R.string.backup_password_wrong else R.string.backup_password_needed_msg)
+            .setView(LinearLayout(activity).apply { setPadding(dp(24), 0, dp(24), 0); addView(input) })
+            .setPositiveButton(R.string.restore) { _, _ -> then(input.text.toString()) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /** Set, change or remove the password that protects backup files (also the weekly ones). */
+    private fun editBackupPassword(done: () -> Unit) {
+        val box = column()
+        box.addView(hint(R.string.backup_password_explain))
+        val a = passwordField(R.string.backup_password)
+        val b = passwordField(R.string.backup_password_again)
+        box.addView(a)
+        box.addView(b)
+        val d = MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.settings_backup_password)
+            .setView(box)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
+            .apply { if (BackupPassword.isSet(activity)) setNeutralButton(R.string.backup_password_remove) { _, _ -> BackupPassword.set(activity, null); done() } }
+            .create()
+        d.setOnShowListener {
+            d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pw = a.text.toString()
+                when {
+                    pw.length < 6 -> a.error = activity.getString(R.string.backup_password_short)
+                    pw != b.text.toString() -> b.error = activity.getString(R.string.backup_password_mismatch)
+                    else -> {
+                        BackupPassword.set(activity, pw)
+                        d.dismiss()
+                        snack(activity.getString(R.string.backup_password_saved), null, null)
+                        done()
+                    }
+                }
+            }
+        }
+        d.show()
+    }
+
+    private fun importFrom(uri: Uri) {
+        val r = try {
+            Importer.read(activity, uri)
+        } catch (e: Exception) {
+            return snack(activity.getString(R.string.import_failed), null, null)
+        }
+        if (r.sessions.isEmpty()) return snack(activity.getString(R.string.import_failed), null, null)
+        var msg = activity.resources.getQuantityString(R.plurals.import_found, r.sessions.size, r.sessions.size)
+        if (r.skipped > 0) msg += "\n" + activity.resources.getQuantityString(R.plurals.restore_skipped, r.skipped, r.skipped)
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.import_title)
+            .setMessage(msg)
+            .setPositiveButton(R.string.import_add) { _, _ ->
+                DataBackup.saveUndo(activity)
+                val n = Importer.apply(activity, r)
+                onChanged()
+                snack(activity.resources.getQuantityString(R.plurals.import_done, n, n), activity.getString(R.string.undo)) {
+                    if (DataBackup.undoRestore(activity)) onChanged()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     // ---------------- auto check-in: workplaces and their zones ----------------
