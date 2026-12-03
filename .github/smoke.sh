@@ -40,7 +40,11 @@ tap_bounds() {
 tap_id() { for _ in 1 2 3; do tap_bounds "$(node "$1")" && return 0; sleep 1; done; return 1; }
 tap_text() { for _ in 1 2 3; do tap_bounds "$(ui | grep -F "text=\"$1\"" | head -1)" && return 0; sleep 1; done; return 1; }
 check() {
-  if eval "$2"; then echo "PASS  $1" >> "$R"; else echo "FAIL  $1" >> "$R"; FAILED=1; fi
+  if eval "$2"; then echo "PASS  $1" >> "$R"; else
+    echo "FAIL  $1" >> "$R"; FAILED=1
+    # a picture of the screen at the moment it failed
+    adb exec-out screencap -p > "$(dirname "$R")/fail_$(echo "$1" | tr -c 'a-zA-Z0-9' _ | cut -c1-40).png" 2>/dev/null || true
+  fi
 }
 # Checked in or out? While checked in the app shows its "At work" notification (id 43).
 # (The screen dump can't be used on the main page then: the live timer changes it every second.)
