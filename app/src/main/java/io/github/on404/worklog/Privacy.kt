@@ -22,9 +22,7 @@ import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
-import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
@@ -38,11 +36,19 @@ object CryptoBox {
 
     fun isEncrypted(bytes: ByteArray) = bytes.size > MAGIC.size + 28 && bytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
 
+    /** PBKDF2-HMAC-SHA256 (written out: Android 6 and 7 don't offer it ready-made). */
     private fun key(password: String, salt: ByteArray): SecretKey {
-        val spec = PBEKeySpec(password.toCharArray(), salt, ROUNDS, 256)
-        val raw = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-        spec.clearPassword()
-        return SecretKeySpec(raw, "AES")
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(password.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+        mac.update(salt)
+        mac.update(byteArrayOf(0, 0, 0, 1))                 // block 1 gives the 32 bytes we need
+        var u = mac.doFinal()
+        val out = u.copyOf()
+        repeat(ROUNDS - 1) {
+            u = mac.doFinal(u)
+            for (i in out.indices) out[i] = (out[i].toInt() xor u[i].toInt()).toByte()
+        }
+        return SecretKeySpec(out, "AES")
     }
 
     fun encrypt(plain: ByteArray, password: String): ByteArray {
