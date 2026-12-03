@@ -19,8 +19,8 @@ android {
         applicationId = "io.github.on404.worklog"
         minSdk = 30         // Wear OS 3
         targetSdk = 36
-        versionCode = 300014
-        versionName = "3.3"
+        versionCode = 300015
+        versionName = "3.3.1"
     }
 
     signingConfigs {
