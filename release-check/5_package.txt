@@ -1,0 +1,4 @@
+    versionCode=20 minSdk=23 targetSdk=37
+    versionName=3.7
+    signatures=PackageSignatures{3e1e676 version:2, signatures:[186de5fb], past signatures:[]}
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE ]
