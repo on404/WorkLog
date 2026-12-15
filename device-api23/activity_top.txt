@@ -1,0 +1,146 @@
+TASK null id=46
+  ACTIVITY io.github.on404.worklog/.MainActivity 3341edd pid=4240
+    Local Activity ff36bac State:
+      mResumed=true mStopped=false mFinished=false
+      mChangingConfigurations=false
+      mCurrentConfig={1.0 310mcc260mnc en_US ldltr sw360dp w360dp h568dp 480dpi nrml port finger -keyb/v/h -nav/h s.7}
+      mLoadersStarted=true
+      Active Fragments in c6acb03:
+        #0: my{aa58a80 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+          mFragmentId=#0 mContainerId=#0 mTag=androidx.lifecycle.LifecycleDispatcher.report_fragment_tag
+          mState=5 mIndex=0 mWho=android:fragment:0 mBackStackNesting=0
+          mAdded=true mRemoving=false mResumed=true mFromLayout=false mInLayout=false
+          mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+          mRetainInstance=false mRetaining=false mUserVisibleHint=true
+          mFragmentManager=FragmentManager{c6acb03 in HostCallbacks{7af28b9}}
+          mHost=android.app.Activity$HostCallbacks@7af28b9
+          Child FragmentManager{c12e4fe in my{aa58a80}}:
+            FragmentManager misc state:
+              mHost=android.app.Activity$HostCallbacks@7af28b9
+              mContainer=android.app.Fragment$1@45145f
+              mParent=my{aa58a80 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+              mCurState=5 mStateSaved=false mDestroyed=false
+      Added Fragments:
+        #0: my{aa58a80 #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+      FragmentManager misc state:
+        mHost=android.app.Activity$HostCallbacks@7af28b9
+        mContainer=android.app.Activity$HostCallbacks@7af28b9
+        mCurState=5 mStateSaved=false mDestroyed=false
+    ViewRoot:
+      mAdded=true mRemoved=false
+      mConsumeBatchedInputScheduled=false
+      mConsumeBatchedInputImmediatelyScheduled=false
+      mPendingInputEventCount=0
+      mProcessInputEventsScheduled=false
+      mTraversalScheduled=false
+      android.view.ViewRootImpl$NativePreImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$ImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$NativePostImeInputStage: mQueueLength=0
+    Choreographer:
+      mFrameScheduled=false
+      mLastFrameTime=391762 (7187 ms ago)
+    View Hierarchy:
+      com.android.internal.policy.PhoneWindow$DecorView{a18ceac V.E...... R....... 0,0-1080,1920}
+        android.widget.LinearLayout{1027684 V.E...... ........ 0,0-1080,1920}
+          android.view.ViewStub{909775 G.E...... ......I. 0,0-0,0 #10203a9 android:id/action_mode_bar_stub}
+          android.widget.FrameLayout{b21aa2 V.E...... ........ 0,0-1080,1920}
+            androidx.appcompat.widget.FitWindowsLinearLayout{b3ee333 V.E...... ........ 0,0-1080,1920 #7f0a0037 app:id/action_bar_root}
+              androidx.appcompat.widget.ViewStubCompat{534530a G.E...... ......I. 0,0-0,0 #7f0a0042 app:id/action_mode_bar_stub}
+              androidx.appcompat.widget.ContentFrameLayout{f7276f0 V.E...... ........ 0,0-1080,1920 #1020002 android:id/content}
+                android.widget.FrameLayout{199f469 V.E...... ........ 0,0-1080,1920 #7f0a0203 app:id/root}
+                  androidx.viewpager2.widget.ViewPager2{93b3eee V.E...... ........ 0,0-1080,1920 #7f0a01cf app:id/pager}
+                    y90{fa0121c VFED..... .F...... 0,0-1080,1920 #1}
+                      androidx.core.widget.NestedScrollView{a546e25 VFED..... ........ 0,0-1080,1920 #7f0a01cc app:id/pageMain}
+                        android.widget.LinearLayout{f6386e4 V.E...... ........ 0,0-1080,1608}
+                          android.widget.LinearLayout{8d2174d V.E...... ........ 0,0-1080,364 #7f0a0115 app:id/header}
+                            android.widget.LinearLayout{d43358b V.E...... ........ 72,130-641,276}
+                              zr{a98aa81 V.ED..... ........ 0,0-569,83 #7f0a0110 app:id/greetingText}
+                              zr{7ba1726 V.ED..... ........ 0,89-459,146 #7f0a00a7 app:id/dateText}
+                            zr{4705668 V.ED..... ........ 641,120-1008,286 #7f0a0092 app:id/clockText}
+                          com.google.android.material.card.MaterialCardView{c50977b G.E...... ......I. 0,0-0,0 #7f0a01f5 app:id/reportBanner}
+                            android.widget.LinearLayout{9a2998 V.E...... ......I. 0,0-0,0}
+                              zr{de035f1 V.ED..... ......ID 0,0-0,0}
+                              zr{24c95d6 V.ED..... ......ID 0,0-0,0 #7f0a006c app:id/bannerText}
+                              com.google.android.material.button.MaterialButton{9c73057 VFED..C.. ......I. 0,0-0,0 #7f0a006b app:id/bannerButton}
+                          android.widget.LinearLayout{71b9202 V.E...... ........ 235,424-845,531}
+                            android.widget.LinearLayout{4d44744 V.E...... ........ 0,0-610,107 #7f0a0269 app:id/statusChip}
+                              android.view.View{4246dbd V.ED..... ........ 42,38-72,68 #7f0a026a app:id/statusDot}
+                              zr{a207fb2 V.ED..C.. ........ 96,24-562,83 #7f0a026b app:id/statusText}
+                            com.google.android.material.button.MaterialButton{eb1402d GFED..C.. ......I. 0,0-0,0 #7f0a007c app:id/breakButton}
+                          android.widget.FrameLayout{cc5f713 V.E...... ........ 0,531-1080,1215 #7f0a007d app:id/buttonBox}
+                            io.github.on404.worklog.BlobView{aad9f67 V.ED..... ........ 0,0-1080,684 #7f0a0075 app:id/blobView}
+                            com.google.android.material.button.MaterialButton{3287114 VFED..CL. ........ 287,89-793,595 #7f0a014d app:id/mainButton}
+                          zr{d442d50 V.ED..... ........ 173,1215-906,1272 #7f0a00db app:id/elapsedText}
+                          android.widget.LinearLayout{7b5db49 V.E...... ........ 60,1308-1020,1608 #7f0a0298 app:id/todayCard}
+                            io.github.on404.worklog.GoalRingView{4b4cc4e V.ED..... ........ 42,42-258,258 #7f0a029d app:id/todayRing}
+                            android.widget.LinearLayout{98ef16f V.E...... ........ 300,59-918,240}
+                              zr{a46ce7c V.ED..... ........ 0,0-618,50 #7f0a029f app:id/todayTitle}
+                              zr{2f7e305 V.ED..... ........ 0,56-618,119 #7f0a029e app:id/todayText}
+                              zr{5955f5a V.ED..... ........ 0,131-618,181 #7f0a029a app:id/todayLeftLine}
+                          zr{2d43962 G.ED..... ......ID 0,0-0,0 #7f0a014b app:id/longPressHint}
+                      android.widget.LinearLayout{5205bfa V.E...... ........ 1080,0-2160,1920 #7f0a01ce app:id/pageWeek}
+                        android.widget.LinearLayout{1a47af3 V.E...... ........ 60,120-1020,288}
+                          android.widget.LinearLayout{b7093b0 V.E...... ........ 0,0-816,168}
+                            zr{60eb229 V.ED..... ........ 0,0-419,118 #7f0a02eb app:id/weekTitle}
+                            zr{34089ae V.ED..... ........ 0,118-458,168 #7f0a02e9 app:id/weekSubtitle}
+                          n4{701d34f VFED..C.. ........ 816,12-960,156 #7f0a0225 app:id/settingsButton}
+                        android.widget.FrameLayout{8433adc V.E...... ........ 60,288-1020,741 #7f0a02e7 app:id/weekRingBox}
+                          com.google.android.material.progressindicator.CircularProgressIndicator{2b747e5 V.ED..... ........ 259,6-700,447 #7f0a02e6 app:id/weekRing}
+                          android.widget.LinearLayout{f92ba V.E...... ........ 287,128-672,325}
+                            zr{b32556b V.ED..... ........ 0,0-385,140 #7f0a02ec app:id/weekWorked}
+                            zr{63728c8 V.ED..... ........ 76,140-309,197 #7f0a02ea app:id/weekTarget}
+                        io.github.on404.worklog.WeekBarsView{6997d61 V.ED..... ........ 60,741-1020,1161 #7f0a02e5 app:id/weekBars}
+                        android.widget.LinearLayout{d942086 V.E...... ........ 60,1203-1020,1447}
+                          android.widget.LinearLayout{79edd47 V.E...... ........ 0,0-462,244}
+                            zr{1fa0974 V.ED..... ........ 48,48-348,147 #7f0a0299 app:id/todayGoalValue}
+                            zr{a0f8e9d V.ED..... ........ 48,147-266,196}
+                          android.widget.LinearLayout{81bf12 V.E...... ........ 498,0-960,244}
+                            zr{96206e3 V.ED..... ........ 48,48-348,147 #7f0a029b app:id/todayLeftValue}
+                            zr{36848e0 V.ED..... ........ 48,147-232,196}
+                        zr{6db7799 V.ED..... ........ 60,1483-1020,1608 #7f0a0102 app:id/forecastText}
+                      android.widget.LinearLayout{82985ab V.E...... ........ 2160,0-3240,1920 #7f0a01cd app:id/pageMonth}
+                        android.widget.LinearLayout{382c7a1 V.E...... ........ 60,120-1020,264}
+                          zr{8eb3f9e V.ED..... ........ 0,30-480,113 #7f0a0170 app:id/monthTitle}
+                          n4{bc06a7f VFED..C.. ........ 480,0-624,144 #7f0a02fc app:id/yearButton}
+                          n4{e9a3a4c VFED..C.. ........ 648,0-792,144 #7f0a01e9 app:id/prevMonth}
+                          n4{8362a95 VF.D..C.. ........ 816,0-960,144 #7f0a01a2 app:id/nextMonth}
+                        android.widget.LinearLayout{f083dc6 V.E...... ........ 60,306-1020,585}
+                          android.widget.LinearLayout{33a7052 V.E...... ........ 48,48-912,171}
+                            zr{6497c20 V.ED..... ........ 0,0-142,123 #7f0a016f app:id/monthPercent}
+                            zr{1dbc9d9 V.ED..... ........ 172,36-864,86 #7f0a016d app:id/monthGoalValue}
+                          com.google.android.material.progressindicator.LinearProgressIndicator{f86ff23 V.ED..... ........ 48,201-912,231 #7f0a016b app:id/monthBar}
+                          zr{338ba5e G.ED..... ......ID 0,0-0,0 #7f0a016c app:id/monthForecast}
+                          zr{aa42e3f G.ED..C.. ......I. 0,0-0,0 #7f0a00d1 app:id/earningsText}
+                        io.github.on404.worklog.MonthHeatmapView{678d187 V.ED..... ........ 60,615-1020,1129 #7f0a016e app:id/monthHeatmap}
+                        android.widget.LinearLayout{6b288b4 V.E...... ........ 60,1159-1020,1398}
+                          android.widget.LinearLayout{447b7aa V.E...... ........ 0,0-462,239}
+                            zr{d41a476 V.ED..... ........ 42,42-91,141 #7f0a02f6 app:id/workDaysValue}
+                            zr{e532a77 V.ED..... ........ 42,147-232,197}
+                          android.widget.LinearLayout{3fb2f9b V.E...... ........ 498,0-960,239}
+                            zr{756af38 V.ED..... ........ 42,42-315,141 #7f0a02a4 app:id/totalHoursValue}
+                            zr{69bdb11 V.ED..... ........ 42,147-250,197}
+                        com.google.android.material.button.MaterialButton{ee33cdd VFED..C.. ........ 60,1434-1020,1608 #7f0a00c6 app:id/downloadButton}
+                      android.widget.LinearLayout{daa3408 V.E...... ........ 3240,0-4320,1920 #7f0a01ca app:id/pageEntries}
+                        android.widget.LinearLayout{1b9130c V.E...... ........ 60,120-1020,264}
+                          zr{6e2f455 V.ED..... ........ 0,13-661,131 #7f0a00eb app:id/entriesTitle}
+                          com.google.android.material.button.MaterialButton{3d21e6a VFED..C.. ........ 661,0-960,144 #7f0a0048 app:id/addButton}
+                        android.widget.LinearLayout{5b76f5b V.E...... ........ 60,276-1020,420}
+                          n4{e6a53f8 VFED..C.. ........ 0,0-144,144 #7f0a00e9 app:id/entriesPrev}
+                          zr{2ab80d1 V.ED..... ........ 144,40-816,103 #7f0a00e7 app:id/entriesMonthTitle}
+                          n4{6ebb736 VF.D..C.. ........ 816,0-960,144 #7f0a00e8 app:id/entriesNext}
+                        androidx.core.widget.NestedScrollView{df3a637 VFED..... ........ 60,420-1020,1608 #7f0a00ea app:id/entriesScroll}
+                          android.widget.LinearLayout{2ecb7a4 V.E...... ........ 0,0-960,1188}
+                            zr{b96590d V.ED..... ........ 0,0-960,201 #7f0a00e0 app:id/emptyText}
+                            android.widget.LinearLayout{b3410c2 V.E...... ......ID 0,201-960,201 #7f0a00e6 app:id/entriesContainer}
+                  io.github.on404.worklog.PageIndicatorView{57a7f8f V.ED..... ........ 400,1662-679,1734 #7f0a01cb app:id/pageIndicator}
+        android.view.View{c40de6d V.ED..... ........ 0,1776-1080,1920 #1020030 android:id/navigationBarBackground}
+    Looper (main, tid 1) {a526ed3}
+      Message 0: { when=+835ms what=132 target=android.app.ActivityThread$H }
+      Message 1: { when=+18s245ms callback=w6 target=android.os.Handler }
+      (Total messages: 2, polling=false, quitting=false)
+    Local FragmentActivity ff36bac State:
+      mCreated=true mResumed=true mStopped=false    Back Stack Index: 0
+    FragmentManager misc state:
+      mHost=lj@ddc7909
+      mContainer=lj@ddc7909
+      mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
