@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.on404.worklog"
         minSdk = 23        // Android 6.0
         targetSdk = 37      // Android 17
-        versionCode = 19
-        versionName = "3.6"
+        versionCode = 20
+        versionName = "3.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

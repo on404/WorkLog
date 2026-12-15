@@ -32,6 +32,10 @@ The week page shows a bar per day with the daily-goal line; the month page shows
   whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
+### New in 3.7
+- **Today's goal on the main page** as a ring with the % done, today's hours and goal, and (while you
+  are at work) the time you'll reach it.
+
 ### New in 3.6
 - **Today's goal widget**: a ring on the home screen with today's hours, what's left, and (while you
   are at work) the time you'll reach the goal. Green when done. A button checks in and out.

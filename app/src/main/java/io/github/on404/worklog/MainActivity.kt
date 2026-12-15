@@ -130,7 +130,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var monthHeatmap: MonthHeatmapView
     private lateinit var weekBars: WeekBarsView
     private lateinit var weekRingBox: View
-    private lateinit var todayProgress: LinearProgressIndicator
+    private lateinit var todayRing: GoalRingView
     private lateinit var monthPercent: TextView
     private lateinit var monthForecast: TextView
     private lateinit var earningsText: TextView
@@ -198,7 +198,7 @@ class MainActivity : AppCompatActivity() {
         monthHeatmap = view(R.id.monthHeatmap)
         weekBars = view(R.id.weekBars)
         weekRingBox = view(R.id.weekRingBox)
-        todayProgress = view(R.id.todayProgress)
+        todayRing = view(R.id.todayRing)
         monthPercent = view(R.id.monthPercent)
         monthForecast = view(R.id.monthForecast)
         earningsText = view(R.id.earningsText)
@@ -668,17 +668,20 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.today_day_off, formatDuration(week.workedTodayMillis))
         })
+        val goalToday = week.isWorkDayToday && week.todayTargetMillis > 0
         todayLeftLine.setIfChanged(when {
             !week.isWorkDayToday -> getString(R.string.day_off)
-            week.todayReached -> getString(R.string.today_goal_reached_line)
+            week.todayReached -> if (week.workedTodayMillis - week.todayTargetMillis >= 60_000)
+                getString(R.string.widget_today_extra, formatDuration(week.workedTodayMillis - week.todayTargetMillis))
+                else getString(R.string.today_goal_reached_line)
+            // at work: when the goal is reached if work goes on without a break
+            active != null -> getString(R.string.widget_today_left_at, formatDurationUp(week.todayLeftMillis),
+                now.plusSeconds(week.todayLeftMillis / 1000).format(DateTimeFormatter.ofPattern("HH:mm")))
             else -> getString(R.string.today_left_line, formatDurationUp(week.todayLeftMillis))
         })
-        todayProgress.setProgressCompat(
-            if (week.todayTargetMillis > 0) (week.workedTodayMillis * 1000 / week.todayTargetMillis).toInt().coerceIn(0, 1000) else 0,
-            false
-        )
-        todayProgress.setIndicatorColor(
-            if (week.todayReached) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
+        todayRing.setProgress(
+            week.workedTodayMillis, if (goalToday) week.todayTargetMillis else 0L,
+            if (goalToday) getString(R.string.percent, (week.workedTodayMillis * 100 / week.todayTargetMillis).toInt()) else ""
         )
         todayLeftLine.setTextColor(
             if (week.todayReached) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
