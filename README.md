@@ -100,7 +100,7 @@ Long-press the home screen → **Widgets** → **Work Log**:
 | **This week** | 4×2 | Weekly goal and progress, today's goal / left, bars per day |
 | **Month** | 4×3 | Monthly goal %, work days and hours, heat-map calendar |
 | **Today's entries** | 4×2 | Today's check-ins and check-outs with the day total |
-| Today's goal | 2×2 | A ring with today's hours and goal, what's left and when you'll reach it, and a check-in / out button |
+| **Today's goal** | 2×2 | A ring with today's hours and goal, what's left and when you'll reach it, and a check-in / out button |
 
 Every widget can be resized from its smallest to full-screen size and changes its layout to fit:
 the check-in widget becomes just a button at its smallest, a one-row strip when short, and a big

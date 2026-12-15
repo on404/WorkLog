@@ -272,7 +272,8 @@ object WidgetUpdater {
     // ---------- Today's goal ----------
 
     private fun todayGoal(context: Context, d: Data, widthDp: Int, heightDp: Int, maxBytes: Long): RemoteViews {
-        val row = heightDp < 150 && widthDp >= heightDp * 1.6f       // wide and short: ring on the side
+        // short (or wide and short): the ring on the side; otherwise the ring in the middle
+        val row = heightDp < 100 || (heightDp < 150 && widthDp >= heightDp * 1.6f)
         val v = RemoteViews(context.packageName, if (row) R.layout.widget_today_row else R.layout.widget_today)
         val w = d.week
         val goal = w.isWorkDayToday && w.todayTargetMillis > 0
@@ -290,23 +291,28 @@ object WidgetUpdater {
                 w.todayReached -> if (w.workedTodayMillis - w.todayTargetMillis >= 60_000)
                     context.getString(R.string.widget_today_extra, formatDuration(w.workedTodayMillis - w.todayTargetMillis))
                     else context.getString(R.string.today_goal_reached_line)
-                reachedAt != null -> context.getString(R.string.widget_today_left_at, formatDurationUp(w.todayLeftMillis),
+                reachedAt != null && (!row || widthDp >= 340) -> context.getString(R.string.widget_today_left_at, formatDurationUp(w.todayLeftMillis),
                     java.time.Instant.ofEpochMilli(reachedAt).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")))
                 else -> context.getString(R.string.widget_today_left, formatDurationUp(w.todayLeftMillis))
             }
         )
-        v.setViewVisibility(R.id.w_goal_status, if (goal) View.VISIBLE else View.GONE)
 
         // sizes: the ring and the number inside it grow with the widget
-        val ringDp = if (row) heightDp - 20 else min(widthDp - 24, heightDp - 24 - 30 - 4 - (if (goal) 34 else 0))
+        val showStatus = goal && if (row) heightDp >= 90 else heightDp >= 150
+        val ringDp = if (row) heightDp - 20 else min(widthDp - 24, heightDp - 24 - 30 - 4 - (if (showStatus) 34 else 0))
+        v.setViewVisibility(R.id.w_goal_status, if (showStatus) View.VISIBLE else View.GONE)
         if (row) {
-            v.textSp(R.id.w_goal_worked, hebrew * scaled(heightDp * 0.22f, 15f, 24f))
-            v.setViewVisibility(R.id.w_goal_status, if (goal && heightDp >= 90) View.VISIBLE else View.GONE)
-            v.setViewVisibility(R.id.w_goal_title, if (heightDp >= 80) View.VISIBLE else View.GONE)
+            val narrow = widthDp < 200
+            val tiny = widthDp < 160                      // no room for the ring: just the numbers
+            v.setViewVisibility(R.id.w_goal_ring, if (tiny) View.GONE else View.VISIBLE)
+            val textRoom = widthDp - 20 - (if (tiny) 0 else heightDp - 20 + 10) - (if (widthDp >= 220) 48 else 0)
+            v.textSp(R.id.w_goal_worked, hebrew * scaled(min(heightDp * 0.22f, textRoom / 3.6f), 12f, 24f))
+            v.setViewVisibility(R.id.w_goal_title, if (heightDp >= 80 && !narrow) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.w_button_icon, if (widthDp >= 220) View.VISIBLE else View.GONE)
         } else {
-            v.textSp(R.id.w_goal_worked, hebrew * scaled(ringDp * 0.17f, 13f, 34f))
+            v.textSp(R.id.w_goal_worked, hebrew * scaled(ringDp * 0.19f, 11f, 34f))
             v.textSp(R.id.w_goal_of, scaled(ringDp * 0.085f, 10f, 15f))
+            v.setViewVisibility(R.id.w_goal_of, if (ringDp < 70) View.GONE else View.VISIBLE)   // inside a small ring: just the hours
             v.textSp(R.id.w_goal_status, scaled(widthDp * 0.07f, 11f, 15f))
         }
         val ring = GoalRingView(Look.themed(context)).apply {
