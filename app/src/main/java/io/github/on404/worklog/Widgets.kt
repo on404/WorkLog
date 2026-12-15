@@ -24,7 +24,7 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 
-// ---------------- The four home-screen widgets ----------------
+// ---------------- The five home-screen widgets ----------------
 
 /** Check in / out (2x2): status, live timer, today's progress and the button. */
 class CheckInWidget : BaseWidget()
@@ -37,6 +37,9 @@ class MonthWidget : BaseWidget()
 
 /** Today's entries (4x2). */
 class EntriesWidget : BaseWidget()
+
+/** Today's goal (2x2): a ring with today's hours, what's left and when it will be reached. */
+class TodayGoalWidget : BaseWidget()
 
 abstract class BaseWidget : AppWidgetProvider() {
     // Widget providers must be reachable by the launcher, so any app can send them an update.
@@ -62,7 +65,8 @@ abstract class BaseWidget : AppWidgetProvider() {
 object WidgetUpdater {
 
     private val providers = listOf(
-        CheckInWidget::class.java, WeekWidget::class.java, MonthWidget::class.java, EntriesWidget::class.java
+        CheckInWidget::class.java, WeekWidget::class.java, MonthWidget::class.java, EntriesWidget::class.java,
+        TodayGoalWidget::class.java
     )
 
     fun hasWidgets(c: Context): Boolean {
@@ -145,6 +149,7 @@ object WidgetUpdater {
         CheckInWidget::class.java -> checkIn(context, data, widthDp, heightDp)
         WeekWidget::class.java -> week(context, data, widthDp, heightDp, maxBitmapBytes)
         MonthWidget::class.java -> month(context, data, widthDp, heightDp, maxBitmapBytes)
+        TodayGoalWidget::class.java -> todayGoal(context, data, widthDp, heightDp, maxBitmapBytes)
         else -> entries(context, data, widthDp, heightDp)
     }.also { Look.widget(context, it) }
 
@@ -261,6 +266,73 @@ object WidgetUpdater {
         v.setProgressBar(R.id.w_today_progress_done, 1000, p, false)
         v.setViewVisibility(R.id.w_today_progress, if (w.todayReached) View.GONE else View.VISIBLE)
         v.setViewVisibility(R.id.w_today_progress_done, if (w.todayReached) View.VISIBLE else View.GONE)
+        return v
+    }
+
+    // ---------- Today's goal ----------
+
+    private fun todayGoal(context: Context, d: Data, widthDp: Int, heightDp: Int, maxBytes: Long): RemoteViews {
+        val row = heightDp < 150 && widthDp >= heightDp * 1.6f       // wide and short: ring on the side
+        val v = RemoteViews(context.packageName, if (row) R.layout.widget_today_row else R.layout.widget_today)
+        val w = d.week
+        val goal = w.isWorkDayToday && w.todayTargetMillis > 0
+        val hebrew = if (Durations.hebrew) 0.85f else 1f
+
+        v.setTextViewText(R.id.w_goal_worked, formatDuration(w.workedTodayMillis))
+        v.setTextViewText(R.id.w_goal_of, if (goal) context.getString(R.string.widget_today_of, formatDuration(w.todayTargetMillis))
+            else context.getString(R.string.day_off))
+        // at work: the goal is reached at this time if work goes on without a break
+        val reachedAt = if (d.active != null && goal && !w.todayReached) d.now.toEpochMillis() + w.todayLeftMillis else null
+        v.setTextViewText(
+            R.id.w_goal_status,
+            when {
+                !goal -> ""
+                w.todayReached -> if (w.workedTodayMillis - w.todayTargetMillis >= 60_000)
+                    context.getString(R.string.widget_today_extra, formatDuration(w.workedTodayMillis - w.todayTargetMillis))
+                    else context.getString(R.string.today_goal_reached_line)
+                reachedAt != null -> context.getString(R.string.widget_today_left_at, formatDurationUp(w.todayLeftMillis),
+                    java.time.Instant.ofEpochMilli(reachedAt).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")))
+                else -> context.getString(R.string.widget_today_left, formatDurationUp(w.todayLeftMillis))
+            }
+        )
+        v.setViewVisibility(R.id.w_goal_status, if (goal) View.VISIBLE else View.GONE)
+
+        // sizes: the ring and the number inside it grow with the widget
+        val ringDp = if (row) heightDp - 20 else min(widthDp - 24, heightDp - 24 - 30 - 4 - (if (goal) 34 else 0))
+        if (row) {
+            v.textSp(R.id.w_goal_worked, hebrew * scaled(heightDp * 0.22f, 15f, 24f))
+            v.setViewVisibility(R.id.w_goal_status, if (goal && heightDp >= 90) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_goal_title, if (heightDp >= 80) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_button_icon, if (widthDp >= 220) View.VISIBLE else View.GONE)
+        } else {
+            v.textSp(R.id.w_goal_worked, hebrew * scaled(ringDp * 0.17f, 13f, 34f))
+            v.textSp(R.id.w_goal_of, scaled(ringDp * 0.085f, 10f, 15f))
+            v.textSp(R.id.w_goal_status, scaled(widthDp * 0.07f, 11f, 15f))
+        }
+        val ring = GoalRingView(Look.themed(context)).apply {
+            layoutDirection = context.resources.configuration.layoutDirection
+            setProgress(w.workedTodayMillis, if (goal) w.todayTargetMillis else 0L)
+        }
+        val side = max(40, ringDp)
+        v.setImageViewBitmap(R.id.w_goal_ring, render(context, ring, side, side, maxBytes))
+        v.setContentDescription(
+            R.id.w_goal_ring,
+            if (goal) context.getString(R.string.widget_today_short, formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis))
+            else context.getString(R.string.widget_today_off, formatDuration(w.workedTodayMillis))
+        )
+
+        val toggle = Channels.action(context, WidgetActionReceiver.ACTION_TOGGLE, 1)
+        v.setOnClickPendingIntent(R.id.w_button_icon, toggle)
+        v.setOnClickPendingIntent(android.R.id.background, openApp(context, MainActivity.PAGE_MAIN))
+        if (d.active != null) {
+            v.setImageViewResource(R.id.w_button_icon, R.drawable.ic_widget_logout)
+            v.setInt(R.id.w_button_icon, "setBackgroundResource", R.drawable.bg_widget_circle_out)
+            v.setContentDescription(R.id.w_button_icon, context.getString(R.string.btn_check_out))
+        } else {
+            v.setImageViewResource(R.id.w_button_icon, R.drawable.ic_widget_login)
+            v.setInt(R.id.w_button_icon, "setBackgroundResource", R.drawable.bg_widget_circle_in)
+            v.setContentDescription(R.id.w_button_icon, context.getString(R.string.btn_check_in))
+        }
         return v
     }
 
@@ -441,7 +513,7 @@ object WidgetUpdater {
     /** The widget's size in dp (portrait width, landscape height), with sensible defaults. */
     private fun sizeDp(options: Bundle?, cls: Class<*>): Pair<Int, Int> {
         val defaults = when (cls) {
-            CheckInWidget::class.java -> 170 to 170
+            CheckInWidget::class.java, TodayGoalWidget::class.java -> 170 to 170
             MonthWidget::class.java -> 340 to 250
             else -> 340 to 170
         }

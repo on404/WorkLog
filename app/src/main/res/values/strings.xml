@@ -584,4 +584,11 @@
     <string name="pay_shift_hours">Evening hours: %1$s · Night hours: %2$s</string>
     <string name="pay_shift_extra">Evening and night extra: %s</string>
     <string name="pay_night_shifts">Night shifts: %d (overtime after 7 hours)</string>
+    <!-- Today's goal widget -->
+    <string name="widget_today_name">Today\'s goal</string>
+    <string name="widget_today_desc">Today\'s goal as a ring: hours worked, what\'s left and when you\'ll reach it</string>
+    <string name="widget_today_of">of %s</string>
+    <string name="widget_today_left">%s left</string>
+    <string name="widget_today_left_at">%1$s left · done at %2$s</string>
+    <string name="widget_today_extra">Goal reached ✓ +%s</string>
 </resources>

@@ -32,6 +32,10 @@ The week page shows a bar per day with the daily-goal line; the month page shows
   whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
+### New in 3.6
+- **Today's goal widget**: a ring on the home screen with today's hours, what's left, and (while you
+  are at work) the time you'll reach the goal. Green when done. A button checks in and out.
+
 ### New in 3.5
 - **Evening and night pay**: set an evening and a night rate (a % of your hour, e.g. 125%, or an amount
   per hour) and their hours (16:00–22:00 and 22:00–06:00 by default). Day hours keep your regular rate.
@@ -96,6 +100,7 @@ Long-press the home screen → **Widgets** → **Work Log**:
 | **This week** | 4×2 | Weekly goal and progress, today's goal / left, bars per day |
 | **Month** | 4×3 | Monthly goal %, work days and hours, heat-map calendar |
 | **Today's entries** | 4×2 | Today's check-ins and check-outs with the day total |
+| Today's goal | 2×2 | A ring with today's hours and goal, what's left and when you'll reach it, and a check-in / out button |
 
 Every widget can be resized from its smallest to full-screen size and changes its layout to fit:
 the check-in widget becomes just a button at its smallest, a one-row strip when short, and a big

@@ -613,4 +613,11 @@
     <string name="pay_shift_hours">שעות ערב: %1$s · שעות לילה: %2$s</string>
     <string name="pay_shift_extra">תוספת ערב ולילה: %s</string>
     <string name="pay_night_shifts">משמרות לילה: %d (שעות נוספות אחרי 7 שעות)</string>
+    <!-- Today's goal widget -->
+    <string name="widget_today_name">היעד של היום</string>
+    <string name="widget_today_desc">היעד של היום כטבעת: שעות שעבדתם, כמה נשאר ומתי תגיעו אליו</string>
+    <string name="widget_today_of">מתוך %s</string>
+    <string name="widget_today_left">נשארו %s</string>
+    <string name="widget_today_left_at">נשארו %1$s · מסיימים ב-%2$s</string>
+    <string name="widget_today_extra">היעד הושג ✓ ‎+%s</string>
 </resources>

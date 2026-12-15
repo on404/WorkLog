@@ -405,6 +405,7 @@ class WorkLogDeviceTest {
     private val weekSizes = listOf(110 to 110, 170 to 110, 170 to 250, 250 to 110, 340 to 170, 340 to 340, 400 to 640)
     private val monthSizes = listOf(110 to 90, 250 to 110, 170 to 170, 340 to 250, 400 to 400, 400 to 640)
     private val entriesSizes = listOf(160 to 80, 250 to 110, 340 to 170, 400 to 400, 400 to 640)
+    private val todaySizes = listOf(110 to 70, 250 to 70, 300 to 110, 110 to 110, 170 to 170, 250 to 250, 400 to 400, 400 to 640)
 
     @Test fun f1_widgets_everySize_buildInflateAndRender() {
         seedWidgetData(activeNow = true)
@@ -412,8 +413,10 @@ class WorkLogDeviceTest {
         renderSheet(WeekWidget::class.java, weekSizes, "widget_sizes_week")
         renderSheet(MonthWidget::class.java, monthSizes, "widget_sizes_month")
         renderSheet(EntriesWidget::class.java, entriesSizes, "widget_sizes_entries")
+        renderSheet(TodayGoalWidget::class.java, todaySizes, "widget_sizes_today_working")
         store.checkOut()
         renderSheet(CheckInWidget::class.java, checkInSizes, "widget_sizes_checkin_off")
+        renderSheet(TodayGoalWidget::class.java, todaySizes, "widget_sizes_today_off")
     }
 
     @Test fun f4_widgets_manyEntries_showMoreLine() {
@@ -707,6 +710,7 @@ class WorkLogDeviceTest {
         renderSheet(WeekWidget::class.java, listOf(340 to 170, 170 to 250), "widget_he_week", he)
         renderSheet(MonthWidget::class.java, listOf(340 to 250), "widget_he_month", he)
         renderSheet(EntriesWidget::class.java, listOf(340 to 170), "widget_he_entries", he)
+        renderSheet(TodayGoalWidget::class.java, listOf(170 to 170, 300 to 110), "widget_he_today", he)
         Durations.hebrew = false
     }
 
@@ -773,7 +777,8 @@ class WorkLogDeviceTest {
             Triple(CheckInWidget::class.java, 170 to 170, "checkin"),
             Triple(WeekWidget::class.java, 340 to 170, "week"),
             Triple(MonthWidget::class.java, 340 to 250, "month"),
-            Triple(EntriesWidget::class.java, 340 to 170, "entries")
+            Triple(EntriesWidget::class.java, 340 to 170, "entries"),
+            Triple(TodayGoalWidget::class.java, 170 to 170, "today")
         )
         for ((cls, size, name) in defaults) {
             for ((c, mode) in listOf(light to "light", dark to "dark")) {
@@ -971,7 +976,7 @@ class WorkLogDeviceTest {
             }
         }
         // widgets draw with the wallpaper colours without errors
-        for (cls in listOf(CheckInWidget::class.java, WeekWidget::class.java, MonthWidget::class.java, EntriesWidget::class.java)) {
+        for (cls in listOf(CheckInWidget::class.java, WeekWidget::class.java, MonthWidget::class.java, EntriesWidget::class.java, TodayGoalWidget::class.java)) {
             drawWidget(cls, 250, 180)
             drawWidget(cls, 110, 110)
         }

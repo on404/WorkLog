@@ -116,6 +116,7 @@ check "Quick Settings tile can only be used by the system" '(echo "$OUTT" | grep
 log "am startservice tile" "$OUTT"
 adb shell am broadcast -n $PKG/.CheckInWidget -a android.appwidget.action.APPWIDGET_UPDATE --eia appWidgetIds 1,2,3,999999 > /dev/null 2>&1
 adb shell am broadcast -n $PKG/.MonthWidget -a android.appwidget.action.APPWIDGET_UPDATE --eia appWidgetIds -5,0,7 > /dev/null 2>&1
+adb shell am broadcast -n $PKG/.TodayGoalWidget -a android.appwidget.action.APPWIDGET_UPDATE --eia appWidgetIds 4,8 > /dev/null 2>&1
 sleep 3
 check "fake widget updates with made-up ids don't crash it" '[ "$(crashes)" = "0" ]'
 
