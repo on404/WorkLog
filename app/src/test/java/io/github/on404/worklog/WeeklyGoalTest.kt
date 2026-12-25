@@ -39,6 +39,17 @@ class WeeklyGoalTest {
         assertEquals(7 * hour, six.todayTargetMillis)                // 42h / 6 = 7h
     }
 
+    @Test fun weekGoalReachedBeforeToday_isNotADayOff() {
+        // Sun–Wed 11 h = 44 h: nothing left for Thursday
+        val week = (0..3).map { work(it, 7, 18) }
+        val s = computeWeek(week + work(4, 8, 10), israel5, day(4).atTime(12, 0))
+        assertTrue(s.isWorkDayToday)
+        assertTrue(s.weekDoneBeforeToday)
+        assertFalse(s.todayReached)
+        assertFalse(computeWeek(week, israel5, day(3).atTime(19, 0)).weekDoneBeforeToday)   // reached today
+        assertFalse(computeWeek(week, israel5, day(5).atTime(12, 0)).weekDoneBeforeToday)   // Friday: a day off
+    }
+
     @Test fun behindSchedule_raisesTodaysGoal() {
         // Sun 7h, Mon 7h -> 28h left over Tue, Wed, Thu
         val sessions = listOf(work(0, 8, 15), work(1, 8, 15))

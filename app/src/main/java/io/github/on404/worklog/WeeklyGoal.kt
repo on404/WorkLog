@@ -74,6 +74,8 @@ data class WeekStatus(
     val perDayAfterTodayMillis: Long
 ) {
     val weekReached: Boolean get() = weekLeftMillis <= 0
+    /** A work day with nothing left to do: the week's goal was reached before today. */
+    val weekDoneBeforeToday: Boolean get() = isWorkDayToday && todayTargetMillis <= 0
     val todayReached: Boolean get() = isWorkDayToday && todayTargetMillis > 0 && todayLeftMillis <= 0
     val extraMillis: Long get() = (workedMillis - targetMillis).coerceAtLeast(0)
     /** True for the short week at the start or end of a month. */

@@ -106,6 +106,8 @@
     <string name="forecast_reached_extra">היעד השבועי הושג 🎉 %s נוספות השבוע.</string>
     <string name="today_of_goal">היום: %1$s מתוך %2$s</string>
     <string name="today_day_off">היום: %s · יום חופש</string>
+    <string name="today_only">היום: %s</string>
+    <string name="week_goal_reached_line">היעד השבועי כבר הושג ✓</string>
 
     <!-- Pages -->
     <string name="page_of">עמוד %1$d מתוך %2$d</string>

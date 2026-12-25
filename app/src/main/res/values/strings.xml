@@ -101,6 +101,8 @@
     <string name="forecast_reached_extra">Weekly goal reached 🎉 %s extra this week.</string>
     <string name="today_of_goal">Today: %1$s of %2$s</string>
     <string name="today_day_off">Today: %s · day off</string>
+    <string name="today_only">Today: %s</string>
+    <string name="week_goal_reached_line">This week\'s goal is reached ✓</string>
 
     <!-- Pages -->
     <string name="page_of">Page %1$d of %2$d</string>

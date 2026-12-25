@@ -257,8 +257,11 @@ object WidgetUpdater {
         val w = d.week
         v.setTextViewText(
             R.id.w_today_label,
-            if (w.isWorkDayToday) context.getString(R.string.widget_today_short, formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis))
-            else context.getString(R.string.widget_today_off, formatDuration(w.workedTodayMillis))
+            when {
+                !w.isWorkDayToday -> context.getString(R.string.widget_today_off, formatDuration(w.workedTodayMillis))
+                w.weekDoneBeforeToday -> context.getString(R.string.today_only, formatDuration(w.workedTodayMillis))
+                else -> context.getString(R.string.widget_today_short, formatDuration(w.workedTodayMillis), formatDuration(w.todayTargetMillis))
+            }
         )
         // Two bars (accent / green): RemoteViews can't recolour a progress bar on older Android
         val p = progress(w.workedTodayMillis, w.todayTargetMillis)
@@ -281,7 +284,7 @@ object WidgetUpdater {
 
         v.setTextViewText(R.id.w_goal_worked, formatDuration(w.workedTodayMillis))
         v.setTextViewText(R.id.w_goal_of, if (goal) context.getString(R.string.widget_today_of, formatDuration(w.todayTargetMillis))
-            else context.getString(R.string.day_off))
+            else context.getString(if (w.weekDoneBeforeToday) R.string.goal_done else R.string.day_off))
         // at work: the goal is reached at this time if work goes on without a break
         val reachedAt = if (d.active != null && goal && !w.todayReached) d.now.toEpochMillis() + w.todayLeftMillis else null
         v.setTextViewText(
@@ -385,6 +388,7 @@ object WidgetUpdater {
             R.id.w_week_today,
             when {
                 !w.isWorkDayToday -> context.getString(R.string.day_off)
+                w.weekDoneBeforeToday -> context.getString(R.string.week_goal_reached_line)
                 w.todayReached -> context.getString(R.string.widget_week_today_done, formatDuration(w.todayTargetMillis))
                 else -> context.getString(R.string.widget_week_today, formatDuration(w.todayTargetMillis), formatDurationUp(w.todayLeftMillis))
             }

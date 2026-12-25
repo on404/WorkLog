@@ -663,14 +663,15 @@ class MainActivity : AppCompatActivity() {
         active?.let { elapsedText.setIfChanged(formatStopwatch(it.duration())) }
 
         val week = computeWeek(sessions, settings, now)
-        todayText.setIfChanged(if (week.isWorkDayToday) {
-            getString(R.string.today_of_goal, formatDuration(week.workedTodayMillis), formatDuration(week.todayTargetMillis))
-        } else {
-            getString(R.string.today_day_off, formatDuration(week.workedTodayMillis))
+        todayText.setIfChanged(when {
+            !week.isWorkDayToday -> getString(R.string.today_day_off, formatDuration(week.workedTodayMillis))
+            week.weekDoneBeforeToday -> getString(R.string.today_only, formatDuration(week.workedTodayMillis))
+            else -> getString(R.string.today_of_goal, formatDuration(week.workedTodayMillis), formatDuration(week.todayTargetMillis))
         })
         val goalToday = week.isWorkDayToday && week.todayTargetMillis > 0
         todayLeftLine.setIfChanged(when {
             !week.isWorkDayToday -> getString(R.string.day_off)
+            week.weekDoneBeforeToday -> getString(R.string.week_goal_reached_line)
             week.todayReached -> if (week.workedTodayMillis - week.todayTargetMillis >= 60_000)
                 getString(R.string.widget_today_extra, formatDuration(week.workedTodayMillis - week.todayTargetMillis))
                 else getString(R.string.today_goal_reached_line)
@@ -684,7 +685,7 @@ class MainActivity : AppCompatActivity() {
             if (goalToday) getString(R.string.percent, (week.workedTodayMillis * 100 / week.todayTargetMillis).toInt()) else ""
         )
         todayLeftLine.setTextColor(
-            if (week.todayReached) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
+            if (week.todayReached || week.weekDoneBeforeToday) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
         )
         bindWeek(week)
 
@@ -729,6 +730,10 @@ class MainActivity : AppCompatActivity() {
                 todayGoalValue.setText(R.string.day_off)
                 todayLeftValue.setText(R.string.no_value)
             }
+            w.weekDoneBeforeToday -> {
+                todayGoalValue.setText(R.string.no_value)
+                todayLeftValue.setText(R.string.goal_done)
+            }
             w.todayReached -> {
                 todayGoalValue.text = formatDuration(w.todayTargetMillis)
                 todayLeftValue.setText(R.string.goal_done)
@@ -739,7 +744,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         todayLeftValue.setTextColor(
-            if (w.todayReached) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
+            if (w.todayReached || w.weekDoneBeforeToday) ContextCompat.getColor(this, R.color.check_in) else Look.accent(this)
         )
 
         forecastText.text = when {

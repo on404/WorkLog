@@ -37,6 +37,7 @@ The week page shows a bar per day with the daily-goal line; the month page shows
 - **Fixed**: Undo after deleting an entry can't replace a newer check-in any more.
 - **Night shifts into the rest day**: the 150% of the rest day and holidays now goes by the clock. A Friday
   night shift gets it from midnight, and a Saturday night shift until midnight.
+- **Fixed**: when the week's goal was already reached, the next work day said "0h 00m left". It now says so.
 - **Backups include your workplaces**, so automatic check-in moves to a new phone (turn it on there once).
   Undo after a restore also brings back payslips, pay settings and workplaces.
 
