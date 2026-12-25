@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.on404.worklog"
         minSdk = 23        // Android 6.0
         targetSdk = 37      // Android 17
-        versionCode = 21
-        versionName = "3.8"
+        versionCode = 22
+        versionName = "3.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -98,6 +98,9 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.4.0")
     // Only for the optional Wear OS tile (idle until a watch with WorkLog says hello)
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
+    // Android Auto: the screen in the car
+    implementation("androidx.car.app:app:1.8.0")
+    implementation("androidx.car.app:app-projected:1.8.0")
     // Installs the start-up profile (src/main/baseline-prof.txt) so the app opens faster
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 

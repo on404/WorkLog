@@ -10,6 +10,7 @@ location and watch parts: 25 December 2026 (version 3.7); its fixes are in 3.8.
 | Your entries and settings | Stored only in the app's private folder; no internet permission, no account, no server |
 | Workplace location (auto check-in) | Off by default; only the workplace spots are saved; never in Android's device backup or phone-to-phone transfer. Since 3.8 they are in the backup files you make yourself |
 | Payslips | In the app's private folder; never in Android's device backup. Your own backup files hold the numbers, not the pictures |
+| Car screen (Android Auto) | Any app can try to connect; only Google's own car hosts are answered, checked by their signature. Shows today and this week, no names, pay or notes |
 | Opening the app | Optional app lock (fingerprint, face or screen lock) |
 | Backup files | Optional password (AES-256) |
 | Check in / out | Only you: widget, notification and shortcut buttons are private; the Quick Settings tile asks to unlock first |

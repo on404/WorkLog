@@ -674,6 +674,57 @@ class WorkLogDeviceTest {
         prefs.edit().clear().commit()
     }
 
+    // ---------- the car's screen (Android Auto) ----------
+
+    @Test fun k1_car_switchesCheckInOutAndBreak() {
+        fun rows(on: (Boolean) -> Unit = {}, pause: (Boolean) -> Unit = {}) =
+            CarView.template(ctx, CarStatus.now(ctx), on, pause).singleList!!.items.map { it as androidx.car.app.model.Row }
+        fun texts(r: androidx.car.app.model.Row) = r.texts.joinToString(" | ")
+
+        val out = rows()
+        assertFalse(out[0].toggle!!.isChecked)
+        assertFalse(out[1].toggle!!.isChecked)
+        assertNotNull("no break without being at work: it says why", CarView.setBreak(ctx, true))
+        assertTrue(store.all().isEmpty())
+
+        assertNotNull(CarView.setAtWork(ctx, true))
+        assertNotNull(store.activeSession())
+        val atWork = rows()
+        assertTrue(atWork[0].toggle!!.isChecked)
+        assertTrue(texts(atWork[0]).contains(":"))
+
+        assertNotNull(CarView.setBreak(ctx, true))
+        assertNull(store.activeSession())
+        val pause = rows()
+        assertFalse(pause[0].toggle!!.isChecked)
+        assertTrue(pause[1].toggle!!.isChecked)
+        assertNotNull(CarView.setBreak(ctx, false))                     // the break is over: at work again
+        assertNotNull(store.activeSession())
+        assertFalse(SettingsStore(ctx).profile.onBreak)
+
+        // the row titles never change: the car counts every update as the same screen
+        val titles = out.map { it.title.toString() }
+        assertEquals(4, titles.size)
+        listOf(atWork, pause, rows()).forEach { r -> assertEquals(titles, r.map { it.title.toString() }) }
+
+        // a tap in the car reaches the right switch
+        val done = java.util.concurrent.CountDownLatch(1)
+        var got: Boolean? = null
+        rows(on = { got = it; done.countDown() })[0].toggle!!.onCheckedChangeDelegate
+            .sendCheckedChange(false, object : androidx.car.app.OnDoneCallback {})
+        assertTrue(done.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(false, got)
+    }
+
+    @Test fun k2_car_serviceIsDeclared() {
+        val found = ctx.packageManager.queryIntentServices(
+            android.content.Intent("androidx.car.app.CarAppService").addCategory("androidx.car.app.category.IOT").setPackage(ctx.packageName), 0)
+        assertEquals(listOf(WorkLogCarService::class.java.name), found.map { it.serviceInfo.name })
+        val meta = ctx.packageManager.getApplicationInfo(ctx.packageName, android.content.pm.PackageManager.GET_META_DATA).metaData
+        assertEquals(R.xml.automotive_app_desc, meta.getInt("com.google.android.gms.car.application"))
+        assertEquals(1, meta.getInt("androidx.car.app.minCarApiLevel"))
+    }
+
     // ---------- Excel / CSV ----------
 
     @Test fun i1_excelAndCsv_export() {

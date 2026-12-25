@@ -663,23 +663,9 @@ class MainActivity : AppCompatActivity() {
         active?.let { elapsedText.setIfChanged(formatStopwatch(it.duration())) }
 
         val week = computeWeek(sessions, settings, now)
-        todayText.setIfChanged(when {
-            !week.isWorkDayToday -> getString(R.string.today_day_off, formatDuration(week.workedTodayMillis))
-            week.weekDoneBeforeToday -> getString(R.string.today_only, formatDuration(week.workedTodayMillis))
-            else -> getString(R.string.today_of_goal, formatDuration(week.workedTodayMillis), formatDuration(week.todayTargetMillis))
-        })
+        todayText.setIfChanged(TodayText.worked(this, week))
         val goalToday = week.isWorkDayToday && week.todayTargetMillis > 0
-        todayLeftLine.setIfChanged(when {
-            !week.isWorkDayToday -> getString(R.string.day_off)
-            week.weekDoneBeforeToday -> getString(R.string.week_goal_reached_line)
-            week.todayReached -> if (week.workedTodayMillis - week.todayTargetMillis >= 60_000)
-                getString(R.string.widget_today_extra, formatDuration(week.workedTodayMillis - week.todayTargetMillis))
-                else getString(R.string.today_goal_reached_line)
-            // at work: when the goal is reached if work goes on without a break
-            active != null -> getString(R.string.widget_today_left_at, formatDurationUp(week.todayLeftMillis),
-                now.plusSeconds(week.todayLeftMillis / 1000).format(DateTimeFormatter.ofPattern("HH:mm")))
-            else -> getString(R.string.today_left_line, formatDurationUp(week.todayLeftMillis))
-        })
+        todayLeftLine.setIfChanged(TodayText.left(this, week, active != null, now))
         todayRing.setProgress(
             week.workedTodayMillis, if (goalToday) week.todayTargetMillis else 0L,
             if (goalToday) getString(R.string.percent, (week.workedTodayMillis * 100 / week.todayTargetMillis).toInt()) else ""
@@ -931,8 +917,7 @@ class MainActivity : AppCompatActivity() {
     /** Checks out and remembers it's a break: the big button then says "End break". */
     private fun takeBreak() {
         val now = System.currentTimeMillis()
-        if (WorkActions.checkOut(this, now) !is WorkActions.Result.CheckedOut) return
-        settingsStore.saveProfile(settingsStore.profile.copy(onBreak = true))
+        if (WorkActions.startBreak(this, now) !is WorkActions.Result.CheckedOut) return
         refreshAll()
         snack(getString(R.string.snack_break_started, now.toLocalDateTime().format(timeFmt)))
     }

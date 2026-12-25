@@ -110,6 +110,23 @@
             </intent-filter>
         </service>
 
+        <!-- Android Auto: the car's screen. Any app can try to connect; WorkLogCarService answers only Google's car hosts. -->
+        <service
+            android:name=".WorkLogCarService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.IOT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
+
         <!-- Android 6-12: remember the language chosen in the app -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

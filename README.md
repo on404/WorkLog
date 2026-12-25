@@ -32,6 +32,11 @@ The week page shows a bar per day with the daily-goal line; the month page shows
   whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
+### New in 3.9
+- **Android Auto**: a screen for the car with an "At work" switch, a "Break" switch, today's goal and the week.
+  Google shows it only when the app was installed from Google Play (a private test track is enough), not with the APK
+  from GitHub: see [`play/android-auto.md`](play/android-auto.md).
+
 ### New in 3.8
 - **Fixed**: 3.7 crashed when the phone was turned sideways. Sideways now also shows today's goal as a ring.
 - **Fixed**: Undo after deleting an entry can't replace a newer check-in any more.
@@ -102,6 +107,8 @@ The week page shows a bar per day with the daily-goal line; the month page shows
 - **Weekly automatic backup** to a folder you choose (only while charging; keeps the last 4).
 - **Settings page** that saves every change at once; landscape and tablet layouts; colours from your
   wallpaper (Android 12+); a few tips on first start; a reminder about a check-in left open.
+- **Android Auto**: check in and out and take a break on the car's screen (needs an install from Google Play, see
+  [`play/android-auto.md`](play/android-auto.md)).
 - **Wear OS tile** (`WorkLog-wear.apk`): status, today's hours and a check-in / check-out button.
 
 ## Home-screen widgets
@@ -152,6 +159,7 @@ Download `WorkLog.apk` from the repository's **Releases** page and open it on yo
 | `app/src/main/java/.../AutoCheckIn.kt` | Workplaces, spots and arriving / leaving |
 | `app/src/main/java/.../PdfReportGenerator.kt` / `SheetExport.kt` | PDF, Excel and CSV reports |
 | `app/src/main/java/.../AutoBackup.kt` / `WearSync.kt` | Weekly folder backup; Wear OS tile updates |
+| `app/src/main/java/.../CarScreen.kt` | The Android Auto screen |
 | `wear/` | The Wear OS tile app |
 | `licenses/fonts/` | The licences of the fonts the app uses |
 | `app/src/test/` | Unit tests (run on the computer) |

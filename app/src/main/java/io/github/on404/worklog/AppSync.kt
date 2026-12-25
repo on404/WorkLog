@@ -51,6 +51,16 @@ object WorkActions {
         AppSync.onDataChanged(context)
         return Result.CheckedOut(s)
     }
+
+    /** A break: checks out and remembers it, so the next check-in ends the break. */
+    fun startBreak(context: Context, now: Long = System.currentTimeMillis()): Result {
+        val r = checkOut(context, now)
+        if (r is Result.CheckedOut) {
+            val settings = SettingsStore(context)
+            settings.saveProfile(settings.profile.copy(onBreak = true))
+        }
+        return r
+    }
 }
 
 // ---------------- Language ----------------
