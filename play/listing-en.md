@@ -38,7 +38,7 @@ OPTIONAL AUTO CHECK-IN
 PRIVATE BY DESIGN
 • No account, no ads, no tracking, no internet permission
 • Your hours stay on your phone. Back up and restore them to a file you choose
-• Your location is never stored or sent; only your workplace position is saved, on your phone
+• Your location is never stored or sent; only your workplace position is saved, on your phone and in backups you make
 
 ALSO
 • Light and dark mode, following your phone

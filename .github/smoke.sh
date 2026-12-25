@@ -212,6 +212,14 @@ mkdir -p "$OUT/shots"
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1; sleep 3
 adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 6
+# the app's window is wider than high (an emulator can miss the turn: ask again)
+is_sideways() { ui | grep -o 'bounds="\[0,0\]\[[0-9]*,[0-9]*\]"' | head -1 | tr -c '0-9' ' ' | awk '{exit !($3>$4)}'; }
+for i in 1 2 3; do
+  is_sideways && break
+  adb shell settings put system user_rotation 0; sleep 2
+  adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
+done
+check "the phone turned sideways" 'is_sideways'
 adb exec-out screencap -p > "$OUT/shots/sideways_1_main.png"
 check "opens sideways and shows today's goal" 'seen "id/todayRing"'
 check "no crash sideways" '[ "$(crashes)" = "0" ]'
