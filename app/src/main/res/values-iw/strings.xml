@@ -276,7 +276,7 @@
     <string name="auto_explain">כניסה אוטומטית כשאתם מגיעים לעבודה ויציאה כשאתם עוזבים. בכל פעם תקבלו התראה עם אפשרות ביטול.</string>
     <string name="auto_switch">רישום כניסה ויציאה אוטומטי</string>
     <string name="auto_radius">אזור סביב מקום העבודה</string>
-    <string name="auto_privacy">רק המיקום של מקום העבודה נשמר, בטלפון הזה. המיקום שלכם אף פעם לא נשמר, לא משותף ולא נשלח לשום מקום. נדרשים שירותי Google Play.</string>
+    <string name="auto_privacy">רק המיקום של מקום העבודה נשמר, בטלפון הזה ובקובצי הגיבוי שתיצרו. המיקום שלכם אף פעם לא נשמר, לא משותף ולא נשלח לשום מקום. נדרשים שירותי Google Play.</string>
     <string name="auto_state_off">כבוי</string>
     <string name="auto_state_no_place">פועל · הגדירו את מקום העבודה: היו בעבודה ולחצו על הכפתור</string>
     <string name="auto_state_need_permission">פועל · נדרשת הרשאת מיקום</string>
@@ -284,7 +284,7 @@
     <string name="auto_no_play_services">כניסה אוטומטית דורשת את שירותי Google Play, שאינם בטלפון הזה</string>
     <string name="auto_need_precise">כניסה אוטומטית דורשת מיקום מדויק</string>
     <string name="auto_disclosure_title">להשתמש במיקום שלך?</string>
-    <string name="auto_disclosure">יומן עבודה משתמש במיקום שלך ברקע, גם כשהאפליקציה סגורה או לא בשימוש, רק כדי לזהות מתי הגעת למקום העבודה או עזבת אותו, כדי לרשום כניסה ויציאה.\n\nהמיקום שלך לא נשמר ולא משותף ולעולם לא יוצא מהטלפון. רק המיקום של מקום העבודה נשמר. אפשר לכבות את זה בכל רגע.</string>
+    <string name="auto_disclosure">יומן עבודה משתמש במיקום שלך ברקע, גם כשהאפליקציה סגורה או לא בשימוש, רק כדי לזהות מתי הגעת למקום העבודה או עזבת אותו, כדי לרשום כניסה ויציאה.\n\nהמיקום שלך לא נשמר ולא משותף ולעולם לא יוצא מהטלפון. רק המיקום של מקום העבודה נשמר, בטלפון ובקובצי הגיבוי שתיצרו. אפשר לכבות את זה בכל רגע.</string>
     <string name="auto_disclosure_ok">המשך</string>
     <string name="auto_disclosure_no">לא, תודה</string>
     <string name="auto_finding">מאתר את המיקום שלך…</string>
@@ -469,7 +469,7 @@
     <string name="settings_day_limit">שעות נוספות אחרי (שעות ביום)</string>
     <string name="settings_rest_day" formatted="false">יום המנוחה השבועי (150%)</string>
     <string name="settings_fare">החזר נסיעות ליום עבודה</string>
-    <string name="settings_pay_hint">בישראל: 42 שעות בשבוע במגזר הפרטי (40 במגזר הציבורי); בשבוע של 5 ימים שעות נוספות אחרי 8.6 שעות ביום ו-7.6 ביום המקוצר. החזר הנסיעות עד 22.60 ליום.</string>
+    <string name="settings_pay_hint" formatted="false">בישראל: 42 שעות בשבוע במגזר הפרטי (40 במגזר הציבורי); בשבוע של 5 ימים שעות נוספות אחרי 8.6 שעות ביום ו-7.6 ביום המקוצר. החזר הנסיעות עד 22.60 ליום. יום המנוחה והחגים נספרים לפי השעון: במשמרת של ליל שישי מקבלים 150% מחצות.</string>
     <string name="settings_section_leave">ימי חופשה ומחלה</string>
     <string name="settings_vac_year">ימי חופשה בשנה במשרה מלאה</string>
     <string name="settings_leave_from">יתרות נכון ל… (בחרו תאריך)</string>

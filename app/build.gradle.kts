@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.on404.worklog"
         minSdk = 23        // Android 6.0
         targetSdk = 37      // Android 17
-        versionCode = 20
-        versionName = "3.7"
+        versionCode = 21
+        versionName = "3.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -97,7 +97,7 @@ dependencies {
     // Only for the optional auto check-in (geofencing)
     implementation("com.google.android.gms:play-services-location:21.4.0")
     // Only for the optional Wear OS tile (idle until a watch with WorkLog says hello)
-    implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    implementation("com.google.android.gms:play-services-wearable:20.0.1")
     // Installs the start-up profile (src/main/baseline-prof.txt) so the app opens faster
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 

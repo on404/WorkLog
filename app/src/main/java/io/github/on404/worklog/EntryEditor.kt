@@ -122,7 +122,7 @@ class EntryEditor(
                 val s = old ?: return@setOnClickListener
                 store.delete(s.id)
                 sheet.dismiss()
-                onDone(activity.getString(R.string.entry_deleted)) { store.put(s) }
+                onDone(activity.getString(R.string.entry_deleted)) { store.putBack(s) }
             }
         }
         v.findViewById<View>(R.id.sheetSave).setOnClickListener {

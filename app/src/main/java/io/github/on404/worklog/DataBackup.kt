@@ -9,9 +9,10 @@ import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.roundToLong
 
 /**
- * Backup file: every entry and the work-week settings, as JSON.
+ * Backup file: every entry, the settings, payslip numbers and the auto check-in workplaces, as JSON.
  * Restoring checks every value; anything that doesn't make sense is skipped, never trusted.
  */
 object DataBackup {
@@ -30,7 +31,9 @@ object DataBackup {
     class Contents(
         val sessions: List<WorkSession>, val settings: GoalSettings?, val skipped: Int, val profile: Profile? = null,
         /** Payslip numbers and tax-year answers (not the payslip pictures). */
-        val payslips: Pair<List<Payslip>, Map<Int, TaxYear>>? = null
+        val payslips: Pair<List<Payslip>, Map<Int, TaxYear>>? = null,
+        /** The auto check-in workplaces (null: the backup is from a version without them). */
+        val workplaces: List<AutoCheckIn.Workplace>? = null
     )
 
     /** The file is protected with a password and none (or a wrong one) was given. */
@@ -41,7 +44,7 @@ object DataBackup {
 
     fun toJson(
         sessions: List<WorkSession>, settings: GoalSettings, profile: Profile? = null,
-        payslips: Pair<List<Payslip>, Map<Int, TaxYear>>? = null
+        payslips: Pair<List<Payslip>, Map<Int, TaxYear>>? = null, workplaces: List<AutoCheckIn.Workplace>? = null
     ): String {
         val list = JSONArray()
         sessions.sortedBy { it.time }.forEach { s ->
@@ -98,11 +101,36 @@ object DataBackup {
                 })
             }
             payslips?.let { put("pay", PayslipStore.toJson(it.first, it.second)) }
+            workplaces?.let { put("workplaces", placesJson(it)) }
             put("sessions", list)
         }.toString(1)
     }
 
-    /** A real backup nests 3 levels deep; a hostile file nested thousands deep would crash the parser. */
+    private fun placesJson(list: List<AutoCheckIn.Workplace>) = JSONArray().apply {
+        list.forEach { w ->
+            put(JSONObject().apply {
+                put("id", w.id); put("name", w.name); put("radius", w.radius); put("job", w.job)
+                put("spots", JSONArray().apply { w.spots.forEach { s -> put(JSONObject().apply { put("lat", s.lat); put("lng", s.lng) }) } })
+            })
+        }
+    }
+
+    private fun parsePlaces(a: JSONArray): List<AutoCheckIn.Workplace> =
+        (0 until minOf(a.length(), AutoCheckIn.MAX_PLACES)).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            val list = o.optJSONArray("spots") ?: return@mapNotNull null
+            val spots = (0 until minOf(list.length(), AutoCheckIn.MAX_SPOTS)).mapNotNull { k ->
+                val s = list.optJSONObject(k)
+                val lat = s?.optDouble("lat", Double.NaN) ?: Double.NaN
+                val lng = s?.optDouble("lng", Double.NaN) ?: Double.NaN
+                if (AutoCheckIn.validLatLng(lat, lng)) AutoCheckIn.Spot(lat, lng) else null
+            }
+            // whole steps of 50 m: what the size slider can show
+            val radius = o.optInt("radius", 200).coerceIn(AutoCheckIn.MIN_RADIUS, AutoCheckIn.MAX_RADIUS) / 50 * 50
+            AutoCheckIn.Workplace(i + 1, o.optString("name", "").trim().take(40), spots, radius, o.optInt("job", 0).takeIf { it in 0..1000 } ?: 0)
+        }
+
+    /** A real backup nests 4 levels deep; a hostile file nested thousands deep would crash the parser. */
     private fun tooDeep(text: String, limit: Int = 16): Boolean {
         var depth = 0
         var inString = false
@@ -162,7 +190,8 @@ object DataBackup {
         }
         return Contents(sessions, root.optJSONObject("settings")?.let(::parseSettings), skipped,
             root.optJSONObject("profile")?.let(::parseProfile),
-            root.optJSONObject("pay")?.let { runCatching { PayslipStore.parse(it) }.getOrNull() })
+            root.optJSONObject("pay")?.let { runCatching { PayslipStore.parse(it) }.getOrNull() },
+            root.optJSONArray("workplaces")?.let(::parsePlaces))
     }
 
     private fun parseSettings(o: JSONObject): GoalSettings? {
@@ -222,10 +251,15 @@ object DataBackup {
         )
     }
 
+    private fun everything(context: Context): String {
+        val pay = PayslipStore(context)
+        val settings = SettingsStore(context)
+        return toJson(WorkStore(context).all(), settings.load(), settings.profile, pay.all() to pay.years(), AutoCheckIn.places(context))
+    }
+
     /** Everything as backup bytes; protected with the backup password when one is set. */
     fun backupBytes(context: Context): ByteArray {
-        val pay = PayslipStore(context)
-        val json = toJson(WorkStore(context).all(), SettingsStore(context).load(), SettingsStore(context).profile, pay.all() to pay.years())
+        val json = everything(context)
         val password = BackupPassword.get(context)
         return if (password.isNullOrEmpty()) json.toByteArray() else CryptoBox.encrypt(json.toByteArray(), password)
     }
@@ -263,7 +297,7 @@ object DataBackup {
 
     /** Keeps the current data so a restore can be undone. */
     fun saveUndo(context: Context) =
-        undoFile(context).writeText(toJson(WorkStore(context).all(), SettingsStore(context).load(), SettingsStore(context).profile))
+        undoFile(context).writeText(everything(context))
 
     fun undoRestore(context: Context): Boolean {
         val f = undoFile(context)
@@ -271,10 +305,12 @@ object DataBackup {
         val c = parse(f.readText())
         WorkStore(context).replaceAll(c.sessions)
         c.settings?.let { SettingsStore(context).save(it) }
-        c.profile?.let { p ->
-            val store = SettingsStore(context)
-            store.saveProfile(store.profile.copy(name = p.name, employer = p.employer, hourlyRate = p.hourlyRate,
-                weeklyTotals = p.weeklyTotals, jobs = p.jobs))
+        c.profile?.let { restoreProfile(context, it) }
+        // the pictures of the payslips are still in the app's folder: keep the links to them
+        c.payslips?.let { (slips, years) -> PayslipStore(context).replaceAll(slips, years) }
+        c.workplaces?.let {
+            AutoCheckIn.savePlaces(context, it)
+            AutoCheckIn.register(context)
         }
         f.delete()
         return true
@@ -293,23 +329,49 @@ object DataBackup {
                 years.values.forEach { y -> if (y.year !in pay.years()) pay.putYear(y) }
             }
         }
-        return if (replace) {
+        val added = if (replace) {
             store.replaceAll(contents.sessions)
             contents.settings?.let { SettingsStore(context).save(it) }
-            contents.profile?.let { p ->
-                val store = SettingsStore(context)
-                store.saveProfile(store.profile.copy(name = p.name, employer = p.employer, hourlyRate = p.hourlyRate,
-                    weeklyTotals = p.weeklyTotals, jobs = p.jobs, jobScope = p.jobScope, fullWeekHours = p.fullWeekHours,
-                    dayLimitHours = p.dayLimitHours, restDay = p.restDay, travelFare = p.travelFare,
-                    vacationPerYear = p.vacationPerYear, sickPerMonth = p.sickPerMonth, leaveFrom = p.leaveFrom,
-                    vacationStart = p.vacationStart, sickStart = p.sickStart, monthly = p.monthly,
-                    monthlySalary = p.monthlySalary, globalOvertime = p.globalOvertime, shiftPercent = p.shiftPercent,
-                    eveningFrom = p.eveningFrom, eveningTo = p.eveningTo, eveningRate = p.eveningRate,
-                    nightFrom = p.nightFrom, nightTo = p.nightTo, nightRate = p.nightRate))
-            }
+            contents.profile?.let { restoreProfile(context, it) }
             contents.sessions.size
         } else {
             store.merge(contents.sessions)
         }
+        contents.workplaces?.let { restorePlaces(context, it, replace) }
+        return added
+    }
+
+    /** The backup's name, jobs and pay rules; this phone's own choices (app lock, backup folder...) stay. */
+    private fun restoreProfile(context: Context, p: Profile) {
+        val store = SettingsStore(context)
+        store.saveProfile(store.profile.copy(name = p.name, employer = p.employer, hourlyRate = p.hourlyRate,
+            weeklyTotals = p.weeklyTotals, jobs = p.jobs, jobScope = p.jobScope, fullWeekHours = p.fullWeekHours,
+            dayLimitHours = p.dayLimitHours, restDay = p.restDay, travelFare = p.travelFare,
+            vacationPerYear = p.vacationPerYear, sickPerMonth = p.sickPerMonth, leaveFrom = p.leaveFrom,
+            vacationStart = p.vacationStart, sickStart = p.sickStart, monthly = p.monthly,
+            monthlySalary = p.monthlySalary, globalOvertime = p.globalOvertime, shiftPercent = p.shiftPercent,
+            eveningFrom = p.eveningFrom, eveningTo = p.eveningTo, eveningRate = p.eveningRate,
+            nightFrom = p.nightFrom, nightTo = p.nightTo, nightRate = p.nightRate))
+    }
+
+    /**
+     * The backup's workplaces: they replace this phone's, or the missing ones are added. A backup without any
+     * never removes yours. Auto check-in itself is not turned on: that needs the user's yes on each phone.
+     */
+    private fun restorePlaces(context: Context, list: List<AutoCheckIn.Workplace>, replace: Boolean) {
+        if (list.isEmpty()) return
+        val jobs = SettingsStore(context).profile.jobs.map { it.id }
+        val known = list.map { if (it.job in jobs) it else it.copy(job = 0) }
+        fun key(w: AutoCheckIn.Workplace) = w.spots.map { (it.lat * 10_000).roundToLong() to (it.lng * 10_000).roundToLong() }.toSet()
+        if (replace) AutoCheckIn.savePlaces(context, known)
+        else {
+            val current = AutoCheckIn.places(context)
+            val have = current.map(::key).toSet()
+            var id = current.maxOfOrNull { it.id } ?: 0
+            val more = known.filter { it.spots.isNotEmpty() && key(it) !in have }.map { it.copy(id = ++id) }
+            if (more.isEmpty()) return
+            AutoCheckIn.savePlaces(context, current + more)
+        }
+        AutoCheckIn.register(context)           // does nothing while auto check-in is off
     }
 }

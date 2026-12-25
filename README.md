@@ -32,6 +32,14 @@ The week page shows a bar per day with the daily-goal line; the month page shows
   whether the goal was met.
 - Works offline and has **no internet permission**: your data stays on the phone
 
+### New in 3.8
+- **Fixed**: 3.7 crashed when the phone was turned sideways. Sideways now also shows today's goal as a ring.
+- **Fixed**: Undo after deleting an entry can't replace a newer check-in any more.
+- **Night shifts into the rest day**: the 150% of the rest day and holidays now goes by the clock. A Friday
+  night shift gets it from midnight, and a Saturday night shift until midnight.
+- **Backups include your workplaces**, so automatic check-in moves to a new phone (turn it on there once).
+  Undo after a restore also brings back payslips, pay settings and workplaces.
+
 ### New in 3.7
 - **Today's goal on the main page** as a ring with the % done, today's hours and goal, and (while you
   are at work) the time you'll reach it.
@@ -144,6 +152,7 @@ Download `WorkLog.apk` from the repository's **Releases** page and open it on yo
 | `app/src/main/java/.../PdfReportGenerator.kt` / `SheetExport.kt` | PDF, Excel and CSV reports |
 | `app/src/main/java/.../AutoBackup.kt` / `WearSync.kt` | Weekly folder backup; Wear OS tile updates |
 | `wear/` | The Wear OS tile app |
+| `licenses/fonts/` | The licences of the fonts the app uses |
 | `app/src/test/` | Unit tests (run on the computer) |
 | `app/src/androidTest/` | Device tests (run on an emulator) |
 | `.github/workflows/ci.yml`, `.github/smoke.sh` | CI: build, tests, lint, device tests on Android 6, 11, 16, 17, QA + security tap-through |
@@ -187,11 +196,12 @@ cleanly and is not debuggable, then creates the GitHub Release and its tag. If i
 `release` branch, it deletes that branch afterwards, so `main` stays free of APK files.
 
 ## Credits
-Font: [Manrope](https://github.com/sharanda/manrope), SIL Open Font License 1.1 (see `FONT_LICENSE_Manrope.txt`).
+Font: [Manrope](https://github.com/sharanda/manrope), SIL Open Font License 1.1 (see [`licenses/fonts`](licenses/fonts)).
 
 ## Security notes
-- No internet permission; data leaves the phone only when you share a PDF.
-- Permissions: notifications (asked once, for the daily goal) and "run at startup" (to re-set the goal alarm after a restart).
+- No internet permission; data leaves the phone only when you share a report or a backup.
+- Permissions: notifications (asked once, for the daily goal), "run at startup" (to re-set the goal alarm after a restart),
+  fingerprint / face (only for the app lock) and location (only for automatic check-in).
 - Release builds are not debuggable.
 - The app shares files only from its own reports folder.
 - If saved data is ever unreadable, a copy is kept instead of being overwritten.

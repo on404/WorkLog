@@ -5,4 +5,5 @@
     <exclude domain="sharedpref" path="privacy.xml" />
     <exclude domain="file" path="payslips/" />
     <exclude domain="file" path="payslips.json" />
+    <exclude domain="file" path="before_restore.json" />
 </full-backup-content>

@@ -183,11 +183,13 @@ class WorkStore(context: Context) {
 
     private fun nextId(list: List<WorkSession>) = (list.maxOfOrNull { it.id } ?: 0L) + 1
 
-    private fun insert(checkIn: Long?, checkOut: Long?): WorkSession {
+    // Every change reads and writes inside the same lock: a check-in from the watch
+    // (another thread) can't get lost between the two.
+    private fun insert(checkIn: Long?, checkOut: Long?): WorkSession = synchronized(LOCK) {
         val list = all()
         val s = WorkSession(nextId(list), checkIn, checkOut)
-        saveAll(list + s)
-        return s
+        write(list + s)
+        s
     }
 
     fun activeSession(): WorkSession? = all().activeSession()
@@ -245,16 +247,16 @@ class WorkStore(context: Context) {
         saveAll(list.sortedBy { it.time }.mapIndexed { i, s -> s.copy(id = i + 1L) })
 
     /** Adds entries that are not already there (same check-in and check-out). Returns how many were added. */
-    fun merge(list: List<WorkSession>): Int {
+    fun merge(list: List<WorkSession>): Int = synchronized(LOCK) {
         val current = all()
         val known = current.map { it.checkIn to it.checkOut }.toHashSet()
         var id = nextId(current)
         val added = list.filter { known.add(it.checkIn to it.checkOut) }.map { it.copy(id = id++) }
-        if (added.isNotEmpty()) saveAll(current + added)
-        return added.size
+        if (added.isNotEmpty()) write(current + added)
+        added.size
     }
 
-    /** Saves an entry: new (id 0) gets the next id; an existing id is replaced, or put back (undo delete). */
+    /** Saves an entry: new (id 0) gets the next id; an existing id is replaced. */
     fun put(s: WorkSession): WorkSession = synchronized(LOCK) {
         val list = all()
         val saved = if (s.id == 0L) s.copy(id = nextId(list)) else s
@@ -262,13 +264,25 @@ class WorkStore(context: Context) {
         saved
     }
 
+    /**
+     * Undo of a delete: puts the entry back. The number of a deleted last entry is given to the next
+     * new one, so if a newer entry has it by now, this one gets a new number and nothing is replaced.
+     */
+    fun putBack(s: WorkSession): WorkSession = synchronized(LOCK) {
+        val list = all()
+        val saved = if (list.any { it.id == s.id }) s.copy(id = nextId(list)) else s
+        write(list + saved)
+        saved
+    }
+
     /** Check in now, for a job. */
     fun checkIn(now: Long, job: Int): WorkSession = put(WorkSession(0, now, null, job = job))
 
-    fun update(session: WorkSession) =
-        saveAll(all().map { if (it.id == session.id) session else it })
+    fun update(session: WorkSession) = synchronized(LOCK) {
+        write(all().map { if (it.id == session.id) session else it })
+    }
 
-    fun delete(id: Long) = saveAll(all().filterNot { it.id == id })
+    fun delete(id: Long) = synchronized(LOCK) { write(all().filterNot { it.id == id }) }
 
     /** Entries belong to the month of their check-in (or check-out, if no check-in). */
     fun sessionsIn(month: YearMonth): List<WorkSession> =

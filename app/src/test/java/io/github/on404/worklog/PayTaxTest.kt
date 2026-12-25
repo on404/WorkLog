@@ -178,4 +178,51 @@ class PayTaxTest {
         assertEquals(200.0, b.shiftExtra, 0.5)
         assertEquals(18_400.0, b.pay, 0.5)
     }
+
+    // ---------------- the rest day goes by the clock ----------------
+
+    @Test fun fridayNight_getsTheRestDayRateFromMidnight() {
+        // Fri 22:00 – Sat 06:00: 2 h Friday, then Saturday: 5 h up to the night shift's 7, 1 h of overtime
+        val fri = LocalDate.of(2026, 11, 6)
+        val b = PayCalc.forMonth(listOf(entry(fri, 22.0, 8.0)), settings, Profile(hourlyRate = 100.0), nov, later)
+        assertEquals(2 * hour, b.regularMs)
+        assertEquals(5 * hour, b.restMs)
+        assertEquals(1 * hour, b.rest175Ms)
+        assertEquals(0L, b.ot125Ms)
+        assertEquals(1, b.workDays)
+        assertEquals(200.0 + 750.0 + 175.0, b.pay, 0.5)
+    }
+
+    @Test fun saturdayNight_getsTheRestDayRateUntilMidnight() {
+        // Sat 20:00 – Sun 04:00: 4 h Saturday, 3 h Sunday, 1 h of overtime
+        val sat = LocalDate.of(2026, 11, 7)
+        val b = PayCalc.forMonth(listOf(entry(sat, 20.0, 8.0)), settings, Profile(hourlyRate = 100.0), nov, later)
+        assertEquals(4 * hour, b.restMs)
+        assertEquals(3 * hour, b.regularMs)
+        assertEquals(1 * hour, b.ot125Ms)
+        assertEquals(600.0 + 300.0 + 125.0, b.pay, 0.5)
+    }
+
+    @Test fun nightIntoAHoliday_andSplitShifts() {
+        val s = settings.copy(daysOff = mapOf(LocalDate.of(2026, 11, 10) to DayOff.HOLIDAY))
+        // Mon 21:00 – Tue 02:00, Tuesday is a holiday
+        val b = PayCalc.forMonth(listOf(entry(LocalDate.of(2026, 11, 9), 21.0, 5.0)), s, Profile(hourlyRate = 100.0), nov, later)
+        assertEquals(3 * hour, b.regularMs)
+        assertEquals(2 * hour, b.restMs)
+        assertEquals(600.0, b.pay, 0.5)
+        // two entries on one day, given in the wrong order: overtime still starts after 8.6 hours together
+        val two = PayCalc.forMonth(listOf(entry(mon, 14.0, 6.0), entry(mon, 7.0, 5.0)), settings, Profile(hourlyRate = 100.0), nov, later)
+        assertEquals((8.6 * hour).toLong(), two.regularMs)
+        assertEquals(2 * hour, two.ot125Ms)
+        assertEquals(11 * hour, two.totalMs)
+    }
+
+    @Test fun partTime_extraHoursAcrossMidnight() {
+        // half time = 21 h a week. Sun–Wed 5 h each, then Thu 21:00–02:00: 1 h fits, 4 are extra hours
+        val week = (1..4).map { entry(LocalDate.of(2026, 11, it), 8.0, 5.0) } + entry(LocalDate.of(2026, 11, 5), 21.0, 5.0)
+        val b = PayCalc.forMonth(week, settings, Profile(hourlyRate = 100.0, jobScope = 50), nov, later)
+        assertEquals(4 * hour, b.extraMs)
+        assertEquals(25 * hour, b.regularMs)
+        assertEquals(2_500.0, b.pay, 0.5)
+    }
 }

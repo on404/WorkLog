@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Manrope (SIL Open Font License 1.1, see FONT_LICENSE_Manrope.txt in the repository root).
+<!-- Manrope (SIL Open Font License 1.1, see licenses/fonts/Manrope.txt in the repository).
      app: attributes are for Android 6-7 (AppCompat); android: attributes for Android 8+. -->
 <font-family xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">

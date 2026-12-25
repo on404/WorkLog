@@ -6,11 +6,13 @@
         <exclude domain="sharedpref" path="privacy.xml" />
         <exclude domain="file" path="payslips/" />
         <exclude domain="file" path="payslips.json" />
+        <exclude domain="file" path="before_restore.json" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="auto_check_in.xml" />
         <exclude domain="sharedpref" path="privacy.xml" />
         <exclude domain="file" path="payslips/" />
         <exclude domain="file" path="payslips.json" />
+        <exclude domain="file" path="before_restore.json" />
     </device-transfer>
 </data-extraction-rules>

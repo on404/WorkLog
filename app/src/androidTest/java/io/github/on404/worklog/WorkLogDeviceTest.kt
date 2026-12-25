@@ -110,6 +110,23 @@ class WorkLogDeviceTest {
         assertTrue(store.all().single().isComplete)
     }
 
+    @Test fun a3b_undoDelete_neverReplacesANewerEntry() {
+        val now = System.currentTimeMillis()
+        store.addFull(now - 20 * hour, now - 12 * hour)
+        val last = store.addFull(now - 5 * hour, now - 4 * hour)
+        store.delete(last.id)
+        val fresh = store.checkIn(now, 0)               // gets the number of the deleted entry
+        store.putBack(last)                             // Undo
+        assertEquals(3, store.all().size)
+        assertEquals(now, store.activeSession()!!.checkIn)
+        assertEquals(fresh.id, store.activeSession()!!.id)
+        assertEquals(3, store.all().map { it.id }.distinct().size)
+        // nothing in between: the entry comes back exactly as it was
+        val one = store.all().first()
+        store.delete(one.id)
+        assertEquals(one, store.putBack(one))
+    }
+
     @Test fun a4_checkOutOnly_isNotJoinedToOldCheckIn() {
         val old = System.currentTimeMillis() - 30 * hour
         store.addCheckInOnly(old)
@@ -223,7 +240,49 @@ class WorkLogDeviceTest {
         assertEquals(2, store.all().size)
     }
 
-    @Test fun c2_ui_survivesRotationAndRecreate() {
+    /** Really turns the phone: the pages have their own layouts sideways (3.7 crashed here). */
+    @Test fun c2b_ui_worksSideways() {
+        val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun ActivityScenario<MainActivity>.waitFor(orientation: Int) {
+            var now = 0
+            repeat(100) {
+                runCatching { onActivity { now = it.resources.configuration.orientation } }
+                if (now == orientation) return
+                Thread.sleep(100)
+            }
+            assertEquals("the phone should have turned", orientation, now)
+        }
+        val portrait = android.content.res.Configuration.ORIENTATION_PORTRAIT
+        val landscape = android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { sc ->
+                onView(withId(R.id.mainButton)).perform(click(pressBack()))
+                sc.waitFor(portrait)
+                ua.setRotation(android.app.UiAutomation.ROTATION_FREEZE_90)
+                sc.waitFor(landscape)
+                onView(withId(R.id.todayRing)).check(matches(isDisplayed()))
+                onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
+                for (page in 1..3) {
+                    onView(withId(R.id.pager)).perform(swipeLeft())
+                    Thread.sleep(300)
+                }
+                ua.setRotation(android.app.UiAutomation.ROTATION_FREEZE_0)
+                sc.waitFor(portrait)
+            }
+            // opened while already sideways
+            ua.setRotation(android.app.UiAutomation.ROTATION_FREEZE_90)
+            ActivityScenario.launch(MainActivity::class.java).use { sc ->
+                sc.waitFor(landscape)
+                onView(withId(R.id.todayRing)).check(matches(isDisplayed()))
+            }
+        } finally {
+            ua.setRotation(android.app.UiAutomation.ROTATION_FREEZE_0)
+            Thread.sleep(500)
+            ua.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
+        }
+    }
+
+    @Test fun c2_ui_survivesRecreate() {
         ActivityScenario.launch(MainActivity::class.java).use { sc ->
             onView(withId(R.id.mainButton)).perform(click(pressBack()))
             onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
@@ -568,6 +627,45 @@ class WorkLogDeviceTest {
         assertTrue(DataBackup.undoRestore(ctx))
         assertEquals(2, store.all().size)
         assertFalse(DataBackup.undoRestore(ctx))
+    }
+
+    @Test fun h3_backup_keepsWorkplaces_andUndoBringsEverythingBack() {
+        val prefs = ctx.getSharedPreferences("auto_check_in", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        val office = AutoCheckIn.Workplace(1, "Office", listOf(AutoCheckIn.Spot(32.0853, 34.7818), AutoCheckIn.Spot(32.0861, 34.7825)), 150, 0)
+        val lab = AutoCheckIn.Workplace(2, "Lab", listOf(AutoCheckIn.Spot(31.7683, 35.2137)), 200, 7)
+        val text = DataBackup.toJson(emptyList(), GoalSettings(), null, null, listOf(office, lab))
+        val parsed = DataBackup.parse(text)
+        assertEquals(listOf(office, lab), parsed.workplaces)
+        assertNull(DataBackup.parse(DataBackup.toJson(emptyList(), GoalSettings())).workplaces)
+
+        // add: only the missing one, and a job this phone doesn't have becomes the main job
+        AutoCheckIn.savePlaces(ctx, listOf(office))
+        DataBackup.apply(ctx, parsed, replace = false)
+        assertEquals(listOf("Office", "Lab"), AutoCheckIn.places(ctx).map { it.name })
+        assertEquals(0, AutoCheckIn.places(ctx).last().job)
+        DataBackup.apply(ctx, parsed, replace = false)
+        assertEquals(2, AutoCheckIn.places(ctx).size)
+        assertFalse("restoring never turns it on", AutoCheckIn.isEnabled(ctx))
+
+        // replace, then undo: workplaces, payslips (with their picture) and pay settings are back
+        val pay = PayslipStore(ctx)
+        pay.put(Payslip(0, 2025, 3, "Acme", 10_000.0, 500.0, 2.25, "slip.pdf"))
+        SettingsStore(ctx).saveProfile(SettingsStore(ctx).profile.copy(nightRate = 150.0))
+        val other = DataBackup.toJson(emptyList(), GoalSettings(), Profile(nightRate = 120.0),
+            emptyList<Payslip>() to emptyMap(), listOf(lab.copy(id = 1, job = 0)))
+        DataBackup.apply(ctx, DataBackup.parse(other), replace = true)
+        assertEquals(listOf("Lab"), AutoCheckIn.places(ctx).map { it.name })
+        assertTrue(pay.all().isEmpty())
+        assertEquals(120.0, SettingsStore(ctx).profile.nightRate, 0.0)
+        assertTrue(DataBackup.undoRestore(ctx))
+        assertEquals(listOf("Office", "Lab"), AutoCheckIn.places(ctx).map { it.name })
+        assertEquals("slip.pdf", pay.all().single().file)
+        assertEquals(150.0, SettingsStore(ctx).profile.nightRate, 0.0)
+        // a backup without workplaces never removes them
+        DataBackup.apply(ctx, DataBackup.parse(DataBackup.toJson(emptyList(), GoalSettings(), null, null, emptyList())), replace = true)
+        assertEquals(2, AutoCheckIn.places(ctx).size)
+        prefs.edit().clear().commit()
     }
 
     // ---------- Excel / CSV ----------

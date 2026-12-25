@@ -18,7 +18,8 @@ import kotlin.math.min
  * - The weekly rest day and holidays: 150% from the first hour (175% / 200% for their overtime).
  * - A night shift (2 hours or more between 22:00 and 06:00) is a full day after 7 hours.
  * - Evening and night rates (from the contract, the law has none) are added for the hours in those windows.
- * Each entry counts on the day it started.
+ * Each entry counts on the day it started, but the rest-day / holiday rate goes by the clock: a Friday night
+ * shift gets it from midnight, and a Saturday night shift until midnight.
  */
 data class PayBreakdown(
     val regularMs: Long = 0,
@@ -55,13 +56,19 @@ data class PayBreakdown(
 object PayCalc {
     private const val HOUR = 3_600_000L
 
+    /** A piece of work inside one calendar day (a shift is cut at midnight). */
+    private class Part(val start: Long, val date: LocalDate, val ms: Long)
+
     private class Day(val date: LocalDate) {
         var ms = 0L
         var money = 0.0            // ms × rate, to get the day's average rate when jobs mix
-        var rest = false
+        val parts = ArrayList<Part>()
         var regular = 0L
         var ot125 = 0L
         var ot150 = 0L
+        var rest = 0L              // the same three for hours on the rest day or a holiday
+        var rest175 = 0L
+        var rest200 = 0L
         var lawNight = 0L          // time between 22:00 and 06:00 (2 h or more: a night shift)
         var evening = 0L
         var night = 0L
@@ -117,6 +124,14 @@ object PayCalc {
             day.ms += ms
             day.money += ms * rate
             val end = start + ms
+            var a = start
+            while (a < end) {
+                val date = a.toLocalDate()
+                val b = min(end, date.plusDays(1).atStartOfDay().toEpochMillis())
+                if (b <= a) break
+                day.parts += Part(a, date, b - a)
+                a = b
+            }
             day.lawNight += Shifts.total(Shifts.windows(start, end, Shifts.LAW_NIGHT_FROM, Shifts.LAW_NIGHT_TO))
             if (profile.hasShiftRates) {
                 val n = Shifts.split(start, end, profile)
@@ -128,44 +143,44 @@ object PayCalc {
         }
         val shortDay = settings.workDays.lastOrNull()
         val restDay = DayOfWeek.of(profile.restDay.coerceIn(1, 7))
+        fun isRest(d: LocalDate) = d.dayOfWeek == restDay || settings.offKind(d) == DayOff.HOLIDAY ||
+            (settings.israeliHolidays && IsraeliHolidays.isHoliday(d))
         val weekLimit = (profile.fullWeekHours * HOUR).toLong()
         val scopeLimit = weekLimit * profile.jobScope.coerceIn(1, 100) / 100
         var weekStart = from
-        var extraTotal = 0L
         var extraInMonth = 0L
         while (weekStart <= to) {
             val weekEnd = weekStart.plusDays(6)
             var weekRegular = 0L
-            var weekExtra = 0L
             for ((d, day) in days.subMap(weekStart, weekEnd.plusDays(1))) {
-                day.rest = d.dayOfWeek == restDay || settings.offKind(d) == DayOff.HOLIDAY ||
-                    (settings.israeliHolidays && IsraeliHolidays.isHoliday(d))
                 var limit = ((profile.dayLimitHours - if (d.dayOfWeek == shortDay && settings.workDaysPerWeek == 5) 1.0 else 0.0) * HOUR).toLong()
                     .coerceAtLeast(HOUR)
                 if (day.lawNight >= Shifts.NIGHT_SHIFT_MIN) limit = min(limit, Shifts.NIGHT_DAY)
-                var normal = min(day.ms, limit)
-                var ot = day.ms - normal
-                if (!day.rest) {
-                    // past the full-time week: the rest of the day's regular hours are overtime too
-                    val room = max(0L, weekLimit - weekRegular)
-                    if (normal > room) {
-                        ot += normal - room
-                        normal = room
+                var done = 0L          // worked so far in this day's shift(s)
+                var overtime = 0L      // of which overtime: its first 2 hours pay less
+                day.parts.sortBy { it.start }
+                for (p in day.parts) {
+                    val rest = isRest(p.date)
+                    var normal = min(p.ms, max(0L, limit - done))
+                    if (!rest) {
+                        // past the full-time week: the rest of the regular hours are overtime too
+                        normal = min(normal, max(0L, weekLimit - weekRegular))
+                        // part-time: regular hours above the scope are "extra hours" (still 100%)
+                        val scopeRoom = max(0L, scopeLimit - weekRegular)
+                        if (normal > scopeRoom && YearMonth.from(d) == month) extraInMonth += normal - scopeRoom
+                        weekRegular += normal
                     }
-                    // part-time: regular hours above the scope are "extra hours" (still 100%)
-                    val scopeRoom = max(0L, scopeLimit - weekRegular)
-                    if (normal > scopeRoom) {
-                        val e = normal - scopeRoom
-                        weekExtra += e
-                        if (YearMonth.from(d) == month) extraInMonth += e
+                    val over = p.ms - normal
+                    val firstTwo = min(over, max(0L, 2 * HOUR - overtime))
+                    if (rest) {
+                        day.rest += normal; day.rest175 += firstTwo; day.rest200 += over - firstTwo
+                    } else {
+                        day.regular += normal; day.ot125 += firstTwo; day.ot150 += over - firstTwo
                     }
-                    weekRegular += normal
+                    overtime += over
+                    done += p.ms
                 }
-                day.regular = normal
-                day.ot125 = min(ot, 2 * HOUR)
-                day.ot150 = ot - day.ot125
             }
-            extraTotal += weekExtra
             weekStart = weekEnd.plusDays(1)
         }
         var b = PayBreakdown()
@@ -178,12 +193,11 @@ object PayCalc {
                 nightShifts = b.nightShifts + if (day.lawNight >= Shifts.NIGHT_SHIFT_MIN) 1 else 0)
             val rate = if (day.ms > 0) day.money / day.ms else 0.0
             val h = rate / HOUR
-            b = if (day.rest) b.copy(
-                restMs = b.restMs + day.regular, rest175Ms = b.rest175Ms + day.ot125, rest200Ms = b.rest200Ms + day.ot150,
-                pay = b.pay + h * (day.regular * 1.5 + day.ot125 * 1.75 + day.ot150 * 2.0)
-            ) else b.copy(
+            b = b.copy(
                 regularMs = b.regularMs + day.regular, ot125Ms = b.ot125Ms + day.ot125, ot150Ms = b.ot150Ms + day.ot150,
-                pay = b.pay + h * (day.regular + day.ot125 * 1.25 + day.ot150 * 1.5)
+                restMs = b.restMs + day.rest, rest175Ms = b.rest175Ms + day.rest175, rest200Ms = b.rest200Ms + day.rest200,
+                pay = b.pay + h * (day.regular + day.ot125 * 1.25 + day.ot150 * 1.5 +
+                    day.rest * 1.5 + day.rest175 * 1.75 + day.rest200 * 2.0)
             )
         }
         // actual scope: hours ÷ full time over the month's work days so far (days off don't count)

@@ -259,7 +259,7 @@
     <string name="auto_explain">Check in automatically when you arrive at work and check out when you leave. You get a notification each time, with Undo.</string>
     <string name="auto_switch">Check me in and out automatically</string>
     <string name="auto_radius">Area around the workplace</string>
-    <string name="auto_privacy">Only your workplace position is saved, on this phone. Your location is never stored, shared or sent anywhere. Needs Google Play services.</string>
+    <string name="auto_privacy">Only your workplace position is saved, on this phone and in the backup files you make. Your location is never stored, shared or sent anywhere. Needs Google Play services.</string>
     <string name="auto_state_off">Off</string>
     <string name="auto_state_no_place">On · set your workplace: be at work and tap the button</string>
     <string name="auto_state_need_permission">On · needs location permission</string>
@@ -267,7 +267,7 @@
     <string name="auto_no_play_services">Auto check-in needs Google Play services, which this phone doesn\'t have</string>
     <string name="auto_need_precise">Auto check-in needs precise location</string>
     <string name="auto_disclosure_title">Use your location?</string>
-    <string name="auto_disclosure">Work Log uses your location in the background, even when the app is closed or not in use, only to notice when you arrive at or leave your workplace, so it can check you in and out.\n\nYour location is not stored or shared and never leaves your phone. Only your workplace position is saved. You can turn this off at any time.</string>
+    <string name="auto_disclosure">Work Log uses your location in the background, even when the app is closed or not in use, only to notice when you arrive at or leave your workplace, so it can check you in and out.\n\nYour location is not stored or shared and never leaves your phone. Only your workplace position is saved, on the phone and in the backup files you make. You can turn this off at any time.</string>
     <string name="auto_disclosure_ok">Continue</string>
     <string name="auto_disclosure_no">No thanks</string>
     <string name="auto_finding">Finding your location…</string>
@@ -444,7 +444,7 @@
     <string name="settings_day_limit">Overtime after (h a day)</string>
     <string name="settings_rest_day" formatted="false">Weekly rest day (paid 150%)</string>
     <string name="settings_fare">Travel refund per work day</string>
-    <string name="settings_pay_hint">Israel: 42 h a week in the private sector (40 in the public sector); a 5-day week has overtime after 8.6 h a day and 7.6 h on the short day. The travel refund is up to 22.60 a day.</string>
+    <string name="settings_pay_hint" formatted="false">Israel: 42 h a week in the private sector (40 in the public sector); a 5-day week has overtime after 8.6 h a day and 7.6 h on the short day. The travel refund is up to 22.60 a day. The rest day and holidays go by the clock: a Friday night shift gets 150% from midnight.</string>
     <string name="settings_section_leave">Vacation and sick days</string>
     <string name="settings_vac_year">Vacation days a year at full time</string>
     <string name="settings_leave_from">Balances as of… (pick a date)</string>

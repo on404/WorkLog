@@ -206,6 +206,16 @@ if [ "$SDK" -ge 31 ]; then
   wallpaper_switch                                               # off again for the other pictures
   check "wallpaper colours on and off without problems" '[ "$(crashes)" = "0" ]'
 fi
+# Turned sideways: the pages have their own layouts there
+echo "== QA: sideways ==" >> "$R"
+mkdir -p "$OUT/shots"
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1; sleep 3
+adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 6
+adb exec-out screencap -p > "$OUT/shots/sideways_1_main.png"
+check "opens sideways and shows today's goal" 'seen "id/todayRing"'
+check "no crash sideways" '[ "$(crashes)" = "0" ]'
+adb shell settings put system user_rotation 0; sleep 3
 # How fast the app opens from cold (for information; the start-up profile makes it faster)
 adb shell am force-stop $PKG; sleep 2
 echo "INFO  cold start: $(adb shell am start -W -n $PKG/.MainActivity 2>/dev/null | grep -E '^TotalTime' | tr -d '\r')" >> "$R"
