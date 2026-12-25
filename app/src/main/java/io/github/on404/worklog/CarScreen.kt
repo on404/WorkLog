@@ -1,5 +1,6 @@
 package io.github.on404.worklog
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -31,6 +32,7 @@ import java.time.format.DateTimeFormatter
  */
 class WorkLogCarService : CarAppService() {
     /** Only Google's own car hosts may connect; any app on the phone can try. */
+    @SuppressLint("PrivateResource")         // Google's list of its hosts, the way its guide says to use it
     override fun createHostValidator(): HostValidator =
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
         else HostValidator.Builder(applicationContext)

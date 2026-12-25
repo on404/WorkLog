@@ -63,7 +63,9 @@ toggle_main() { tap_view mainButton; }
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -c "$PKG"; }
 swipe_next() { adb shell input swipe 900 1000 150 1000 500; sleep 2; }
 
-scroll_to() { for i in 1 2 3 4 5 6 7 8 9 10 11 12; do ui | grep -q "id/$1\"" && return 0; adb shell input swipe 500 1500 500 700 300; sleep 1; done; return 1; }
+scroll_to() { for i in 1 2 3 4 5 6 7 8 9 10 11 12; do ui | grep -q "id/$1\"" && { clear_bar; return 0; }; adb shell input swipe 500 1500 500 700 300; sleep 1; done; return 1; }
+# what was just found can still be behind the navigation bar, where a tap would go Home: move it up a little
+clear_bar() { adb shell input swipe 500 1300 500 1000 400; sleep 1; }
 # First start shows a few tips once: close them
 close_tips() { local n; n=$(ui | grep -E 'text="Let.s go"' | head -1); [ -n "$n" ] && tap_bounds "$n"; true; }
 
