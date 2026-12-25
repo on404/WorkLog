@@ -1,0 +1,7 @@
+Starting: Intent { cmp=io.github.on404.worklog/.MainActivity }
+Status: ok
+Activity: io.github.on404.worklog/.MainActivity
+ThisTime: 1900
+TotalTime: 1900
+WaitTime: 1915
+Complete
