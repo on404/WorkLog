@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.on404.worklog.PayTaxTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-25T13:54:44.550Z" hostname="runnervmee2he" time="0.09">
+  <properties/>
+  <testcase name="tax2026_bracketsAndCredits" classname="io.github.on404.worklog.PayTaxTest" time="0.0"/>
+  <testcase name="partTime_extraHoursAcrossMidnight" classname="io.github.on404.worklog.PayTaxTest" time="0.011"/>
+  <testcase name="shortDay_andWeeklyLimit" classname="io.github.on404.worklog.PayTaxTest" time="0.003"/>
+  <testcase name="monthlySalary_overtimeAndGlobal" classname="io.github.on404.worklog.PayTaxTest" time="0.008"/>
+  <testcase name="leaveBalance_growsAndUses" classname="io.github.on404.worklog.PayTaxTest" time="0.004"/>
+  <testcase name="eveningAndNightRates_amount_andOverlap" classname="io.github.on404.worklog.PayTaxTest" time="0.003"/>
+  <testcase name="monthlySalary_getsTheNightExtraToo" classname="io.github.on404.worklog.PayTaxTest" time="0.002"/>
+  <testcase name="nightIntoAHoliday_andSplitShifts" classname="io.github.on404.worklog.PayTaxTest" time="0.001"/>
+  <testcase name="saturdayNight_getsTheRestDayRateUntilMidnight" classname="io.github.on404.worklog.PayTaxTest" time="0.0"/>
+  <testcase name="eveningAndNightRates_percent" classname="io.github.on404.worklog.PayTaxTest" time="0.003"/>
+  <testcase name="nightShift_isAFullDayAfter7Hours" classname="io.github.on404.worklog.PayTaxTest" time="0.001"/>
+  <testcase name="restDay_150_andPartTimeExtraHours" classname="io.github.on404.worklog.PayTaxTest" time="0.001"/>
+  <testcase name="payslipText_isRead" classname="io.github.on404.worklog.PayTaxTest" time="0.026"/>
+  <testcase name="overtime_125_then_150" classname="io.github.on404.worklog.PayTaxTest" time="0.001"/>
+  <testcase name="import_csv_ownReportAndHebrew" classname="io.github.on404.worklog.PayTaxTest" time="0.011"/>
+  <testcase name="fridayNight_getsTheRestDayRateFromMidnight" classname="io.github.on404.worklog.PayTaxTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
