@@ -244,10 +244,14 @@ class WorkLogDeviceTest {
     @Test fun c2b_ui_worksSideways() {
         val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
         fun ActivityScenario<MainActivity>.waitFor(orientation: Int) {
+            val turn = if (orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+                android.app.UiAutomation.ROTATION_FREEZE_90 else android.app.UiAutomation.ROTATION_FREEZE_0
             var now = 0
-            repeat(100) {
+            repeat(150) { i ->
                 runCatching { onActivity { now = it.resources.configuration.orientation } }
                 if (now == orientation) return
+                // a turn asked for while the last one is still moving, or on the Home Screen, can get lost: ask again
+                if (i % 30 == 29) ua.setRotation(turn)
                 Thread.sleep(100)
             }
             assertEquals("the phone should have turned", orientation, now)
@@ -260,7 +264,9 @@ class WorkLogDeviceTest {
                 sc.waitFor(portrait)
                 ua.setRotation(android.app.UiAutomation.ROTATION_FREEZE_90)
                 sc.waitFor(landscape)
-                onView(withId(R.id.todayRing)).check(matches(isDisplayed()))
+                // the whole card fits, also on a small phone
+                onView(withId(R.id.todayRing)).check(matches(androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed()))
+                onView(withId(R.id.todayLeftLine)).check(matches(androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed()))
                 onView(withId(R.id.mainButton)).check(matches(withText("CHECK OUT")))
                 for (page in 1..3) {
                     onView(withId(R.id.pager)).perform(swipeLeft())
