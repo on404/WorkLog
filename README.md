@@ -161,7 +161,8 @@ Download `WorkLog.apk` from the repository's **Releases** page and open it on yo
 | `app/src/main/java/.../AutoBackup.kt` / `WearSync.kt` | Weekly folder backup; Wear OS tile updates |
 | `app/src/main/java/.../CarScreen.kt` | The Android Auto screen |
 | `wear/` | The Wear OS tile app |
-| `licenses/fonts/` | The licences of the fonts the app uses |
+| `LICENSE` | The license of the app (GPL 3) |
+| `licenses/fonts/` | The licenses of the fonts the app uses |
 | `app/src/test/` | Unit tests (run on the computer) |
 | `app/src/androidTest/` | Device tests (run on an emulator) |
 | `.github/workflows/ci.yml`, `.github/smoke.sh` | CI: build, tests, lint, device tests on Android 6, 11, 16, 17, QA + security tap-through |
@@ -203,6 +204,13 @@ and the release workflow (tag `v1.3` is the template). Push it as a version tag 
 named `release`. The workflow installs the APK on an Android 16 emulator, checks it opens, updates
 cleanly and is not debuggable, then creates the GitHub Release and its tag. If it came from the
 `release` branch, it deletes that branch afterwards, so `main` stays free of APK files.
+
+## License
+Copyright © 2026 on404. Work Log is free software under the [GNU General Public License, version 3](LICENSE): you can
+use, change and share it, and if you share your own version, its source code has to be available under the same
+license. It comes without any warranty.
+
+The fonts have their own license, see below.
 
 ## Credits
 Font: [Manrope](https://github.com/sharanda/manrope), SIL Open Font License 1.1 (see [`licenses/fonts`](licenses/fonts)).
