@@ -1,0 +1,4 @@
+app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk: 1 file pushed, 0 skipped. 266.7 MB/s (2708876 bytes in 0.010s)
+Performing Push Install
+	pkg: /data/local/tmp/app-releaseSmoke.apk
+Success
