@@ -19,6 +19,21 @@ You need a Google Play developer account.
 4. Uninstall the GitHub version if Play asks for it (save a backup first), then install from the test link.
 5. Connect the phone to the car. If Work Log isn't there, turn it on in Android Auto → **Customize launcher**.
 
+## Without Google Play: the "car" build
+
+Android Auto does run **media** apps from outside Google Play. The `car` build (`./gradlew :app:assembleCar`, `src/car`) is
+the same app, but shows itself to the car as a media app with Check in, Check out, Break, today and the week as its items.
+It plays nothing. **For personal use only: don't upload it to Google Play.**
+
+1. Install it over the normal app (same signature, the data stays).
+2. On the phone, open Android Auto's settings, tap **Version**, then tap **Version and permission info** 10 times and
+   allow development settings.
+3. In the menu at the top (⋮) open **Developer settings** and turn on **Unknown sources**.
+4. Reconnect the car. If Work Log isn't there, turn it on under **Customize launcher**.
+
+Android Auto sends "play" by itself when the car connects, so "play" does nothing here: only tapping an item checks in
+or out. A normal release installed over it takes the car part away again.
+
 ## Before a public release with Android Auto
 
 - Google reviews car apps separately, and only takes some kinds: navigation, points of interest, internet of things,

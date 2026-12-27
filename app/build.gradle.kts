@@ -54,6 +54,13 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
+        // For personal use: Android Auto shows it as a media app, which also works without Google Play
+        // (src/car, CarMediaService). Never upload this one to Google Play.
+        create("car") {
+            initWith(getByName("release"))
+            versionNameSuffix = "-car"
+            matchingFallbacks += listOf("release")
+        }
     }
     androidResources {
         // Only the app's own languages: drops the libraries' ~80 translations nobody sees here

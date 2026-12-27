@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only so the device tests can connect to the "car" build's service -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service
+            android:name=".CarMediaService"
+            android:exported="false" />
+    </application>
+</manifest>

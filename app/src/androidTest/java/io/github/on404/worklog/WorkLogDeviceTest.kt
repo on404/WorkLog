@@ -725,6 +725,65 @@ class WorkLogDeviceTest {
         assertEquals(1, meta.getInt("androidx.car.app.minCarApiLevel"))
     }
 
+    /** The "car" build: Android Auto's way in, through a real media browser. */
+    @Test fun k3_carMedia_onlyATapChecksInOrOut() {
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val lists = java.util.concurrent.LinkedBlockingQueue<List<String>>()
+        val connected = java.util.concurrent.CountDownLatch(1)
+        lateinit var browser: android.media.browse.MediaBrowser
+        fun until(what: String, ok: () -> Boolean) {
+            repeat(50) { if (ok()) return; Thread.sleep(100) }
+            fail(what)
+        }
+        ins.runOnMainSync {
+            browser = android.media.browse.MediaBrowser(ctx, android.content.ComponentName(ctx, CarMediaService::class.java),
+                object : android.media.browse.MediaBrowser.ConnectionCallback() {
+                    override fun onConnected() { connected.countDown() }
+                }, null)
+            browser.connect()
+        }
+        try {
+            assertTrue("connects", connected.await(10, java.util.concurrent.TimeUnit.SECONDS))
+            lateinit var car: android.media.session.MediaController
+            ins.runOnMainSync {
+                car = android.media.session.MediaController(ctx, browser.sessionToken)
+                browser.subscribe(CarMedia.TAB, object : android.media.browse.MediaBrowser.SubscriptionCallback() {
+                    override fun onChildrenLoaded(parentId: String, children: MutableList<android.media.browse.MediaBrowser.MediaItem>) {
+                        lists.add(children.map { it.mediaId!! })
+                    }
+                })
+            }
+            assertEquals(listOf("in", "today", "week"), lists.poll(10, java.util.concurrent.TimeUnit.SECONDS))
+            // Android Auto sends this by itself when the car connects
+            car.transportControls.play()
+            car.transportControls.playFromMediaId("today", null)
+            Thread.sleep(1500)
+            assertTrue("play must never check in", store.all().isEmpty())
+
+            car.transportControls.playFromMediaId("in", null)
+            until("checked in") { store.activeSession() != null }
+            car.transportControls.playFromMediaId("in", null)           // a second tap changes nothing
+            Thread.sleep(500)
+            assertEquals(1, store.all().size)
+            until("buttons") { car.playbackState?.customActions?.map { it.action } == listOf("out", "break") }
+            car.transportControls.sendCustomAction("break", null)
+            until("on a break") { store.activeSession() == null && SettingsStore(ctx).profile.onBreak }
+            car.transportControls.playFromMediaId("in", null)
+            until("break over") { store.activeSession() != null }
+            car.transportControls.playFromMediaId("out", null)
+            until("checked out") { store.activeSession() == null }
+            assertFalse(SettingsStore(ctx).profile.onBreak)
+            until("the list follows") { lists.any { it.contains("break") } && lists.last() == listOf("in", "today", "week") }
+        } finally {
+            ins.runOnMainSync { browser.disconnect() }
+        }
+        // only Google's own Android Auto is let in
+        assertTrue(CarMedia.knownSigners(ctx).isNotEmpty())
+        assertTrue(CarMedia.knownSigners(ctx).all { it.length == 64 })
+        assertFalse(CarMedia.isAndroidAuto(ctx, ctx.packageName))
+        assertFalse(CarMedia.isAndroidAuto(ctx, "com.android.settings"))
+    }
+
     // ---------- Excel / CSV ----------
 
     @Test fun i1_excelAndCsv_export() {

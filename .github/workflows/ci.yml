@@ -33,9 +33,10 @@ jobs:
           chmod +x gradlew
           mkdir -p out/build/unit
           set +e
-          ./gradlew assembleRelease bundleRelease testDebugUnitTest lintDebug --continue --stacktrace > out/build/build.log 2>&1
+          ./gradlew assembleRelease bundleRelease :app:assembleCar testDebugUnitTest lintDebug --continue --stacktrace > out/build/build.log 2>&1
           echo $? > out/build/exit_code.txt
           cp app/build/outputs/apk/release/app-release-unsigned.apk out/WorkLog-unsigned.apk
+          cp app/build/outputs/apk/car/app-car-unsigned.apk out/WorkLog-car-unsigned.apk || true
           cp app/build/outputs/bundle/release/app-release.aab out/WorkLog-unsigned.aab || true
           cp wear/build/outputs/apk/release/wear-release-unsigned.apk out/WorkLog-wear-unsigned.apk || true
           cp wear/build/reports/lint-results-debug.xml out/build/wear-lint-results-debug.xml || true
